@@ -8,74 +8,247 @@
 @source '../../packages/ui';
 @source '../../registry';
 
+/* ─────────────────────────────────────────────────────────────────────────
+   PersonalDesignSystem tokens (raiz-toff/PersonalDesignSystem)
+   Neutral-first surfaces (#f8f8f6 / #09090b), 1px hairlines (#e2e2de / #27272a),
+   Night primary (#0a71b1 / #58a9e9), Saffron accent (#f2af54), Figtree +
+   JetBrains Mono, four concentric radii, and Material 3 state layers.
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --ds-bg: #f8f8f6;
+  --ds-fg: #09090b;
+  --ds-card: #efefec;
+  --ds-card-fg: #09090b;
+  --ds-muted: #efefec;
+  --ds-muted-fg: #71717a;
+  --ds-card-muted-fg: #5f6369;
+  --ds-border: #e2e2de;
+  --ds-input: #cdcdc8;
+  --ds-primary: #0a71b1;
+  --ds-primary-fg: #ffffff;
+  --ds-secondary: #d1f2f8;
+  --ds-secondary-fg: #01434c;
+  --ds-accent: #f2af54;
+  --ds-accent-fg: #1c0e00;
+  --ds-ring: #348dcf;
+  --ds-selection: #fece92;
+  --ds-selection-fg: #051220;
+  --ds-hatch: rgba(9, 9, 11, 0.15);
+
+  /* Code tokens (DESIGN.md -> Code blocks) */
+  --code-bg: #efefec;
+  --code-fg: #09090b;
+  --code-command: #03578a;
+  --code-number: #724801;
+  --code-string: #006425;
+  --code-error: #b93a03;
+  --code-comment: #5f6369;
+
+  /* Four concentric radii only */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+
+  /* Material 3 motion & state layers */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-short: 150ms;
+  --duration-medium: 250ms;
+  --duration-long: 400ms;
+  --state-hover: 0.08;
+  --state-pressed: 0.10;
+  --hover-layer: rgba(9, 9, 11, 0.08);
+  --press-layer: rgba(9, 9, 11, 0.10);
+
+  /* Fluid type scale (DESIGN.md -> Typography) */
+  --type-hero-size: clamp(2.75rem, 1.789rem + 3.944vw, 4.5rem);
+  --type-h1-size: clamp(1.75rem, 1.475rem + 1.127vw, 2.25rem);
+  --type-h2-size: clamp(1.5rem, 1.363rem + 0.563vw, 1.75rem);
+  --type-h3-size: clamp(1.25rem, 1.181rem + 0.282vw, 1.375rem);
+  --type-body-measure: 65ch;
+
+  /* Docs section colours mapped to the 7 OKLCH ramps */
+  --marrow-color: #0a71b1;
+  --studio-color: #0a71b1;
+  --showcase-color: #087988;
+  --components-color: #0a71b1;
+  --agents-color: #2196a7;
+  --decisions-color: #048233;
+}
+
+.dark {
+  --ds-bg: #09090b;
+  --ds-fg: #fafafa;
+  --ds-card: #18181b;
+  --ds-card-fg: #fafafa;
+  --ds-muted: #18181b;
+  --ds-muted-fg: #8e8e98;
+  --ds-card-muted-fg: #8e8e98;
+  --ds-border: #27272a;
+  --ds-input: #3f3f46;
+  --ds-primary: #58a9e9;
+  --ds-primary-fg: #001324;
+  --ds-secondary: #002a30;
+  --ds-secondary-fg: #d1f2f8;
+  --ds-accent: #f2af54;
+  --ds-accent-fg: #1c0e00;
+  --ds-ring: #58a9e9;
+  --ds-selection: rgba(254, 206, 146, 0.35);
+  --ds-selection-fg: #fafafa;
+  --ds-hatch: rgba(250, 250, 250, 0.15);
+
+  --code-bg: #18181b;
+  --code-fg: #fafafa;
+  --code-command: #85c5fb;
+  --code-number: #f2af54;
+  --code-string: #7fd58c;
+  --code-error: #fea387;
+  --code-comment: #8e8e98;
+
+  --hover-layer: rgba(250, 250, 250, 0.08);
+  --press-layer: rgba(250, 250, 250, 0.10);
+
+  --marrow-color: #58a9e9;
+  --studio-color: #58a9e9;
+  --showcase-color: #4eb2c2;
+  --components-color: #58a9e9;
+  --agents-color: #4eb2c2;
+  --decisions-color: #4cbc64;
+}
+
 @theme {
   --spacing-page: 1436px;
-  --color-brand: #09090b;
-  --color-brand-foreground: white;
+  --color-brand: #0a71b1;
+  --color-brand-foreground: #ffffff;
   --color-brand-secondary: #71717a;
   --color-brand-secondary-foreground: #ffffff;
-  --color-brand-200: #27272a;
+  --color-brand-200: #e2e2de;
 
   --color-landing-foreground: #09090b;
   --color-landing-foreground-200: #71717a;
 }
 
 .dark {
-  --color-landing-foreground: #ffffff;
-  --color-landing-foreground-200: #d4d4d8;
+  --color-landing-foreground: #fafafa;
+  --color-landing-foreground-200: #8e8e98;
 
-  --color-brand: #ffffff;
-  --color-brand-secondary: #a1a1aa;
+  --color-brand: #58a9e9;
+  --color-brand-secondary: #8e8e98;
   --color-brand-secondary-foreground: #09090b;
-  --color-brand-foreground: black;
-  --color-brand-200: #ffffff;
+  --color-brand-foreground: #001324;
+  --color-brand-200: #27272a;
 }
 
-/* Landing page. Values come from Marrow's own visual language (packages/visual
-   tokens): zinc ink, the diagram canvas as paper, the brand aqua as the
-   signal, and the status colours for LEDs. */
+/* Landing page + pixel sprite aliases mapped cleanly onto PersonalDesignSystem
+   surfaces while preserving Marrow's fibre-mark aqua (#087988 / #19A9B8) and
+   device LED tokens inside the pixel scenes. */
 @theme {
-  --color-paper: #f1f1ee;
-  --color-sheet: #fafafa;
-  --color-ink: #18181b;
-  --color-ink-dim: #52525b;
-  --color-rule: #d4d4d8;
-  --color-signal: #0B7480;
-  --color-sig-ok: #15803d;
-  --color-sig-warn: #a16207;
-  --color-sig-err: #b91c1c;
+  --color-paper: #f8f8f6;
+  --color-sheet: #efefec;
+  --color-ink: #09090b;
+  --color-ink-dim: #71717a;
+  --color-rule: #e2e2de;
+  --color-signal: #087988;
+  --color-sig-ok: #006425;
+  --color-sig-warn: #724801;
+  --color-sig-err: #b93a03;
   --color-px-fill: #ffffff;
-  --color-px-shade: #c4c4cc;
-  --color-px-screen: #27272a;
-  --color-px-dot: #c9c9c4;
-  --color-px-up: #16a34a;
-  --color-px-warn: #d97706;
+  --color-px-shade: #c9c9c3;
+  --color-px-screen: #18181b;
+  --color-px-dot: #deded8;
+  --color-px-up: #1ca045;
+  --color-px-warn: #db8f03;
   --color-bezel: #27272a;
 }
 
 .dark {
   --color-paper: #09090b;
-  --color-sheet: #111113;
+  --color-sheet: #18181b;
   --color-ink: #fafafa;
-  --color-ink-dim: #a1a1aa;
+  --color-ink-dim: #8e8e98;
   --color-rule: #27272a;
   --color-signal: #19A9B8;
-  --color-sig-ok: #4ade80;
-  --color-sig-warn: #fbbf24;
-  --color-sig-err: #f87171;
+  --color-sig-ok: #7fd58c;
+  --color-sig-warn: #f2af54;
+  --color-sig-err: #fea387;
   --color-px-fill: #27272a;
   --color-px-shade: #52525b;
   --color-px-screen: #09090b;
-  --color-px-dot: #1e293b;
-  --color-px-up: #22c55e;
-  --color-px-warn: #f59e0b;
+  --color-px-dot: #222226;
+  --color-px-up: #4cbc64;
+  --color-px-warn: #f2af54;
   --color-bezel: #3f3f46;
 }
 
 .landing {
-  --color-fd-background: var(--color-paper);
-  background-color: var(--color-paper);
-  color: var(--color-ink);
+  --color-fd-background: var(--ds-bg);
+  --color-fd-foreground: var(--ds-fg);
+  --color-fd-card: var(--ds-card);
+  --color-fd-card-foreground: var(--ds-card-fg);
+  --color-fd-muted: var(--ds-muted);
+  --color-fd-muted-foreground: var(--ds-muted-fg);
+  --color-fd-border: var(--ds-border);
+  --color-fd-primary: var(--ds-primary);
+  --color-fd-primary-foreground: var(--ds-primary-fg);
+  --color-fd-ring: var(--ds-ring);
+  background-color: var(--ds-bg);
+  color: var(--ds-fg);
+}
+
+/* PersonalDesignSystem 45-degree 1px hatched section divider band (text at 15%) */
+.ds-hatch-band {
+  height: 24px;
+  width: 100%;
+  border-top: 1px solid var(--ds-border);
+  border-bottom: 1px solid var(--ds-border);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--ds-hatch) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* Material 3 state layers for buttons and controls */
+.ds-btn-primary {
+  background-color: var(--ds-primary);
+  color: var(--ds-primary-fg);
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  transition: background-image var(--duration-short) var(--ease-standard);
+}
+.ds-btn-primary:hover {
+  background-image: linear-gradient(
+    color-mix(in srgb, currentColor calc(var(--state-hover) * 100%), transparent) 0 0
+  );
+}
+.ds-btn-primary:active {
+  background-image: linear-gradient(
+    color-mix(in srgb, currentColor calc(var(--state-pressed) * 100%), transparent) 0 0
+  );
+}
+
+.ds-btn-outline {
+  background-color: transparent;
+  color: var(--ds-fg);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--ds-border);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+.ds-btn-outline:hover {
+  background-color: var(--hover-layer);
+}
+.ds-btn-outline:active {
+  background-color: var(--press-layer);
+}
+
+.ds-focus:focus-visible {
+  outline: 2px solid var(--ds-ring);
+  outline-offset: 2px;
 }
 
 /* Showcase device frames: a bezel with stepped, pixel-art corners, two
@@ -139,9 +312,7 @@
   --default-mono-font-family: var(--font-mono);
 }
 
-/* shadcn/ui token names mapped onto Fumadocs' palette, so the Marrow UI
-   registry components (which use bg-card, border-border, …) render here
-   exactly as they do in a plain shadcn app. */
+/* shadcn/ui token names mapped onto Fumadocs' palette */
 @theme inline {
   --color-background: var(--color-fd-background);
   --color-foreground: var(--color-fd-foreground);
@@ -174,22 +345,9 @@
   --color-fd-primary: var(--decisions-color);
 }
 
-:root {
-  --marrow-color: #09090b;
-  --studio-color: #09090b;
-  --showcase-color: var(--color-signal);
-  --components-color: hsl(217, 100%, 58%);
-  --agents-color: hsl(250, 80%, 54%);
-  --decisions-color: hsl(160, 84%, 39%);
-}
-
-.dark {
-  --marrow-color: #ffffff;
-  --studio-color: #ffffff;
-  --showcase-color: var(--color-signal);
-  --components-color: #a9ceff;
-  --agents-color: hsl(250 100% 80%);
-  --decisions-color: #6ee7b7;
+::selection {
+  background: var(--ds-selection);
+  color: var(--ds-selection-fg);
 }
 
 html {
@@ -202,7 +360,8 @@ html > body[data-scroll-locked] {
 }
 
 body {
-  background-color: var(--color-fd-background);
+  background-color: var(--ds-bg);
+  color: var(--ds-fg);
 }
 
 /* ── Performance & INP Optimizations for Docs Sidebar ── */
@@ -226,4 +385,3 @@ article {
     backface-visibility: hidden;
   }
 }
-

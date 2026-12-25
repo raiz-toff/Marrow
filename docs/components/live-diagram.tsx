@@ -13,7 +13,8 @@ export interface Example {
   yaml: string;
 }
 
-const TAB = 'inline-flex h-11 sm:h-9 shrink-0 items-center px-3 text-sm cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal';
+const CTRL =
+  'ds-focus inline-flex h-9 shrink-0 items-center rounded-[var(--radius-sm)] px-3 text-sm font-medium transition-colors duration-150 cursor-pointer';
 
 /**
  * The live diagram: a compiled Marrow page with the YAML it came from. With
@@ -35,24 +36,36 @@ export function DemoExample({ examples, modes = false }: { examples: Example[]; 
   };
 
   return (
-    <div className="border border-ink/70 bg-sheet">
-      <div className="flex flex-wrap items-stretch border-b border-ink/70">
-        <div role="tablist" aria-label="Example topologies" className="flex w-full sm:w-auto min-w-0 sm:flex-1 overflow-x-auto">
-          {examples.map((ex) => (
-            <button
-              key={ex.id}
-              id={`example-tab-${ex.id}`}
-              type="button"
-              role="tab"
-              aria-selected={ex.id === active.id}
-              onClick={() => setActive(ex)}
-              className={`${TAB} border-r border-rule ${ex.id === active.id ? 'bg-ink text-paper' : 'text-ink-dim hover:text-ink'}`}
-            >
-              {ex.label}
-            </button>
-          ))}
+    <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--ds-border)] bg-[var(--ds-card)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ds-border)] px-3 py-2">
+        <div
+          role="tablist"
+          aria-label="Example topologies"
+          className="flex w-full sm:w-auto min-w-0 sm:flex-1 items-center gap-1 overflow-x-auto"
+        >
+          {examples.map((ex) => {
+            const selected = ex.id === active.id;
+            return (
+              <button
+                key={ex.id}
+                id={`example-tab-${ex.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActive(ex)}
+                className={`${CTRL} ${
+                  selected
+                    ? 'bg-[var(--ds-bg)] font-semibold text-[var(--ds-fg)] shadow-[inset_0_0_0_1px_var(--ds-border)]'
+                    : 'text-[var(--ds-card-muted-fg)] hover:bg-[var(--hover-layer)] hover:text-[var(--ds-fg)]'
+                }`}
+              >
+                {ex.label}
+              </button>
+            );
+          })}
         </div>
-        <div className="flex w-full sm:w-auto items-stretch border-t sm:border-t-0 border-rule">
+
+        <div className="flex w-full sm:w-auto items-center justify-end gap-1 border-t border-[var(--ds-border)] pt-2 sm:border-t-0 sm:pt-0">
           {modes &&
             (['minimal', 'full'] as const).map((c) => (
               <button
@@ -60,7 +73,11 @@ export function DemoExample({ examples, modes = false }: { examples: Example[]; 
                 type="button"
                 aria-pressed={chrome === c}
                 onClick={() => setChrome(c)}
-                className={`${TAB} border-r border-rule font-mono text-xs ${chrome === c ? 'text-ink underline underline-offset-4' : 'text-ink-dim hover:text-ink'}`}
+                className={`${CTRL} text-xs ${
+                  chrome === c
+                    ? 'bg-[var(--ds-bg)] font-semibold text-[var(--ds-fg)] shadow-[inset_0_0_0_1px_var(--ds-border)]'
+                    : 'text-[var(--ds-card-muted-fg)] hover:bg-[var(--hover-layer)] hover:text-[var(--ds-fg)]'
+                }`}
               >
                 {c}
               </button>
@@ -69,12 +86,23 @@ export function DemoExample({ examples, modes = false }: { examples: Example[]; 
             type="button"
             aria-expanded={yamlOpen}
             onClick={() => setYamlOpen((v) => !v)}
-            className={`${TAB} flex-1 sm:flex-none gap-2 font-mono text-xs ${yamlOpen ? 'text-ink' : 'text-ink-dim hover:text-ink'}`}
+            className={`${CTRL} flex-1 sm:flex-none justify-center gap-1.5 text-xs ${
+              yamlOpen
+                ? 'bg-[var(--ds-bg)] font-semibold text-[var(--ds-fg)] shadow-[inset_0_0_0_1px_var(--ds-border)]'
+                : 'text-[var(--ds-card-muted-fg)] hover:bg-[var(--hover-layer)] hover:text-[var(--ds-fg)]'
+            }`}
           >
-            {yamlOpen ? 'Hide' : 'Show'} {active.file}
+            <span>{yamlOpen ? 'Hide' : 'Show'}</span>
+            <span className="font-mono">{active.file}</span>
           </button>
-          <a href={url} target="_blank" rel="noreferrer" title="Open the diagram on its own page" className={`${TAB} justify-center border-l border-rule text-ink-dim hover:text-ink`}>
-            <ExternalLink className="size-4" />
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            title="Open the diagram on its own page"
+            className={`${CTRL} w-9 justify-center px-0 text-[var(--ds-card-muted-fg)] hover:bg-[var(--hover-layer)] hover:text-[var(--ds-fg)]`}
+          >
+            <ExternalLink className="size-4" strokeWidth={1.5} />
             <span className="sr-only">Open {active.label} on its own page</span>
           </a>
         </div>
@@ -82,20 +110,24 @@ export function DemoExample({ examples, modes = false }: { examples: Example[]; 
 
       <div className="flex flex-col lg:flex-row">
         {yamlOpen && (
-          <div className="flex w-full lg:w-[340px] shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-rule">
-            <div className="flex h-9 items-center justify-between border-b border-rule pl-3 font-mono text-xs text-ink-dim">
-              <span>{active.yaml.trim().split('\n').length} lines</span>
-              <button type="button" onClick={copy} className={`${TAB} h-9 gap-1.5 text-xs text-ink-dim hover:text-ink`}>
-                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          <div className="flex w-full lg:w-[340px] shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-[var(--ds-border)] bg-[var(--code-bg)]">
+            <div className="flex h-10 items-center justify-between border-b border-[var(--ds-border)] px-3.5 text-xs text-[var(--ds-card-muted-fg)]">
+              <span className="tabular-nums">{active.yaml.trim().split('\n').length} lines</span>
+              <button
+                type="button"
+                onClick={copy}
+                className="ds-focus inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-xs font-medium text-[var(--ds-card-muted-fg)] transition-colors duration-150 hover:bg-[var(--hover-layer)] hover:text-[var(--ds-fg)] cursor-pointer"
+              >
+                {copied ? <Check className="size-3.5 text-[var(--code-string)]" strokeWidth={1.75} /> : <Copy className="size-3.5" strokeWidth={1.5} />}
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
-            <pre className="h-[240px] lg:h-0 lg:flex-1 overflow-auto p-3 font-mono text-[11.5px] leading-relaxed text-ink">
+            <pre className="h-[240px] lg:h-0 lg:flex-1 overflow-auto p-3.5 font-mono text-xs leading-relaxed text-[var(--code-fg)]">
               <code>{active.yaml}</code>
             </pre>
           </div>
         )}
-        <div className="relative h-[420px] sm:h-[520px] lg:h-[640px] w-full min-w-0 lg:flex-1 bg-paper">
+        <div className="relative h-[420px] sm:h-[520px] lg:h-[640px] w-full min-w-0 lg:flex-1 bg-[var(--ds-bg)]">
           <MarrowEmbed
             key={url}
             src={page}

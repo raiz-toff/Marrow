@@ -1,6 +1,6 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
-import { Geist, JetBrains_Mono } from 'next/font/google';
+import { Figtree, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import type { Viewport } from 'next';
 import { Body } from '@/app/layout.client';
@@ -19,14 +19,16 @@ if (process.env.NODE_ENV === 'development') {
   };
 }
 
-const geist = Geist({
+const figtree = Figtree({
   variable: '--font-sans',
   subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
 });
 
 const mono = JetBrains_Mono({
   variable: '--font-mono',
   subsets: ['latin'],
+  weight: ['400', '600'],
 });
 
 export const metadata = {
@@ -42,14 +44,14 @@ export const metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0A0A0A' },
-    { media: '(prefers-color-scheme: light)', color: '#fff' },
+    { media: '(prefers-color-scheme: dark)', color: '#09090b' },
+    { media: '(prefers-color-scheme: light)', color: '#f8f8f6' },
   ],
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${mono.variable}`} suppressHydrationWarning>
       <body className="relative flex min-h-screen flex-col">
         <RootProvider theme={{ defaultTheme: 'system', enableSystem: true }}>
           <Body>{children}</Body>
