@@ -16,6 +16,7 @@ const USAGE = `marrow — agent-driven network topology studio (v2)
 usage:
   marrow validate <file...> [--json] [--no-icons] [--no-geometry] [--packs <dir>] [--config <file.yaml>]
   marrow build <file> [-o <out.html>] [--single] [--packs <dir>]
+  marrow share <file> [--public] [--author <name>] [--server <url>] [--json] [--packs <dir>]
   marrow add <component...> [--out <dir>]
   marrow serve [file-or-dir] [--port <n>] [--packs <dir>]      (defaults to ./input)
   marrow import <v1-file> [-o <out.yaml>] [--packs <dir>]
@@ -50,6 +51,8 @@ function main(argv: string[]): number | Promise<number> {
       return cmdValidate(rest);
     case 'build':
       return cmdBuild(rest);
+    case 'share':
+      return cmdShare(rest);
     case 'serve':
       return cmdServe(rest);
     case 'import':
@@ -722,6 +725,100 @@ function resolvePacksRoot(explicit?: string): string {
   if (explicit) return explicit;
   const found = loadIconCatalog(undefined).root;
   return found ?? join(process.cwd(), 'icon-packs');
+}
+
+const SHARE_USAGE =
+  'usage: marrow share <file> [--public] [--author <name>] [--server <url>] [--json] [--packs <dir>]';
+
+async function cmdShare(rest: string[]): Promise<number> {
+  const parsed = safeParseArgs(() =>
+    parseArgs({
+      args: rest,
+      options: {
+        public: { type: 'boolean', default: false },
+        author: { type: 'string' },
+        server: { type: 'string' },
+        json: { type: 'boolean', default: false },
+        packs: { type: 'string' },
+      },
+      allowPositionals: true,
+    }),
+  );
+  if (!parsed.ok) {
+    console.error(`${parsed.message}\n\n${SHARE_USAGE}`);
+    return 2;
+  }
+  const { values, positionals } = parsed.args;
+  const file = positionals[0];
+  if (!file || positionals.length > 1) {
+    console.error(SHARE_USAGE);
+    return 2;
+  }
+
+  let source: string;
+  try {
+    source = readFileSync(file, 'utf8');
+  } catch (err) {
+    console.error(`cannot read ${file}: ${(err as Error).message}`);
+    return 2;
+  }
+
+  const packs = loadIconCatalog(values.packs);
+  if (packs.error) {
+    console.error(packs.error);
+    return 2;
+  }
+  const local = validateSource(source, packs.catalog.size > 0 ? { icons: packs.catalog } : {});
+  if (!local.topology || hasErrors(local.diagnostics)) {
+    if (values.json) {
+      console.log(JSON.stringify(toJsonReport(local.diagnostics, file), null, 2));
+    } else {
+      console.error(formatPretty(local.diagnostics, { color: process.stderr.isTTY ?? false, filename: file }));
+    }
+    return 1;
+  }
+
+  const baseUrl = (values.server || process.env['MARROW_SHARE_URL'] || 'https://marrowdiagram.vercel.app').replace(
+    /\/+$/,
+    '',
+  );
+
+  try {
+    const res = await fetch(`${baseUrl}/api/share`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'marrow-cli' },
+      body: JSON.stringify({
+        yaml: source,
+        author: values.author,
+        listed: Boolean(values.public),
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      id?: string;
+      url?: string;
+      rawUrl?: string;
+      meta?: Record<string, unknown>;
+    };
+
+    if (!res.ok || !data.ok || !data.url) {
+      console.error(`share failed (${res.status}): ${data.error || 'unexpected server response'}`);
+      return 1;
+    }
+
+    if (values.json) {
+      console.log(JSON.stringify(data, null, 2));
+    } else {
+      console.log(`✔ shared ${file} (${values.public ? 'public gallery' : 'unlisted link'})`);
+      console.log(`  view:  ${data.url}`);
+      if (data.rawUrl) console.log(`  embed: ${data.rawUrl}#chrome=minimal`);
+    }
+    return 0;
+  } catch (err) {
+    console.error(`share failed: ${(err as Error).message}`);
+    return 2;
+  }
 }
 
 process.exit(await main(process.argv.slice(2)));

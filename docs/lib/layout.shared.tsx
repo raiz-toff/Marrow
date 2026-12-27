@@ -19,6 +19,11 @@ export function baseOptions(): BaseLayoutProps {
         url: '/docs/showcase',
         active: 'nested-url',
       },
+      {
+        text: 'Community',
+        url: '/community',
+        active: 'nested-url',
+      },
     ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };

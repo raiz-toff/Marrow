@@ -4,6 +4,17 @@
   "version": "1.0.0",
   "icons": [
     {
+      "id": "homelab/brands/active-directory",
+      "title": "Active Directory",
+      "category": "brands",
+      "keywords": [
+        "active",
+        "directory",
+        "brands"
+      ],
+      "file": "svg/brands/active-directory.svg"
+    },
+    {
       "id": "homelab/brands/adguard",
       "title": "Adguard",
       "category": "brands",
@@ -12,6 +23,16 @@
         "brands"
       ],
       "file": "svg/brands/adguard.svg"
+    },
+    {
+      "id": "homelab/brands/cloudflare",
+      "title": "Cloudflare",
+      "category": "brands",
+      "keywords": [
+        "cloudflare",
+        "brands"
+      ],
+      "file": "svg/brands/cloudflare.svg"
     },
     {
       "id": "homelab/brands/grafana",
@@ -95,6 +116,26 @@
       "file": "svg/brands/opnsense.svg"
     },
     {
+      "id": "homelab/brands/plex",
+      "title": "Plex",
+      "category": "brands",
+      "keywords": [
+        "plex",
+        "brands"
+      ],
+      "file": "svg/brands/plex.svg"
+    },
+    {
+      "id": "homelab/brands/prometheus",
+      "title": "Prometheus",
+      "category": "brands",
+      "keywords": [
+        "prometheus",
+        "brands"
+      ],
+      "file": "svg/brands/prometheus.svg"
+    },
+    {
       "id": "homelab/brands/proxmox-light",
       "title": "Proxmox Light",
       "category": "brands",
@@ -114,6 +155,17 @@
         "brands"
       ],
       "file": "svg/brands/proxmox.svg"
+    },
+    {
+      "id": "homelab/brands/raspberry-pi",
+      "title": "Raspberry Pi",
+      "category": "brands",
+      "keywords": [
+        "raspberry",
+        "pi",
+        "brands"
+      ],
+      "file": "svg/brands/raspberry-pi.svg"
     },
     {
       "id": "homelab/brands/tailscale",
@@ -154,6 +206,27 @@
         "brands"
       ],
       "file": "svg/brands/unifi.svg"
+    },
+    {
+      "id": "homelab/brands/uptime-kuma",
+      "title": "Uptime Kuma",
+      "category": "brands",
+      "keywords": [
+        "uptime",
+        "kuma",
+        "brands"
+      ],
+      "file": "svg/brands/uptime-kuma.svg"
+    },
+    {
+      "id": "homelab/brands/windows",
+      "title": "Windows",
+      "category": "brands",
+      "keywords": [
+        "windows",
+        "brands"
+      ],
+      "file": "svg/brands/windows.svg"
     },
     {
       "id": "homelab/brands/wireguard",

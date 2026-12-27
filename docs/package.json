@@ -9,6 +9,10 @@
     "start": "next start"
   },
   "dependencies": {
+    "@marrow/diagnostics": "0.0.1",
+    "@marrow/icons": "0.0.1",
+    "@marrow/schema": "0.0.1",
+    "@marrow/site": "0.0.1",
     "@marrow/ui": "0.0.1",
     "cn": "^0.5.0",
     "fumadocs-core": "^16.17.7",
