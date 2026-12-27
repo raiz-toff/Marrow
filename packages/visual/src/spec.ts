@@ -7,15 +7,18 @@ import { STATUS_SEVERITY, type DeviceStatus } from '@marrow/model';
 /** At-a-glance stroke pattern, set by the link's mode. Status dash still wins. */
 export type LinkPattern = 'solid' | 'double' | 'dashed' | 'dotted' | 'thick';
 /** A small glyph drawn with the midpoint chip. */
-export type LinkGlyph = 'lock' | 'bundle' | 'vlan' | 'proto' | 'hop' | 'stack';
+export type LinkGlyph = 'lock' | 'bundle' | 'vlan' | 'proto' | 'hop' | 'stack' | 'bolt' | 'wifi';
 
 export interface LinkFields {
+  kind?: string;
   mode?: string;
   vlans?: string;
   encap?: string;
   protocol?: string;
   lag?: string;
   lacp?: string;
+  poe?: string;
+  ssid?: string;
 }
 
 export type Cap = 'butt' | 'round';
@@ -107,6 +110,47 @@ export function encapLabel(encap: string): string {
 /** Human label for a routing-protocol id (falls back to upper-case). */
 export function protocolLabel(protocol: string): string {
   return PROTO_LABEL[protocol] ?? protocol.toUpperCase();
+}
+
+/** Human label for a PoE standard (`poe` / `af` → `PoE`, `at` → `PoE+`, `bt` → `PoE++`). */
+export function poeLabel(poe: string): string {
+  if (poe === 'bt') return 'PoE++';
+  if (poe === 'at') return 'PoE+';
+  return 'PoE';
+}
+
+export interface KindSpec {
+  readonly id: string;
+  readonly edge?: Decl;
+  readonly chip?: (l: LinkFields) => readonly [string, LinkGlyph] | undefined;
+  readonly words: (l: LinkFields) => readonly string[];
+}
+
+export const KINDS: readonly KindSpec[] = [
+  {
+    id: 'power',
+    edge: { color: '--power' },
+    chip: () => ['UPS', 'bolt'],
+    words: () => ['UPS power'],
+  },
+  {
+    id: 'console',
+    edge: { dash: '--dash-console', cap: 'round', opacity: 0.86 },
+    chip: () => ['KVM', 'hop'],
+    words: () => ['out-of-band console'],
+  },
+  {
+    id: 'wireless',
+    edge: { dash: '--dash-wireless', cap: 'round' },
+    chip: (l) => [clampChip(l.ssid ?? 'Wi-Fi', 12), 'wifi'],
+    words: (l) => [l.ssid ? `Wi-Fi · ${l.ssid}` : 'Wi-Fi'],
+  },
+];
+
+const KIND_BY_ID = new Map(KINDS.map((k) => [k.id, k]));
+
+export function kindSpec(kind: string | undefined): KindSpec | undefined {
+  return kind === undefined ? undefined : KIND_BY_ID.get(kind);
 }
 
 function clampChip(s: string, max = 10): string {

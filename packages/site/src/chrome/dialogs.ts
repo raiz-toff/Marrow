@@ -1,6 +1,6 @@
 /** Overlays the runtime opens: the About dialog, the keyboard-shortcuts
- *  guide and the ⌘K command center (spotlight). */
-import { hookAttr } from '@marrow/runtime';
+ *  guide, the Export image dialog, and the ⌘K command center (spotlight). */
+import { ATTR, hookAttr } from '@marrow/runtime';
 import { I } from './icons.js';
 import { fibreLockup, fibreMark } from './fibre.js';
 
@@ -53,6 +53,45 @@ export function shortcutsDialog(): string {
       <div class="m-sc-row"><span>Deselect · close</span><span class="m-sc-keys"><kbd>Esc</kbd></span></div>
       <h5>Panels</h5>
       <div class="m-sc-row"><span>Toggle sidebar</span><span class="m-sc-keys"><kbd>Ctrl B</kbd></span></div>
+    </div>
+  </div>
+</div>`;
+}
+
+export function exportDialog(): string {
+  return `<div class="m-export-dialog" ${hookAttr('export.dialog')} hidden>
+  <div class="m-export-box" role="dialog" aria-modal="true" aria-labelledby="m-export-title">
+    <div class="m-export-head">
+      <strong id="m-export-title">Export diagram</strong>
+      <button class="m-shortcuts-close" ${hookAttr('export.close')} type="button" aria-label="Close">${I.x}</button>
+    </div>
+    <div class="m-export-body">
+      <div class="m-export-field">
+        <span class="m-export-label">Format</span>
+        <div class="m-seg">
+          <button type="button" class="active" ${hookAttr('export.format')} ${ATTR.value}="png">PNG</button>
+          <button type="button" ${hookAttr('export.format')} ${ATTR.value}="svg">SVG</button>
+        </div>
+      </div>
+      <div class="m-export-field" ${hookAttr('export.scaleWrap')}>
+        <span class="m-export-label">Scale</span>
+        <div class="m-seg">
+          <button type="button" ${hookAttr('export.scale')} ${ATTR.value}="1">1×</button>
+          <button type="button" class="active" ${hookAttr('export.scale')} ${ATTR.value}="2">2×</button>
+          <button type="button" ${hookAttr('export.scale')} ${ATTR.value}="3">3×</button>
+        </div>
+      </div>
+      <div class="m-export-checks">
+        <label class="m-export-check"><input type="checkbox" ${hookAttr('export.redact')}><span>Redact public IPs &amp; domains</span></label>
+        <label class="m-export-check"><input type="checkbox" ${hookAttr('export.titleBlock')} checked><span>Title block</span></label>
+        <label class="m-export-check"><input type="checkbox" ${hookAttr('export.legend')} checked><span>Link legend</span></label>
+        <label class="m-export-check"><input type="checkbox" ${hookAttr('export.networks')} checked><span>VLAN table</span></label>
+        <label class="m-export-check"><input type="checkbox" ${hookAttr('export.ports')}><span>Port chips</span></label>
+      </div>
+    </div>
+    <div class="m-export-foot">
+      <button type="button" class="m-export-btn-ghost" ${hookAttr('export.cancel')}>Cancel</button>
+      <button type="button" class="m-export-btn-primary" ${hookAttr('export.submit')}>Export PNG</button>
     </div>
   </div>
 </div>`;

@@ -12,6 +12,16 @@
     "description": {
       "type": "string"
     },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "homelab",
+        "campus",
+        "wan-lab",
+        "cloud"
+      ]
+    },
     "author": {
       "type": "string"
     },
@@ -160,6 +170,40 @@
     "hero": {
       "type": "string"
     },
+    "networks": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vlan": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4094
+          },
+          "cidr": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
     "zones": {
       "default": [],
       "type": "array",
@@ -185,6 +229,9 @@
             ]
           },
           "accent": {
+            "type": "string"
+          },
+          "cidr": {
             "type": "string"
           },
           "note": {
@@ -228,6 +275,17 @@
           },
           "role": {
             "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "tags": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "status": {
             "default": "up",
@@ -426,7 +484,9 @@
               "wireless",
               "virtual",
               "wan",
-              "serial"
+              "serial",
+              "power",
+              "console"
             ]
           },
           "speed": {
@@ -511,6 +571,32 @@
               "static",
               "pagp"
             ]
+          },
+          "network": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+          },
+          "poe": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "poe",
+                  "af",
+                  "at",
+                  "bt"
+                ]
+              }
+            ]
+          },
+          "ssid": {
+            "type": "string"
           },
           "status": {
             "default": "up",

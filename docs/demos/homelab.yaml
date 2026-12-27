@@ -1,18 +1,46 @@
 marrow: 2
 name: 10G Self-Hosted Homelab & Local AI Fabric
 description: Segmented 5-VLAN homelab with CARP HA firewalls, 10G/25G SFP+ backbone, Proxmox cluster, 96 TB ZFS NAS, local LLM GPU, and isolated IoT/NVR
+profile: homelab
 theme: dark
 density: standard
 hero: core-10g
 author: r/homelab Rack Blueprint
-revision: v3.0
+revision: v3.2
 date: "2026-12-26"
 
 title_block:
-  title: 10G Self-Hosted Homelab & Local AI Fabric
+  title: 10G Homelab & Local AI Fabric
   author: Built with Marrow (YAML -> Offline HTML)
-  revision: v3.0
+  revision: v3.2
   date: "2026-12-26"
+
+networks:
+  - id: mgmt
+    vlan: 10
+    name: Infra & PVE
+    cidr: 10.10.10.0/24
+    color: "#58a9e9"
+  - id: storage
+    vlan: 20
+    name: ZFS Storage
+    cidr: 10.10.20.0/24
+    color: "#19A9B8"
+  - id: apps
+    vlan: 30
+    name: Apps & AI
+    cidr: 10.10.30.0/24
+    color: "#4cbc64"
+  - id: iot
+    vlan: 40
+    name: Smart Home
+    cidr: 10.10.40.0/24
+    color: "#f2af54"
+  - id: nvr
+    vlan: 50
+    name: Camera NVR
+    cidr: 10.10.50.0/24
+    color: "#fc7145"
 
 about:
   Overview: |
@@ -28,28 +56,23 @@ about:
 
 zones:
   - id: backbone
-    name: WAN & 10G Core Spine
-    accent: "#39c5cf"
-    note: 2.5G FTTH · CARP HA Firewalls · 16x SFP+ L3 Core
+    name: Core & WAN
+    accent: "#19A9B8"
   - id: compute
-    name: Proxmox HA & Local AI (VLAN 10)
-    accent: "#f0883e"
-    note: 2x Minisforum MS-01 + RTX 3090 GPU Node
+    name: Compute & AI
+    accent: "#f2af54"
   - id: storage
-    name: 25G ZFS Storage
-    accent: "#58a6ff"
-    note: VLAN 20 · MTU 9000 Jumbo Frames · 96 TB RAIDZ2
+    name: Storage
+    accent: "#58a9e9"
   - id: services
-    name: Self-Hosted Apps (VLAN 30)
-    accent: "#3fb950"
-    note: Split-Horizon TLS · Zero Exposed Ports
+    name: Services
+    accent: "#4cbc64"
   - id: iot
-    name: Wi-Fi 7, Smart Home & NVR (VLAN 40/50)
-    accent: "#bc8cff"
-    note: Default-Deny East-West · No-WAN Camera VLAN
+    name: Wireless & IoT
+    accent: "#71717a"
 
 devices:
-  # ── Zone 0: WAN & 10G Core Spine (Cyber Teal) ──
+  # ── Zone 0: WAN & 10G Core Spine (Glacier) ──
   - id: isp-fiber
     name: 2.5G Fiber ONT
     icon: homelab/glyphs/router
@@ -142,7 +165,7 @@ devices:
         | 40 | Smart Home | 10.10.40.0/24 | 10.10.40.1 | 1500 |
         | 50 | No-WAN NVR | 10.10.50.0/24 | 10.10.50.1 | 1500 |
 
-  # ── Zone 1: Proxmox HA & Local AI (Proxmox Orange) ──
+  # ── Zone 1: Proxmox HA & Local AI (Saffron) ──
   - id: pve-01
     name: Proxmox Node 01
     icon: homelab/brands/proxmox
@@ -202,7 +225,7 @@ devices:
       Runtime Remaining: 38m 15s
       Daemon: Network UPS Tools (NUT Master)
 
-  # ── Zone 2: 25G ZFS & Backup (Electric Blue) ──
+  # ── Zone 2: 25G ZFS & Backup (Night) ──
   - id: truenas
     name: TrueNAS SCALE 96TB
     icon: homelab/brands/truenas
@@ -250,7 +273,7 @@ devices:
       Buckets: loki-chunks, pg-wal-archive, borg-offsite
       Replication: Nightly Restic/Borg to Hetzner Storage Box
 
-  # ── Zone 3: Self-Hosted Apps (Matrix Emerald) ──
+  # ── Zone 3: Self-Hosted Apps (Leaf) ──
   - id: dns-ingress
     name: Traefik + AdGuard DNS
     icon: homelab/brands/traefik
@@ -292,7 +315,7 @@ devices:
       Stack: Grafana 11, VictoriaMetrics, Loki, Uptime Kuma
       Exporters: SNMP (MikroTik/UniFi), PVE, SMART, NUT
 
-  # ── Zone 4: Wi-Fi 7, Smart Home & Cameras (Amethyst Violet) ──
+  # ── Zone 4: Wi-Fi 7, Smart Home & Cameras (Zinc) ──
   - id: poe-sw
     name: UniFi Pro Max 16 PoE++
     icon: homelab/glyphs/switch
@@ -365,7 +388,7 @@ links:
     kind: wan
     speed: 1G
     mode: tunnel
-    encap: ipsec
+    encap: wireguard
     label: wireguard
 
   # ── Routed OSPF 10G Uplinks to Core Spine ──
@@ -416,9 +439,9 @@ links:
     mode: access
     vlans: "30"
 
-  - from: pve-02:usb-nut
-    to: rack-ups:usb0
-    speed: 1G
+  - from: pve-02:psu0
+    to: rack-ups:out1
+    kind: power
     status: degraded
     label: nut-ups
 
@@ -500,15 +523,18 @@ links:
     mode: trunk
     vlans: "30,40"
     native_vlan: 10
+    poe: bt
 
   - from: poe-sw:port5
     to: home-assistant:eth0
     speed: 2.5G
     mode: access
     vlans: "40"
+    poe: at
 
   - from: poe-sw:port9
     to: poe-cameras:eth0
     speed: 1G
     mode: access
     vlans: "50"
+    poe: at

@@ -1,0 +1,16 @@
+{
+  "title": "Components",
+  "description": "Marrow network & hardware UI components",
+  "icon": "Component",
+  "root": "ui-section",
+  "pages": [
+    "---Devices & Hardware---",
+    "device-card",
+    "port-strip",
+    "---Links & Interconnects---",
+    "device-link",
+    "cable-badge",
+    "---Addressing & Subnets---",
+    "vlan-badge"
+  ]
+}

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { IconCatalog } from '@marrow/icons';
 import { layoutTopology, type LayoutOptions, type NodeMeta } from '@marrow/layout';
 import { lintScene, type LintIssue, type LintReport } from '@marrow/lint';
-import { byId, compareIds, type Density, type Topology, type WatermarkConfig } from '@marrow/model';
+import { byId, compareIds, redactTopology, type Density, type Topology, type WatermarkConfig } from '@marrow/model';
 import { renderCanvasHost, renderScene, type IconSource } from '@marrow/render-svg';
 import {
   DEVICE_KEYS,
@@ -142,6 +142,8 @@ export interface BuildOptions {
   chrome?: 'full' | 'minimal';
   /** Build-wide watermark (`watermark:` in marrow.config.yaml); a topology's own `watermark:` keys win. */
   watermark?: WatermarkConfig;
+  /** Redact public IPs, domains, SSIDs, MACs, and sensitive custom fields before compiling. */
+  redact?: boolean;
 }
 
 export interface PageStats {
@@ -232,7 +234,8 @@ export function createSiteBuilder(
 ): SiteBuilder {
   const tooLarge = topologySizeError(input);
   if (tooLarge) throw tooLarge;
-  const topology = withDefaults(input, options.defaults);
+  const sourceTopology = options.redact ? redactTopology(input) : input;
+  const topology = withDefaults(sourceTopology, options.defaults);
   const plan = planSite(topology, options.shape);
   const single = plan.mode === 'single';
   const zi = indexZones(topology, plan);
@@ -346,6 +349,7 @@ export function createSiteBuilder(
       stage: svg,
       ...(topology.description !== undefined ? { subtitle: topology.description } : {}),
       ...(watermark !== undefined ? { watermark } : {}),
+      ...(topology.networks !== undefined ? { networks: topology.networks } : {}),
       ...chrome,
       data: embeddedData(collapsed, {
         kind: 'stage',

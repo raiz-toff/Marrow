@@ -114,10 +114,13 @@ export class Camera {
   /** Frame a world rect at a comfortable zoom. */
   flyTo(rect: WorldRect): void {
     const vis = this.visibleArea();
+    const pad = vis.w < 500 ? 24 : 40;
+    const availW = Math.max(48, vis.w - pad * 2);
+    const availH = Math.max(48, vis.h - pad * 2);
     const k = clamp(
       vis.w < 500
-        ? Math.min((vis.w - 32) / (rect.w * 2.2), (vis.h - 32) / (rect.h * 2.4), 1.25)
-        : Math.min(vis.w / (rect.w * 4.5), vis.h / (rect.h * 4), 1.35),
+        ? Math.min(availW / Math.max(rect.w * 2.1, 1), availH / Math.max(rect.h * 2.2, 1), 1.25)
+        : Math.min(availW / Math.max(rect.w * 4.2, 1), availH / Math.max(rect.h * 3.8, 1), 1.35),
       0.65,
       MAX_K,
     );
@@ -167,6 +170,15 @@ export class Camera {
 
   private animateTo(target: CameraState, ms: number): void {
     this.cancelAnim();
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      this.state = { ...target };
+      this.apply();
+      return;
+    }
     const from = { ...this.state };
     const start = performance.now();
     const tick = (now: number): void => {

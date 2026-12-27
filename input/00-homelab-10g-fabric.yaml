@@ -1,0 +1,540 @@
+marrow: 2
+name: 10G Self-Hosted Homelab & Local AI Fabric
+description: Segmented 5-VLAN homelab with CARP HA firewalls, 10G/25G SFP+ backbone, Proxmox cluster, 96 TB ZFS NAS, local LLM GPU, and isolated IoT/NVR
+profile: homelab
+theme: dark
+density: standard
+hero: core-10g
+author: r/homelab Rack Blueprint
+revision: v3.2
+date: "2026-12-26"
+
+title_block:
+  title: 10G Homelab & Local AI Fabric
+  author: Built with Marrow (YAML -> Offline HTML)
+  revision: v3.2
+  date: "2026-12-26"
+
+networks:
+  - id: mgmt
+    vlan: 10
+    name: Infra & PVE
+    cidr: 10.10.10.0/24
+    color: "#58a9e9"
+  - id: storage
+    vlan: 20
+    name: ZFS Storage
+    cidr: 10.10.20.0/24
+    color: "#19A9B8"
+  - id: apps
+    vlan: 30
+    name: Apps & AI
+    cidr: 10.10.30.0/24
+    color: "#4cbc64"
+  - id: iot
+    vlan: 40
+    name: Smart Home
+    cidr: 10.10.40.0/24
+    color: "#f2af54"
+  - id: nvr
+    vlan: 50
+    name: Camera NVR
+    cidr: 10.10.50.0/24
+    color: "#fc7145"
+
+about:
+  Overview: |
+    12U enclosed rack running a segmented 10G/25G homelab at **215 W idle**. Every device, VLAN trunk, LACP bundle, optical transceiver reading, and firewall policy is compiled directly from a single declarative YAML file into an offline interactive HTML diagram.
+  VLAN Segmentation: |
+    - **VLAN 10 — Infra & Hypervisors (`10.10.10.0/24`)**: Proxmox VE cluster quorum, Corosync, KVM, UPS NUT server.
+    - **VLAN 20 — 25G Storage Fabric (`10.10.20.0/24`)**: Jumbo-frame (`MTU 9000`) NFS/iSCSI multipath & Proxmox Backup Server.
+    - **VLAN 30 — Self-Hosted & AI (`10.10.30.0/24`)**: Traefik TLS ingress, AdGuard DNS, Immich, Jellyfin, RTX 3090 Ollama.
+    - **VLAN 40 — Smart Home IoT (`10.10.40.0/24`)**: Home Assistant, Zigbee2MQTT, Matter devices (mDNS reflector, no RFC1918 lateral access).
+    - **VLAN 50 — No-WAN Security NVR (`10.10.50.0/24`)**: Hard-blocked from Internet; Frigate Coral TPU & 4K PoE cameras only.
+  Icon Credits: |
+    Combines Marrow's built-in Cisco & Affinity vector stencils with MIT hardware glyphs (`Goblinmine/homelab-diagram`) and self-hosted app marks (`homarr-labs/dashboard-icons` & `selfh.st/icons`) — all inlined offline inside a single HTML file.
+
+zones:
+  - id: backbone
+    name: Core & WAN
+    accent: "#19A9B8"
+  - id: compute
+    name: Compute & AI
+    accent: "#f2af54"
+  - id: storage
+    name: Storage
+    accent: "#58a9e9"
+  - id: services
+    name: Services
+    accent: "#4cbc64"
+  - id: iot
+    name: Wireless & IoT
+    accent: "#71717a"
+
+devices:
+  # ── Zone 0: WAN & 10G Core Spine (Glacier) ──
+  - id: isp-fiber
+    name: 2.5G Fiber ONT
+    icon: homelab/glyphs/router
+    tier: edge
+    zone: backbone
+    role: Nokia XGS-PON Bridge
+    status: up
+    mgmt_ip: 198.51.100.1
+    note: Symmetrical 2.5 Gbps FTTH in transparent bridge mode
+    custom_fields:
+      ISP: Symmetric FTTH 2.5G / 2.5G
+      Handoff: 2.5GBASE-T RJ45
+      IPv6 Prefix: /56 PD Delegated
+      Latency: 1.8 ms to 1.1.1.1
+
+  - id: offsite-vps
+    name: Tailscale & Offsite VPS
+    icon: homelab/brands/tailscale
+    tier: edge
+    zone: backbone
+    role: Mesh Subnet & DR Vault
+    status: up
+    mgmt_ip: 100.64.0.10
+    note: Remote VPS hosting encrypted offsite ZFS replication & CGNAT-free mesh access
+    custom_fields:
+      Provider: Hetzner Cloud + Storage Box
+      Overlay: Tailscale / WireGuard Site-to-Site
+      Storage: 5 TB Encrypted Borg / PBS Replica
+
+  - id: fw-01
+    name: OPNsense Primary
+    icon: homelab/brands/opnsense
+    tier: core
+    zone: backbone
+    role: CARP Master Firewall
+    status: up
+    mgmt_ip: 10.10.10.2
+    ha_pair_with: fw-02
+    note: Active CARP firewall · Suricata IDS/IPS + OSPF edge
+    custom_fields:
+      Hardware: Protectli VP4630 (Intel N100 · 16GB)
+      OS: OPNsense 26.7 Business
+      NICs: 2x 10G SFP+ + 4x 2.5GbE (Intel i226-V)
+      State Sync: pfsync over dedicated 10G DAC
+    sections:
+      Zone Firewall Matrix: |
+        | Source | Destination | Ports | Action |
+        | VLAN 10 (Infra) | Any | All | Allow |
+        | VLAN 30 (Apps) | VLAN 20 (NAS) | 2049 (NFS) | Allow |
+        | VLAN 40 (IoT) | VLAN 30 (HA/MQTT) | 1883, 8123 | Allow |
+        | VLAN 50 (Cameras) | WAN / RFC1918 | Any | Block (Drop) |
+
+  - id: fw-02
+    name: OPNsense Standby
+    icon: homelab/brands/opnsense
+    tier: core
+    zone: backbone
+    role: CARP Backup Firewall
+    status: up
+    mgmt_ip: 10.10.10.3
+    ha_pair_with: fw-01
+    note: Hot-standby CARP peer + 5G LTE WWAN automatic failover
+    custom_fields:
+      Hardware: Protectli VP4630 (Intel N100 · 16GB)
+      Failover WAN: 5G Ethernet Modem (Tier 2 Gateway)
+      CARP Skew: 100 (Standby)
+
+  - id: core-10g
+    name: MikroTik CRS317 10G Core
+    icon: cisco/switches/layer-3-switch
+    tier: distribution
+    zone: backbone
+    role: 16x SFP+ Layer-3 Spine
+    status: up
+    hero: true
+    mgmt_ip: 10.10.10.1
+    note: Hardware-offloaded L3 inter-VLAN routing & 802.3ad LACP aggregation spine
+    custom_fields:
+      Model: MikroTik CRS317-1G-16S+RM
+      OS: RouterOS 7.19 (L3HW Offload Enabled)
+      Switching Capacity: 320 Gbps Non-Blocking
+      Acoustics: Noctua NF-A4x20 PWM Silent Mod
+      Idle Power: 24 W
+    sections:
+      Active SVIs & Subnets: |
+        | VLAN | Name | Subnet | Gateway | MTU |
+        | 10 | Infra & PVE | 10.10.10.0/24 | 10.10.10.1 | 1500 |
+        | 20 | ZFS Storage | 10.10.20.0/24 | 10.10.20.1 | 9000 |
+        | 30 | Apps & AI | 10.10.30.0/24 | 10.10.30.1 | 1500 |
+        | 40 | Smart Home | 10.10.40.0/24 | 10.10.40.1 | 1500 |
+        | 50 | No-WAN NVR | 10.10.50.0/24 | 10.10.50.1 | 1500 |
+
+  # ── Zone 1: Proxmox HA & Local AI (Saffron) ──
+  - id: pve-01
+    name: Proxmox Node 01
+    icon: homelab/brands/proxmox
+    tier: distribution
+    zone: compute
+    role: MS-01 Hypervisor
+    status: up
+    mgmt_ip: 10.10.10.11
+    ha_pair_with: pve-02
+    note: Minisforum MS-01 · i9-13900H · 96 GB DDR5 · Dual 10G SFP+ X710
+    custom_fields:
+      Hardware: Minisforum MS-01 (i9-13900H · 14C/20T)
+      Memory: 96 GB DDR5-5200
+      Boot / Ceph: 2x 4TB Lexar NM790 NVMe (ZFS Mirror)
+      Guests: 6 VMs · 11 LXC Containers
+
+  - id: pve-02
+    name: Proxmox Node 02
+    icon: homelab/brands/proxmox
+    tier: distribution
+    zone: compute
+    role: MS-01 Hypervisor
+    status: up
+    mgmt_ip: 10.10.10.12
+    ha_pair_with: pve-01
+    note: HA failover partner · ZFS 15-min replication with pve-01
+    custom_fields:
+      Hardware: Minisforum MS-01 (i9-13900H · 14C/20T)
+      Memory: 96 GB DDR5-5200
+      Quorum: Corosync + QDevice on PBS
+
+  - id: ai-gpu
+    name: Ollama & RTX 3090 GPU
+    icon: homelab/glyphs/gpu
+    tier: endpoint
+    zone: compute
+    role: 24GB VRAM · LLM & Transcode
+    status: up
+    mgmt_ip: 10.10.30.40
+    note: 4U short-depth server · PCIe GPU passthrough for LLMs, Whisper & AV1 transcoding
+    custom_fields:
+      GPU: NVIDIA RTX 3090 24 GB VRAM
+      CPU / RAM: Ryzen 9 7900 (65W Eco) · 64 GB ECC
+      Workloads: Ollama (Qwen/Llama 32B), Open WebUI, Immich ML, Jellyfin
+
+  - id: rack-ups
+    name: APC Smart-UPS 1500
+    icon: homelab/glyphs/ups
+    tier: endpoint
+    zone: compute
+    role: NUT Power & Shutdown
+    status: degraded
+    mgmt_ip: 10.10.10.9
+    note: Battery pack nearing 4-year mark — replacement cartridge ordered (38 min runtime @ 215W)
+    custom_fields:
+      Load: 215 W (24%)
+      Runtime Remaining: 38m 15s
+      Daemon: Network UPS Tools (NUT Master)
+
+  # ── Zone 2: 25G ZFS & Backup (Night) ──
+  - id: truenas
+    name: TrueNAS SCALE 96TB
+    icon: homelab/brands/truenas
+    tier: distribution
+    zone: storage
+    role: ZFS RAIDZ2 + NVMe Tier
+    status: up
+    mgmt_ip: 10.10.20.10
+    note: Primary NFS/iSCSI VM datastore, media vault, and SMB shares
+    custom_fields:
+      Chassis: Jonsbo N5 / Supermicro X12 (64 GB ECC)
+      HDD Pool: 6x 20TB Exos X20 RAIDZ2 (76 TB Usable)
+      Flash Pool: 4x 2TB NVMe RAIDZ1 (VM & DB IOPS)
+      ARC Hit Ratio: 99.1%
+    sections:
+      ZFS Pool Health: |
+        | Pool | Layout | Used | Free | Scrub Status |
+        | tank-hdd | 6x 20TB RAIDZ2 | 41.2 TB | 34.8 TB | 0 errors (Sunday) |
+        | fast-nvme | 4x 2TB RAIDZ1 | 2.4 TB | 3.1 TB | 0 errors (Sunday) |
+
+  - id: pbs-backup
+    name: Proxmox Backup Server
+    icon: cisco/servers/storage-server
+    tier: endpoint
+    zone: storage
+    role: Immutable Dedup Vault
+    status: up
+    mgmt_ip: 10.10.20.20
+    note: Bare-metal mini-server so backups survive a full Proxmox cluster outage
+    custom_fields:
+      Datastore: 16 TB ZFS Mirror (11.4x Deduplication Ratio)
+      Schedule: Nightly 02:30 Verify + Prune (7d / 4w / 6m)
+      QDevice: 3rd Corosync Vote for Proxmox HA
+
+  - id: minio-s3
+    name: MinIO S3 & Borg Repo
+    icon: homelab/brands/minio
+    tier: endpoint
+    zone: storage
+    role: Object Store & Offsite Sync
+    status: up
+    mgmt_ip: 10.10.20.25
+    note: S3-compatible object storage for Loki chunks, Terraform state & encrypted Borg push
+    custom_fields:
+      Buckets: loki-chunks, pg-wal-archive, borg-offsite
+      Replication: Nightly Restic/Borg to Hetzner Storage Box
+
+  # ── Zone 3: Self-Hosted Apps (Leaf) ──
+  - id: dns-ingress
+    name: Traefik + AdGuard DNS
+    icon: homelab/brands/traefik
+    tier: distribution
+    zone: services
+    role: Split-Horizon DNS & TLS
+    status: up
+    mgmt_ip: 10.10.30.53
+    note: Wildcard Let's Encrypt DNS-01 certs for *.home.arpa + Unbound recursive DNS
+    custom_fields:
+      Ingress: Traefik v3 + CrowdSec Bouncer
+      DNS: AdGuard Home + Unbound DNSSEC
+      Blocked Queries: 24.8% (Ads & Telemetry)
+
+  - id: k3s-apps
+    name: Immich, Media & Cloud
+    icon: homelab/brands/immich
+    tier: endpoint
+    zone: services
+    role: 28 Self-Hosted Containers
+    status: up
+    mgmt_ip: 10.10.30.80
+    note: GitOps Docker & K3s workloads behind Passkey OIDC SSO
+    custom_fields:
+      Core Apps: Immich, Vaultwarden, Paperless-ngx, Nextcloud, Gitea
+      Media Stack: Jellyfin, Audiobookshelf, Navidrome
+      Auth: Pocket ID / Passkey SSO (OIDC)
+
+  - id: monitoring
+    name: Grafana & Observability
+    icon: homelab/brands/grafana
+    tier: endpoint
+    zone: services
+    role: Metrics, Logs & Alerts
+    status: up
+    mgmt_ip: 10.10.30.60
+    note: "Full rack telemetry: SFP+ optical temperatures, ZFS IOPS, UPS wattage & ntfy push alerts"
+    custom_fields:
+      Stack: Grafana 11, VictoriaMetrics, Loki, Uptime Kuma
+      Exporters: SNMP (MikroTik/UniFi), PVE, SMART, NUT
+
+  # ── Zone 4: Wi-Fi 7, Smart Home & Cameras (Zinc) ──
+  - id: poe-sw
+    name: UniFi Pro Max 16 PoE++
+    icon: homelab/glyphs/switch
+    tier: access
+    zone: iot
+    role: 2.5GbE PoE++ Switch
+    status: up
+    mgmt_ip: 10.10.10.15
+    note: Fanless 2.5GbE PoE++ distribution powering Wi-Fi 7 APs, cameras & Zigbee coordinator
+    custom_fields:
+      Ports: 4x 2.5GbE PoE++ · 12x GbE PoE+ · 2x 10G SFP+
+      PoE Draw: 68 W / 180 W Budget
+
+  - id: wifi7-ap
+    name: UniFi U7 Pro Wi-Fi 7
+    icon: homelab/brands/unifi
+    tier: endpoint
+    zone: iot
+    role: Tri-Band 6 GHz AP
+    status: up
+    mgmt_ip: 10.10.10.50
+    note: 4 VLAN-mapped SSIDs (Trusted, IoT 2.4GHz, Guest, Work) with PPSK
+    custom_fields:
+      Bands: 2.4 / 5 / 6 GHz (320 MHz Channels)
+      Uplink: 2.5GBASE-T PoE+
+      Connected Clients: 34 Wireless Devices
+
+  - id: home-assistant
+    name: Home Assistant & Zigbee
+    icon: homelab/brands/home-assistant
+    tier: endpoint
+    zone: iot
+    role: Local Smart Home Hub
+    status: up
+    mgmt_ip: 10.10.40.10
+    note: 100% local voice & automation · PoE SLZB-06 Zigbee + Google Coral Dual Edge TPU
+    custom_fields:
+      Entities: 412 Devices (78 Zigbee · 19 Matter/Thread · ESPHome)
+      NVR AI: Coral TPU Object Detection (8.2 ms inference)
+
+  - id: poe-cameras
+    name: 4K PoE NVR Cameras
+    icon: affinity/tile/camera-dome
+    tier: endpoint
+    zone: iot
+    role: Isolated No-WAN VLAN 50
+    status: up
+    mgmt_ip: 10.10.50.21
+    note: 6x PoE cameras locked in internet-blocked VLAN 50 with local NTP & RTSP to Frigate only
+    custom_fields:
+      Cameras: 6x 4K PoE Turret (RTSP / ONVIF)
+      Egress Policy: Strictly Blocked at Firewall
+
+links:
+  # ── WAN, HA Sync & Offsite Encrypted Overlay ──
+  - from: isp-fiber:eth0
+    to: fw-01:igc0
+    kind: fiber
+    speed: 2.5G
+    label: 2.5g-wan
+
+  - from: fw-01:ix1
+    to: fw-02:ix1
+    kind: dac
+    speed: 10G
+    label: pfsync
+
+  - from: fw-01:wg0
+    to: offsite-vps:wg0
+    kind: wan
+    speed: 1G
+    mode: tunnel
+    encap: wireguard
+    label: wireguard
+
+  # ── Routed OSPF 10G Uplinks to Core Spine ──
+  - from: fw-01:ix0
+    to: core-10g:sfp1
+    kind: fiber
+    speed: 10G
+    mode: routed
+    protocol: ospf
+
+  - from: fw-02:ix0
+    to: core-10g:sfp2
+    kind: fiber
+    speed: 10G
+    mode: routed
+    protocol: ospf
+
+  # ── Zone 1 (Compute): 10G SFP+ Trunks to Proxmox Cluster & AI GPU ──
+  - from: core-10g:sfp3
+    to: pve-01:enp2s0f0
+    kind: dac
+    speed: 10G
+    mode: trunk
+    vlans: "10,20,30"
+    native_vlan: 10
+    custom_fields:
+      Cable: 1m Passive SFP+ Twinax DAC
+      NIC: Intel X710-BM2
+
+  - from: core-10g:sfp4
+    to: pve-02:enp2s0f0
+    kind: dac
+    speed: 10G
+    mode: trunk
+    vlans: "10,20,30"
+    native_vlan: 10
+
+  - from: pve-01:enp2s0f1
+    to: pve-02:enp2s0f1
+    kind: dac
+    speed: 10G
+    label: corosync
+
+  - from: pve-01:vmbr30
+    to: ai-gpu:enp5s0
+    kind: fiber
+    speed: 10G
+    mode: access
+    vlans: "30"
+
+  - from: pve-02:psu0
+    to: rack-ups:out1
+    kind: power
+    status: degraded
+    label: nut-ups
+
+  # ── Zone 2 (Storage): Dual-10G LACP Trunk to TrueNAS, PBS & S3 ──
+  - from: core-10g:sfp5
+    to: truenas:sfp0
+    kind: dac
+    speed: 10G
+    lag: bond0
+    lacp: active
+    mode: trunk
+    vlans: "20,30"
+    custom_fields:
+      Bond Mode: 802.3ad LACP (Layer 3+4 Hash)
+      Aggregate Bandwidth: 20 Gbps Full-Duplex
+      MTU: 9000 (Jumbo Frames)
+    sections:
+      SFP+ Optical / DOM Diagnostics: |
+        | Lane | Temp | Voltage | Tx Bias | Status |
+        | sfp5 | 36.2 °C | 3.31 V | 6.8 mA | Optimal |
+        | sfp6 | 36.8 °C | 3.30 V | 6.9 mA | Optimal |
+
+  - from: core-10g:sfp6
+    to: truenas:sfp1
+    kind: dac
+    speed: 10G
+    lag: bond0
+    lacp: active
+    mode: trunk
+    vlans: "20,30"
+
+  - from: truenas:eth2
+    to: pbs-backup:eno1
+    kind: fiber
+    speed: 10G
+    mode: access
+    vlans: "20"
+
+  - from: truenas:eth3
+    to: minio-s3:eno1
+    kind: fiber
+    speed: 10G
+    mode: access
+    vlans: "20"
+
+  # ── Zone 3 (Services): 10G Trunk to Ingress & Service Workloads ──
+  - from: core-10g:sfp9
+    to: dns-ingress:eth0
+    kind: fiber
+    speed: 10G
+    mode: trunk
+    vlans: "10,30"
+
+  - from: dns-ingress:eth1
+    to: k3s-apps:eth0
+    kind: fiber
+    speed: 10G
+    mode: access
+    vlans: "30"
+
+  - from: dns-ingress:eth2
+    to: monitoring:eth0
+    speed: 2.5G
+    mode: access
+    vlans: "30"
+
+  # ── Zone 4 (IoT & Wi-Fi 7): 10G Uplink to PoE++ Switch & Edge Endpoints ──
+  - from: core-10g:sfp12
+    to: poe-sw:sfp1
+    kind: fiber
+    speed: 10G
+    mode: trunk
+    vlans: "10,40,50"
+    native_vlan: 10
+
+  - from: poe-sw:port1
+    to: wifi7-ap:eth0
+    speed: 2.5G
+    mode: trunk
+    vlans: "30,40"
+    native_vlan: 10
+    poe: bt
+
+  - from: poe-sw:port5
+    to: home-assistant:eth0
+    speed: 2.5G
+    mode: access
+    vlans: "40"
+    poe: at
+
+  - from: poe-sw:port9
+    to: poe-cameras:eth0
+    speed: 1G
+    mode: access
+    vlans: "50"
+    poe: at

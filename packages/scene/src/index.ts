@@ -30,6 +30,10 @@ export interface SceneNode {
   label: string;
   /** Untruncated device name; present only when `label` was ellipsized. */
   title?: string;
+  /** Optional second on-canvas line (e.g. IP, role, or hardware summary). */
+  subtitle?: string;
+  /** Optional compact workload/service pills drawn below label/subtitle. */
+  tags?: string[];
   icon: string;
   status: string;
   hero: boolean;
@@ -74,6 +78,14 @@ export interface SceneEdge {
   protocol?: string;
   /** Aggregation control mode — active | passive | on | static | pagp. */
   lacp?: string;
+  /** Referenced network id from `networks:`. */
+  network?: string;
+  /** Resolved hex stroke override for VLAN / custom colored cables. */
+  color?: string;
+  /** Power over Ethernet mode — poe | af | at | bt. */
+  poe?: string;
+  /** Wireless SSID name. */
+  ssid?: string;
   label?: string;
 }
 
@@ -99,6 +111,7 @@ export interface SceneZone {
   /** 0 = top-level zone; children are deeper. */
   depth: number;
   accent?: string;
+  cidr?: string;
 }
 
 export interface Scene {

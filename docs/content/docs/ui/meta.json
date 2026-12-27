@@ -1,0 +1,7 @@
+{
+  "title": "UI",
+  "description": "Design system & shadcn component registry",
+  "icon": "PanelsTopLeft",
+  "root": true,
+  "pages": ["(foundation)", "(components)"]
+}

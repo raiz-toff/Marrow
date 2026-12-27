@@ -1,0 +1,94 @@
+---
+title: Diagram Embed
+description: Embed compiled Marrow HTML diagrams in React or Next.js with automatic theme sync and fullscreen.
+---
+
+Host frame (`<MarrowEmbed />`) for diagrams compiled by `marrow build`.
+
+<ComponentPreview
+  name="topology-canvas"
+  title="Diagram Embed"
+  height="560px"
+  code={`import { MarrowEmbed } from "@/components/marrow/topology-canvas";
+
+export function NetworkDiagramDemo() {
+  return (
+    <MarrowEmbed
+      src="/demo/tiered.html"
+      title="Campus core and distribution"
+      height={520}
+    />
+  );
+}`}
+>
+  <MarrowEmbed
+    src="/demo/tiered.html"
+    title="Campus core and distribution"
+    height={520}
+  />
+</ComponentPreview>
+
+## Install
+
+```bash
+npx shadcn@latest add @marrow/topology-canvas
+```
+
+Or by direct URL:
+
+```bash
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/topology-canvas.json
+```
+
+## Usage
+
+### Static file (`src`)
+
+```tsx
+<MarrowEmbed
+  src="/diagrams/datacenter.html"
+  title="Datacenter fabric"
+  aspectRatio="16 / 9"
+/>
+```
+
+### Compiled markup (`html`)
+
+```tsx
+<MarrowEmbed html={compiledHtml} title="Generated topology" height={600} />
+```
+
+### Presets
+
+```tsx
+<MarrowEmbed
+  presets={[
+    { label: "Campus", src: "/diagrams/campus.html" },
+    { label: "Branches", src: "/diagrams/branches.html" },
+    { label: "WAN", src: "/diagrams/wan.html" },
+  ]}
+/>
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `src` | `string` | — | URL of a compiled Marrow HTML diagram. |
+| `html` | `string` | — | Compiled HTML string rendered via `srcdoc`. |
+| `presets` | `{ label: string; src: string }[]` | — | Switchable diagram sources. |
+| `title` | `string` | `"Marrow Network Diagram"` | Accessible `<iframe>` title. |
+| `chrome` | `'minimal' \| 'full'` | `'minimal'` | `minimal` hides outer chrome; `full` shows the full workbench. |
+| `inspector` | `'on' \| 'off'` | `'on'` | Device and link inspector drawer. |
+| `minimap` | `'on' \| 'off'` | `'on'` | Minimap overlay (`chrome="full"` only). |
+| `theme` | `'auto' \| 'dark' \| 'light'` | `'auto'` | `auto` syncs with the host page's theme. |
+| `height` | `string \| number` | — | Fixed height (`600px` default when `aspectRatio` is unset). |
+| `aspectRatio` | `string` | — | CSS `aspect-ratio`, e.g. `"16 / 9"`. |
+| `minHeight` | `string \| number` | — | Minimum height (`320px` default). |
+| `floatingActions` | `boolean` | `true` | Shows preset switcher, standalone link, and fullscreen button. |
+| `loadTimeout` | `number` | `8000` | Timeout (ms) waiting for `marrow:ready` before `onError`. |
+| `onReady` | `() => void` | — | Fired when the diagram posts `marrow:ready`. |
+| `onError` | `(error: Error) => void` | — | Fired if `marrow:ready` times out. |
+| `fallback` | `ReactNode \| (error: Error) => ReactNode` | — | Custom error overlay. |
+| `ref` | `Ref<HTMLIFrameElement>` | — | Underlying `<iframe>` element (`ref.current?.contentWindow?.marrow`). |
+| `className` | `string` | — | Classes merged onto the outer frame. |

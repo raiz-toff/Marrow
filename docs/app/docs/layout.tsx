@@ -27,6 +27,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <DocsLayout
       {...base}
+      links={[]}
       tree={source.getPageTree()}
       tabs={tabs}
     >

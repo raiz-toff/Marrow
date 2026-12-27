@@ -1,0 +1,12 @@
+{
+  "title": "Foundation",
+  "description": "Preset, app shell, theming & diagram embed",
+  "icon": "Layers",
+  "root": "ui-section",
+  "pages": [
+    "index",
+    "app-shell",
+    "theming",
+    "topology-canvas"
+  ]
+}

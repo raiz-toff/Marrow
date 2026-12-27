@@ -57,11 +57,19 @@ const ROLE_ICONS: Record<string, LucideIcon> = {
 };
 
 const STATUS_LED: Record<DeviceStatus, string> = {
-  up: 'bg-emerald-500 shadow-emerald-500/50',
-  degraded: 'bg-amber-500 shadow-amber-500/50',
-  down: 'bg-rose-500 shadow-rose-500/50',
-  planned: 'bg-sky-500 shadow-sky-500/50',
-  unknown: 'bg-slate-400 shadow-slate-400/50',
+  up: 'bg-emerald-500',
+  degraded: 'bg-amber-500',
+  down: 'bg-rose-500',
+  planned: 'bg-zinc-500',
+  unknown: 'bg-zinc-500',
+};
+
+const STATUS_COLOR: Record<DeviceStatus, string> = {
+  up: '#4cbc64',
+  degraded: '#f2af54',
+  down: '#fc7145',
+  planned: '#71717a',
+  unknown: '#71717a',
 };
 
 function renderDeviceIcon(
@@ -105,7 +113,7 @@ function renderDeviceIcon(
   }
 
   const RoleIcon = (role && ROLE_ICONS[role]) || Server;
-  return <RoleIcon className={cn('shrink-0 text-foreground/80', className)} />;
+  return <RoleIcon className={cn('shrink-0 text-muted-foreground', className)} strokeWidth={1.5} />;
 }
 
 export function DeviceLink({
@@ -115,26 +123,28 @@ export function DeviceLink({
   variant = 'card',
   className,
 }: DeviceLinkProps) {
+  const fromStatus = from.status ?? 'up';
+  const toStatus = to.status ?? 'up';
+
   if (variant === 'inline') {
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border border-border bg-card text-xs font-sans text-foreground shadow-xs align-middle select-none',
+          'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-border bg-card text-xs font-sans text-foreground align-middle select-none',
           className,
         )}
       >
         {/* Host A */}
         <span className="inline-flex items-center gap-1.5 font-medium">
           <span
-            className={cn(
-              'size-2 rounded-full shrink-0 shadow-xs',
-              STATUS_LED[from.status ?? 'up'],
-            )}
+            className={cn('size-2 rounded-full shrink-0', STATUS_LED[fromStatus])}
+            style={{ backgroundColor: STATUS_COLOR[fromStatus] }}
+            aria-hidden="true"
           />
           {renderDeviceIcon(from.icon, from.role, 'size-3.5')}
           <span>{from.name}</span>
           {from.port && (
-            <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1 rounded">
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
               {from.port}
             </span>
           )}
@@ -146,103 +156,96 @@ export function DeviceLink({
         {/* Host B */}
         <span className="inline-flex items-center gap-1.5 font-medium">
           {to.port && (
-            <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1 rounded">
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
               {to.port}
             </span>
           )}
           {renderDeviceIcon(to.icon, to.role, 'size-3.5')}
           <span>{to.name}</span>
           <span
-            className={cn(
-              'size-2 rounded-full shrink-0 shadow-xs',
-              STATUS_LED[to.status ?? 'up'],
-            )}
+            className={cn('size-2 rounded-full shrink-0', STATUS_LED[toStatus])}
+            style={{ backgroundColor: STATUS_COLOR[toStatus] }}
+            aria-hidden="true"
           />
         </span>
       </span>
     );
   }
 
-  // Variant: card (stand-alone micro topology block)
+  // Variant: card (stand-alone micro topology block, concentric 12px -> 8px radii, 12px min font)
   return (
     <div
       className={cn(
-        'relative inline-flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-border bg-card/80 backdrop-blur-xs text-foreground shadow-xs font-sans select-none overflow-hidden max-w-full',
+        'relative inline-flex items-center justify-between gap-4 px-4 py-3 rounded-xl border border-border bg-card text-foreground font-sans select-none overflow-hidden max-w-full',
         className,
       )}
     >
-      {/* Background subtle wire glow */}
-      <div className="absolute inset-x-12 top-1/2 -translate-y-1/2 h-1 bg-gradient-to-r from-emerald-500/10 via-sky-500/20 to-emerald-500/10 blur-xs pointer-events-none" />
-
-      {/* Device A */}
+      {/* Device A (max 3 scan points: icon+status, name, IP or role) */}
       <div className="flex items-center gap-3 shrink-0">
-        <div className="relative flex items-center justify-center size-10 rounded-xl border border-border bg-muted/50 text-foreground shadow-xs p-1.5">
-          {renderDeviceIcon(from.icon, from.role, 'size-6')}
+        <div className="relative flex items-center justify-center size-10 rounded-lg border border-border bg-background text-foreground p-1.5">
+          {renderDeviceIcon(from.icon, from.role, 'size-5')}
           <span
             className={cn(
-              'absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-background shadow-xs',
-              STATUS_LED[from.status ?? 'up'],
+              'absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card',
+              STATUS_LED[fromStatus],
             )}
-            title={`Status: ${from.status ?? 'up'}`}
+            style={{ backgroundColor: STATUS_COLOR[fromStatus] }}
+            title={`Status: ${fromStatus}`}
           />
         </div>
         <div className="flex flex-col">
-          <span className="text-sm font-semibold tracking-tight">{from.name}</span>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            {from.ip && (
-              <span className="font-mono text-[10.5px] text-muted-foreground bg-muted/70 px-1.5 py-0.5 rounded-md">
-                {from.ip}
-              </span>
-            )}
-            {from.role && (
-              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">
-                {from.role}
-              </span>
-            )}
-          </div>
+          <span className="text-sm font-semibold text-foreground">{from.name}</span>
+          {from.ip ? (
+            <span className="font-mono text-xs text-muted-foreground tabular-nums mt-0.5">
+              {from.ip}
+            </span>
+          ) : from.role ? (
+            <span className="text-xs text-muted-foreground capitalize mt-0.5">
+              {from.role}
+            </span>
+          ) : null}
         </div>
       </div>
 
       {/* Interconnect Cable with Ports and composed CableBadge */}
       <div className="flex flex-col items-center justify-center flex-1 min-w-[120px] px-2">
-        <div className="flex items-center justify-between w-full text-[10.5px] font-mono text-muted-foreground font-medium mb-1 px-1">
+        <div className="flex items-center justify-between w-full text-xs font-mono text-muted-foreground tabular-nums mb-1 px-1">
           <span>{from.port || 'port'}</span>
           <span>{to.port || 'port'}</span>
         </div>
 
-        {/* Unified CableBadge wire */}
         <CableBadge {...cable} variant="wire" />
 
-        <div className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold mt-1">
-          {cable.mode || 'routed'}
-        </div>
+        {cable.mode && cable.mode !== 'trunk' && cable.mode !== 'tunnel' && (
+          <span className="text-xs text-muted-foreground capitalize mt-1">
+            {cable.mode}
+          </span>
+        )}
       </div>
 
-      {/* Device B */}
+      {/* Device B (max 3 scan points: icon+status, name, IP or role) */}
       <div className="flex items-center gap-3 shrink-0">
         <div className="flex flex-col text-right">
-          <span className="text-sm font-semibold tracking-tight">{to.name}</span>
-          <div className="flex items-center justify-end gap-1.5 mt-0.5">
-            {to.role && (
-              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">
-                {to.role}
-              </span>
-            )}
-            {to.ip && (
-              <span className="font-mono text-[10.5px] text-muted-foreground bg-muted/70 px-1.5 py-0.5 rounded-md">
-                {to.ip}
-              </span>
-            )}
-          </div>
+          <span className="text-sm font-semibold text-foreground">{to.name}</span>
+          {to.ip ? (
+            <span className="font-mono text-xs text-muted-foreground tabular-nums mt-0.5">
+              {to.ip}
+            </span>
+          ) : to.role ? (
+            <span className="text-xs text-muted-foreground capitalize mt-0.5">
+              {to.role}
+            </span>
+          ) : null}
         </div>
-        <div className="relative flex items-center justify-center size-10 rounded-xl border border-border bg-muted/50 text-foreground shadow-xs p-1.5">
-          {renderDeviceIcon(to.icon, to.role, 'size-6')}
+        <div className="relative flex items-center justify-center size-10 rounded-lg border border-border bg-background text-foreground p-1.5">
+          {renderDeviceIcon(to.icon, to.role, 'size-5')}
           <span
             className={cn(
-              'absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-background shadow-xs',
-              STATUS_LED[to.status ?? 'up'],
+              'absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card',
+              STATUS_LED[toStatus],
             )}
-            title={`Status: ${to.status ?? 'up'}`}
+            style={{ backgroundColor: STATUS_COLOR[toStatus] }}
+            title={`Status: ${toStatus}`}
           />
         </div>
       </div>

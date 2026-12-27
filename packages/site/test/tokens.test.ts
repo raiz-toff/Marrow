@@ -110,8 +110,8 @@ function declsFor(css: string, selector: string): string {
 describe('chrome modes in the stylesheet', () => {
   const css = buildStylesheet();
 
-  test('minimal chrome has no sidebar backdrop, no phone tab bar and no top strip', () => {
-    for (const sel of ['.m-sidebar', '.m-sidebar-backdrop', '.m-mobile-bar', '.m-mobile-strip']) {
+  test('minimal chrome has no sidebar backdrop and no mobile header bar', () => {
+    for (const sel of ['.m-sidebar', '.m-sidebar-backdrop', '.m-mobile-bar']) {
       expect(declsFor(css, `html[data-chrome="minimal"] ${sel}`), sel).toContain('display: none !important');
     }
   });
@@ -123,22 +123,31 @@ describe('chrome modes in the stylesheet', () => {
     }
   });
 
-  test('phones: a 56 px tab bar of full-width tabs, a 36 px strip, no floating zoom stack', () => {
+  test('phones: 52px --bg-raise top header bar, 20px-radius inset stage card with 8px margins, no bottom tab bar or floating zoom stack', () => {
     const phone = media(css, '(max-width: 767px)');
-    expect(declsFor(phone, ':root')).toContain('--mobile-nav-height: 56px');
-    expect(declsFor(phone, ':root')).toContain('--strip-height: 36px');
-    const tab = declsFor(phone, '.m-tab');
-    expect(tab).toContain('min-width: 44px');
-    expect(tab).toContain('height: var(--mobile-nav-height)');
-    expect(declsFor(phone, '.m-mobile-bar')).toContain('grid-auto-columns: minmax(0, 1fr)');
-    expect(declsFor(phone, '.m-strip-theme')).toMatch(/width: 36px; height: 36px/);
+    expect(declsFor(phone, ':root')).toContain('--mobile-nav-height: 52px');
+    expect(declsFor(phone, '#marrow-chrome')).toContain('flex-direction: column');
+    expect(declsFor(phone, '.m-mobile-bar')).toContain('background: var(--bg-raise)');
+    const btn = declsFor(phone, '.m-mobile-btn');
+    expect(btn).toContain('width: 36px');
+    expect(btn).toContain('height: 36px');
+    expect(btn).toContain('border-radius: var(--radius-sm)');
+    const mainCol = declsFor(phone, '.m-main-column');
+    expect(mainCol).toContain('border-radius: var(--radius-xl) !important');
+    expect(mainCol).toContain('margin: 0 8px max(8px, env(safe-area-inset-bottom, 0px)) 8px !important');
+    const drawer = declsFor(phone, '.m-sidebar');
+    expect(drawer).toContain('right: 0');
+    expect(drawer).toContain('border-left: 1px solid var(--line)');
+    expect(drawer).toContain('border-radius: 0');
+    expect(drawer).toContain('width: 85%');
+    expect(drawer).toContain('max-width: 380px');
     expect(declsFor(phone, '.m-controls')).toContain('display: none !important');
-    // the watermark keeps only its attribution line on a phone
+    // the watermark keeps only its attribution line quietly inside the 20px stage card
     expect(declsFor(phone, '.m-watermark span')).toContain('display: none !important');
     expect(declsFor(phone, '.m-wm-attr')).toContain('10px');
     // outside the phone block the phone chrome is hidden
     const base = css.slice(css.indexOf('/* phone-only chrome'), css.indexOf('/* ── Tablet'));
-    for (const sel of ['.m-mobile-bar', '.m-mobile-strip', '.m-side-picker', '.m-wm-attr']) expect(declsFor(base, sel), sel).toContain('display: none');
+    for (const sel of ['.m-mobile-bar', '.m-side-picker', '.m-wm-attr']) expect(declsFor(base, sel), sel).toContain('display: none');
   });
 
   test('the minimap sits in the stage frame, clear of the controls', () => {
@@ -153,10 +162,28 @@ describe('chrome modes in the stylesheet', () => {
     expect(tokens).toContain('--bg: #eeeeee'); // the light palette, with overrides
     expect(tokens).toContain(`--ink: ${DEFAULT_LIGHT_PALETTE.ink}`);
     const print = media(css, 'print');
-    for (const sel of ['.m-command-bar', '.m-mobile-bar', '.m-mobile-strip', '.m-watermark', '.m-sidebar-backdrop', '.m-backdrop', '.m-controls']) {
+    for (const sel of ['.m-command-bar', '.m-mobile-bar', '.m-watermark', '.m-sidebar-backdrop', '.m-backdrop', '.m-controls']) {
       expect(declsFor(print, sel), sel).toContain('display: none !important');
     }
     expect(declsFor(print, 'html')).toMatch(/height: auto !important; overflow: visible !important/);
     expect(declsFor(print, '.m-camera')).toContain('transform: none !important');
+  });
+
+  test('spacious shell & DESIGN.md taste invariants: inset 20px stage, borderless gutter sidebar, zero banned effects', () => {
+    expect(declsFor(css, '#marrow-chrome')).toContain('border: 0');
+    const sidebar = declsFor(css, '.m-sidebar');
+    expect(sidebar).toContain('border: 0');
+    expect(sidebar).toContain('background: var(--sidebar)');
+    const mainCol = declsFor(css, '.m-main-column');
+    expect(mainCol).toContain('border-radius: var(--radius-xl)');
+    expect(mainCol).toContain('height: calc(100% - 16px)');
+    expect(mainCol).toContain('margin: 8px 8px 8px 0');
+    expect(declsFor(css, '.m-backdrop')).toContain('display: none');
+    expect(declsFor(css, '.m-about-watermark')).toContain('display: none !important');
+    expect(declsFor(css, '.m-drawer-foot')).toContain('display: none !important');
+    // Zero banned visual effects (drop-shadow, neon status glow, hover bounce)
+    expect(css).not.toContain('drop-shadow(');
+    expect(css).not.toContain('translateY(-1px)');
+    expect(css).not.toContain('0 0 6px');
   });
 });

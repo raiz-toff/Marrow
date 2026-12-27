@@ -68,6 +68,7 @@ export function zoneHulls(
     if (!box) continue; // empty zone: nothing to draw
     const zone: SceneZone = { id: z.id, name: z.name, box, depth: depthOf(z.id) };
     if (z.accent !== undefined) zone.accent = z.accent;
+    if (z.cidr !== undefined) zone.cidr = z.cidr;
     zones.push(zone);
   }
   // deeper zones draw later (on top)

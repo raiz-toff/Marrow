@@ -13,12 +13,15 @@ export const gitConfig = {
 
 export function getSection(path: string | undefined) {
   if (!path) return 'marrow';
+  if (path.startsWith('showcase/community')) return 'community';
   const [dir] = path.split('/', 1);
   if (!dir) return 'marrow';
   return (
     {
       showcase: 'showcase',
-      components: 'components',
+      community: 'showcase',
+      ui: 'ui',
+      components: 'ui',
       agents: 'agents',
       decisions: 'decisions',
       '(marrow)': 'marrow',

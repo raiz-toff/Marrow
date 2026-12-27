@@ -111,12 +111,12 @@ export function ComponentPreview({
             {copiedTarget === (tab === 'code' ? 'code' : 'cli') ? (
               <>
                 <Check className="size-3.5 text-emerald-500" />
-                <span className="text-emerald-500 text-[11px] font-semibold">Copied</span>
+                <span className="text-emerald-500 text-xs font-semibold">Copied</span>
               </>
             ) : (
               <>
                 <Copy className="size-3.5" />
-                <span className="text-[11px] font-medium">{tab === 'code' ? 'Copy Code' : 'Copy CLI'}</span>
+                <span className="text-xs font-medium">{tab === 'code' ? 'Copy Code' : 'Copy CLI'}</span>
               </>
             )}
           </button>
@@ -124,14 +124,17 @@ export function ComponentPreview({
       </div>
 
       {/* Main Tab View */}
-      {tab === 'preview' && (
-        <div
-          style={{ minHeight: height }}
-          className="relative flex w-full p-4 sm:p-6 rounded-2xl border border-fd-border bg-fd-card/30 backdrop-blur-xs overflow-hidden items-center justify-center shadow-xs"
-        >
-          {children}
-        </div>
-      )}
+      {tab === 'preview' &&
+        (canonicalName === 'topology-canvas' ? (
+          <div className="w-full">{children}</div>
+        ) : (
+          <div
+            style={{ minHeight: height }}
+            className="relative flex w-full p-4 sm:p-6 rounded-2xl border border-fd-border bg-fd-card/30 backdrop-blur-xs overflow-hidden items-center justify-center shadow-xs"
+          >
+            {children}
+          </div>
+        ))}
 
       {tab === 'code' && code && (
         <div className="relative rounded-2xl border border-fd-border bg-fd-background font-mono text-xs overflow-hidden shadow-xs group">
@@ -140,7 +143,7 @@ export function ComponentPreview({
             <button
               type="button"
               onClick={() => handleCopy(code, 'code')}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-sans font-medium rounded-md border border-fd-border bg-fd-card/90 backdrop-blur-xs text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent transition-colors shadow-xs cursor-pointer select-none"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-sans font-medium rounded-md border border-fd-border bg-fd-card/90 backdrop-blur-xs text-fd-muted-foreground hover:text-fd-foreground hover:bg-fd-accent transition-colors shadow-xs cursor-pointer select-none"
               title="Copy code snippet"
             >
               {copiedTarget === 'code' ? (
@@ -182,15 +185,30 @@ export function ComponentPreview({
               )}
             </button>
           </div>
-          <div className="flex flex-col gap-1 text-[11px] text-fd-muted-foreground">
+          <div className="flex flex-col gap-1.5 text-xs text-fd-muted-foreground">
             <span>
-              Or via GitHub shorthand:{' '}
+              Or via <code className="font-mono text-fd-foreground">@marrow</code> namespace:{' '}
               <button
                 type="button"
-                onClick={() => handleCopy(`npx shadcn@latest add raiz-toff/Marrow/${canonicalName}`, 'cli')}
+                onClick={() => handleCopy(`npx shadcn@latest add @marrow/${canonicalName}`, 'cli')}
                 className="text-fd-foreground font-mono hover:underline cursor-pointer bg-fd-muted/50 px-1.5 py-0.5 rounded"
               >
-                npx shadcn@latest add raiz-toff/Marrow/{canonicalName}
+                npx shadcn@latest add @marrow/{canonicalName}
+              </button>
+            </span>
+            <span>
+              Register namespace once:{' '}
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopy(
+                    'npx shadcn@latest registry add @marrow=https://marrowdiagram.vercel.app/r/{name}.json',
+                    'cli',
+                  )
+                }
+                className="text-fd-foreground font-mono hover:underline cursor-pointer bg-fd-muted/50 px-1.5 py-0.5 rounded"
+              >
+                npx shadcn@latest registry add @marrow=https://marrowdiagram.vercel.app/r/&#123;name&#125;.json
               </button>
             </span>
             <span>

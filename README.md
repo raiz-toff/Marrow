@@ -3,13 +3,13 @@
   <img src="docs/public/wordmark.svg" alt="Marrow" width="285" height="45">
 </picture>
 
-**Use any AI agent locally to compile declarative network topologies into self-contained, interactive, offline HTML, SVG, and PNG network diagrams.**
+**Zero drag-and-drop. 100% automated.** Point any AI coding agent at your Cisco configs, Proxmox cluster, or Docker stack to compile self-contained, interactive, offline HTML, SVG, and Retina PNG network diagrams.
 
 [![CI](https://github.com/raiz-toff/Marrow/actions/workflows/ci.yml/badge.svg)](https://github.com/raiz-toff/Marrow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![npm version](https://img.shields.io/badge/npm-marrow--cli-blue.svg)](https://www.npmjs.com/package/marrow-cli)
 
-📖 **[Full Documentation](https://marrowdiagram.vercel.app)** · 🎯 **[Live Showcase](https://marrowdiagram.vercel.app/docs/showcase)** · ⚡ **[Quickstart](https://marrowdiagram.vercel.app/docs/getting-started/quickstart)** · 🧩 **[React / shadcn Components](https://marrowdiagram.vercel.app/docs/components)**
+📖 **[Full Documentation](https://marrowdiagram.vercel.app)** · 🎯 **[Live Showcase](https://marrowdiagram.vercel.app/docs/showcase)** · 🌐 **[Community Gallery](https://marrowdiagram.vercel.app/community)** · ⚡ **[Quickstart](https://marrowdiagram.vercel.app/docs/getting-started/quickstart)** · 🧩 **[React / shadcn Components](https://marrowdiagram.vercel.app/docs/components)**
 
 <!-- Exported from docs/demos/tiered.yaml with the diagram's own Export → Export SVG, once per theme. -->
 <p align="center">
@@ -39,13 +39,13 @@
 
 ## What makes Marrow different
 
-* **You declare structure — the engine computes the layout**: You declare what devices *are* (`tier: core`, `zone: datacenter`, `ha_pair_with: core-02`) and how they connect. Marrow calculates optimal hierarchical placement, zone clustering, and collision-free curved spline routing. Zero coordinates in YAML.
-* **Network-native link semantics**: Real 802.1Q double-rail trunks with VLAN chips (`10,20,30`), LACP port-channel bundles, IPsec / GRE / VXLAN overlay padlocks, and per-interface access chips.
-* **Self-contained, offline interactive HTML**: Everything—vendor icons, layout styles, and the lightweight runtime—is embedded into a single `.html` file. It works offline on a plane, needs no server, and respects your privacy.
-* **Configurable Blueprint & Static Export**: Export clean, publication-ready SVGs or high-resolution 2x Retina PNGs with engineering CAD title blocks, dynamic vector auto-legends, and visible interface port labels.
-* **Modular UI & Embed Modes**: Run in full workstation mode with command bar, search palette (`Ctrl+K`), and device inspector, or embed minimal diagrams in docs, dashboards, or NOC monitors with `#chrome=minimal`.
-* **shadcn/ui Component Registry**: Embed interactive compiled diagrams and render live link badges directly in your React / Next.js applications via `npx shadcn add`.
-* **Agent-native compiler**: Built specifically for pair-programming with AI coding agents (Claude Code, Cursor, Cline, Antigravity, Windsurf, Aider). Structured JSON diagnostics (`--json`) and autonomous self-healing for minor update regressions.
+* **100% Automated — Zero Drag-and-Drop**: Marrow is a compiler, not a manual canvas editor. You declare what devices *are* (`tier: core`, `zone: compute`, `ha_pair_with: pve-02`) and how they connect; Marrow computes hierarchical placement, zone packing, and collision-free orthogonal/radial routing automatically. Zero coordinates in YAML.
+* **Automated VLAN Color Engine & Interactive Spotlight**: Declare `networks:` once (`vlan`, `name`, `cidr`, `color`) and Marrow automatically color-codes matching cables, adds a clickable VLAN filter in the sidebar, stamps a `NETWORKS & VLANS` swatch table onto exported blueprints, and flags duplicate IPs (`MRW-W107`) or undeclared VLANs (`MRW-W108`).
+* **Homelab & Enterprise Native Semantics**: Real 802.1Q double-rail trunks (`10,20,30`), LACP port-channel bundles, IPsec / WireGuard / GRE / VXLAN overlay padlocks, `PoE` / `PoE+` / `PoE++` lightning badges (`poe: at|bt`), UPS power runs (`kind: power`), KVM/serial console lines (`kind: console`), Wi-Fi SSIDs (`kind: wireless`), and curated use-case profiles (`profile: homelab | wan-lab | campus | cloud`) with on-canvas subtitles and workload tags.
+* **Safe-to-Share Privacy Redaction (`--redact`)**: Export publication-ready SVGs or `1× / 2× / 3×` Retina PNGs with a 1-click **Redact private details** option (in the viewer Export dialog or `--redact` CLI flag) that deterministically scrubs public WAN IPs, real personal domains (`*.redacted.com`), Wi-Fi SSIDs, MAC addresses, and serial numbers while keeping RFC1918 / Tailscale lab subnets intact.
+* **Self-Contained, Offline Interactive HTML**: Vendor & homelab icons (Cisco, Homelab/Self-Hosted, AWS, Azure, GCP, K8s, Affinity), styles, and runtime ship inside a single `.html` file with zero external network requests.
+* **6 Curated shadcn/ui React Components**: Install `<MarrowEmbed />`, `<VlanBadge />`, `<NetworkTable />`, `<PortStrip />`, `<DeviceCard />`, `<DeviceLink />`, and `<CableBadge />` directly into Next.js / React docs via `npx shadcn add`.
+* **Agent-Native Compiler**: Structured JSON diagnostics (`--json`) with exact line/column numbers, `did-you-mean` suggestions, L1 geometry overlap gating, and built-in Cisco + Homelab/Proxmox/Docker discovery skills.
 
 ---
 
@@ -56,11 +56,13 @@
 ```bash
 npm i -g marrow-cli
 
-marrow validate net.yaml            # Verify syntax, references & layout geometry
-marrow build net.yaml               # Compile to a self-contained net.html
-marrow serve input/                 # Live preview with instant hot-reloading
-marrow snapshot net.yaml -o out.png # High-res static PNG export
-marrow icons search switch firewall # Find real vendor icon IDs
+marrow validate net.yaml                     # Verify syntax, IPs/VLANs & layout geometry
+marrow build net.yaml                        # Compile to a self-contained net.html
+marrow build net.yaml --single --redact      # Compile a Reddit-safe redacted HTML diagram
+marrow serve input/                          # Live preview with instant hot-reloading
+marrow snapshot net.yaml --redact -o out.png # High-res redacted PNG export
+marrow share net.yaml --public               # Publish live link to the Community Showcase
+marrow icons search proxmox switch firewall  # Search 2,900+ verified vendor & homelab icons
 ```
 
 ### Option B: Clone & run from source (Node.js ≥ 20)
@@ -136,6 +138,16 @@ export function LinkTelemetry() {
     </div>
   );
 }
+```
+
+### 3. VLAN Badge, Port Strip & Curated Device Card (`vlan-badge`, `port-strip`, `device-card`, `device-link`)
+Document VLAN tables, physical RJ45/SFP+ PoE switch faceplates, and Proxmox/router hardware cards in MDX or React apps:
+
+```bash
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/vlan-badge.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/port-strip.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-card.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-link.json
 ```
 
 Explore full component props and live interactive previews in the **[Component Documentation](https://marrowdiagram.vercel.app/docs/components)**.

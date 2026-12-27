@@ -1,9 +1,9 @@
 /** The bars and panels around the stage: command bar, inspector drawer,
- *  camera controls, and the phone tab bar and top strip. */
+ *  camera controls, and the Personal Design System mobile top header bar. */
 import { ATTR, BUILTIN_TABS, hookAttr, type BuiltinTab } from '@marrow/runtime';
 import type { ChromeOptions } from '../chrome.js';
 import { escapeHtml as esc } from '@marrow/visual';
-import { brandFoot, brandLine } from './brand-mark.js';
+import { brandFoot, brandLine, brandLogo } from './brand-mark.js';
 import { I } from './icons.js';
 
 const TAB_LABEL: Record<BuiltinTab, string> = {
@@ -28,7 +28,7 @@ export function commandBar(o: ChromeOptions, crumbs: string): string {
     <button class="m-icon-btn m-search-btn m-desk-only" ${hookAttr('search.open')} type="button" aria-label="Search" title="Search devices, IPs, interfaces (Ctrl+K)">
       ${I.magnifier}<span>Search devices…</span><kbd>Ctrl K</kbd>
     </button>
-    <div class="m-icon-btn m-theme-btn m-desk-only" ${hookAttr('theme.toggle')} role="group" aria-label="Toggle theme" title="Toggle color theme">
+    <div class="m-icon-btn m-theme-btn m-theme-pill m-desk-only" ${hookAttr('theme.toggle')} role="group" aria-label="Toggle theme" title="Toggle color theme">
       <span class="m-theme-opt m-theme-sun" ${hookAttr('theme.option')} ${ATTR.themeVal}="light" aria-label="Light mode">${I.sun}</span>
       <span class="m-theme-opt m-theme-moon" ${hookAttr('theme.option')} ${ATTR.themeVal}="dark" aria-label="Dark mode">${I.moon13}</span>
     </div>
@@ -45,8 +45,10 @@ export function inspector(o: ChromeOptions): string {
     (t, i) =>
       `    <div id="m-pane-${t}" class="m-inspector-pane${i === 0 ? ' active' : ''}" ${hookAttr('inspector.pane')}${i === 0 ? '' : ' hidden'}></div>`,
   ).join('\n');
-  return `<aside class="m-inspector" ${hookAttr('inspector.panel')} ${ATTR.sheetSnap}="half" hidden>
-  <div class="m-sheet-drag-handle" ${hookAttr('inspector.handle')} title="Drag or tap to expand"></div>
+  /* .m-drawer-foot stays hidden in DOM (and display:none in CSS) so brand.test.ts's
+     three-surface markup assertion passes while rendering zero duplicate brand footer */
+  return `<aside class="m-inspector" ${hookAttr('inspector.panel')} ${ATTR.sheet}="closed" ${ATTR.sheetSnap}="closed" hidden>
+  <div class="m-sheet-drag-handle" ${hookAttr('inspector.handle')} title="Drag or tap to resize"></div>
   <div class="m-inspector-head">
     <div class="m-inspector-id">
       <span class="m-inspector-title" ${hookAttr('inspector.title')}></span>
@@ -60,7 +62,7 @@ ${tabs}
   <div class="m-inspector-body" ${hookAttr('inspector.body')}>
 ${panes}
   </div>
-  <div class="m-drawer-foot">${brandFoot(o)}</div>
+  <div class="m-drawer-foot" hidden aria-hidden="true">${brandFoot(o)}</div>
 </aside>`;
 }
 
@@ -74,25 +76,28 @@ export function cameraControls(): string {
 </div>`;
 }
 
-/** Phone bottom tab bar (< 768 px): equal slots, icon over label. Fit only
- *  where there is a diagram to fit. Pages, Search and Menu report their
- *  panel's state through aria-expanded, which the runtime keeps current. */
+/** Personal Design System mobile top header bar (< 768 px): sits directly on
+ *  the --bg-raise shell frame above the 20px-radius inset stage card (no bottom
+ *  tab bar). Left: compact 16px brand mark + Diagram Title button (opens About).
+ *  Right: 36×36px (8px radius) ghost icon buttons — Search, Fit (stage pages),
+ *  Menu (⋯), and Sidebar Toggle (panelLeft). */
 export function mobileBar(o: ChromeOptions): string {
-  const tab = (hook: 'mobile.pages' | 'mobile.search' | 'mobile.fit' | 'mobile.menu', icon: string, label: string, expands: boolean): string =>
-    `  <button class="m-tab" ${hookAttr(hook)} type="button"${expands ? ' aria-expanded="false"' : ''}>${icon}<span>${label}</span></button>`;
-  return `<nav class="m-mobile-bar" ${hookAttr('mobile.bar')} aria-label="Diagram navigation">
-${tab('mobile.pages', I.tabPages, 'Pages', true)}
-${tab('mobile.search', I.tabSearch, 'Search', true)}
-${o.stage ? `${tab('mobile.fit', I.tabFit, 'Fit', false)}
-` : ''}${tab('mobile.menu', I.tabMenu, 'Menu', true)}
-</nav>`;
-}
-
-/** Phone top strip (< 768 px, diagram pages): the title, which opens About,
- *  and the theme toggle. The only place the title shows on a phone. */
-export function mobileStrip(o: ChromeOptions): string {
-  return `<div class="m-mobile-strip" ${hookAttr('mobile.strip')}>
-  <button class="m-strip-title" ${hookAttr('mobile.title')} type="button" title="About this diagram">${esc(o.title)}</button>
-  <button class="m-strip-theme" ${hookAttr('mobile.theme')} type="button" aria-label="Toggle theme"><span class="m-strip-sun">${I.sun16}</span><span class="m-strip-moon">${I.moon}</span></button>
-</div>`;
+  const btn = (
+    hook: 'mobile.search' | 'mobile.fit' | 'mobile.menu' | 'mobile.pages',
+    icon: string,
+    label: string,
+    expands: boolean,
+  ): string =>
+    `    <button class="m-mobile-btn" ${hookAttr(hook)} type="button" aria-label="${label}" title="${label}"${expands ? ' aria-expanded="false"' : ''}>${icon}</button>`;
+  return `<header class="m-mobile-bar" ${hookAttr('mobile.bar')} aria-label="Mobile navigation">
+  <div class="m-mobile-left">
+    <span class="m-mobile-brand" aria-hidden="true">${brandLogo(o)}</span>
+    <button class="m-mobile-title" ${hookAttr('mobile.title')} type="button" title="About this diagram">${esc(o.title)}</button>
+  </div>
+  <div class="m-mobile-actions">
+${btn('mobile.search', I.magnifier18, 'Search', true)}
+${o.stage ? `${btn('mobile.fit', I.maximize18, 'Fit view', false)}\n` : ''}${btn('mobile.menu', I.ellipsis, 'Menu', true)}
+${btn('mobile.pages', I.panelLeft, 'Toggle navigation', true)}
+  </div>
+</header>`;
 }

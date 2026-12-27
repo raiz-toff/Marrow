@@ -8,9 +8,11 @@ import {
   LINK_MODES,
   LINK_SPEEDS,
   LINK_STATUSES,
+  POE_MODES,
   ROUTING_PROTOCOLS,
   THEMES,
   TIERS,
+  TOPOLOGY_PROFILES,
   TUNNEL_ENCAPS,
   WATERMARK_MODES,
   WATERMARK_CASINGS,
@@ -18,6 +20,7 @@ import {
 } from '@marrow/model';
 
 const asEnum = <T extends string>(values: readonly T[]) => z.enum(values as unknown as [T, ...T[]]);
+const hexColorSchema = z.string().regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Use a hex color such as "#38bdf8"');
 
 const watermarkSchema = z.strictObject({
   enabled: z.boolean().default(true),
@@ -41,12 +44,22 @@ const interfaceSchema = z.strictObject({
   ip: z.string().optional(),
 });
 
+const networkSchema = z.strictObject({
+  id: z.string(),
+  name: z.string().optional(),
+  vlan: z.number().int().min(1).max(4094).optional(),
+  cidr: z.string().optional(),
+  color: hexColorSchema.optional(),
+  description: z.string().optional(),
+});
+
 const zoneSchema = z.strictObject({
   id: z.string(),
   name: z.string().optional(),
   parent: z.string().optional(),
   collapse: asEnum(COLLAPSE_MODES).default('auto'),
   accent: z.string().optional(),
+  cidr: z.string().optional(),
   note: z.string().optional(),
 });
 
@@ -67,6 +80,8 @@ const deviceSchema = z.strictObject({
   tier: asEnum(TIERS).optional(),
   zone: z.string().optional(),
   role: z.string().optional(),
+  subtitle: z.string().optional(),
+  tags: z.array(z.string().min(1)).max(8).optional(),
   status: asEnum(DEVICE_STATUSES).default('up'),
   mgmt_ip: z.string().optional(),
   ha_pair_with: z.string().optional(),
@@ -92,6 +107,10 @@ const linkSchema = z.strictObject({
   encap: asEnum(TUNNEL_ENCAPS).optional(),
   protocol: asEnum(ROUTING_PROTOCOLS).optional(),
   lacp: asEnum(LACP_MODES).optional(),
+  network: z.string().optional(),
+  color: hexColorSchema.optional(),
+  poe: z.union([z.boolean(), asEnum(POE_MODES)]).optional(),
+  ssid: z.string().optional(),
   status: asEnum(LINK_STATUSES).default('up'),
   animated: z.boolean().default(false),
   label: z.string().optional(),
@@ -125,6 +144,7 @@ export const topologySchema = z.strictObject({
   marrow: z.number(),
   name: z.string().min(1),
   description: z.string().optional(),
+  profile: asEnum(TOPOLOGY_PROFILES).optional(),
   author: z.string().optional(),
   revision: z.string().optional(),
   date: z.string().optional(),
@@ -139,6 +159,7 @@ export const topologySchema = z.strictObject({
   density: asEnum(DENSITIES).optional(),
   scale: z.number().min(0.4).max(2.5).optional(),
   hero: z.string().optional(),
+  networks: z.array(networkSchema).default([]),
   zones: z.array(zoneSchema).default([]),
   devices: z.array(deviceSchema).default([]),
   links: z.array(linkSchema).default([]),

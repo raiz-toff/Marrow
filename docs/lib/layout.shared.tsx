@@ -12,7 +12,7 @@ export function baseOptions(): BaseLayoutProps {
       {
         text: 'Documentation',
         url: '/docs',
-        active: 'nested-url',
+        active: 'url',
       },
       {
         text: 'Showcase',
@@ -20,8 +20,8 @@ export function baseOptions(): BaseLayoutProps {
         active: 'nested-url',
       },
       {
-        text: 'Community',
-        url: '/community',
+        text: 'UI',
+        url: '/docs/ui',
         active: 'nested-url',
       },
     ],

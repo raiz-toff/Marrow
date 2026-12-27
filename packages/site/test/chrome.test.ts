@@ -60,15 +60,16 @@ describe('renderChrome', () => {
     expect(count(doc, 'settings.seg')).toBe(1); // doc pages get the theme control in the sidebar
   });
 
-  test('phone chrome: a four-tab bar and a title strip on diagram pages, three tabs and no strip on documents', () => {
-    const tabsOf = (html: string): string[] =>
-      [.../<nav class="m-mobile-bar"[^>]*>([\s\S]*?)<\/nav>/.exec(html)![1]!.matchAll(/data-m="([^"]+)"/g)].map((m) => m[1]!);
+  test('phone chrome: 52px Personal Design System top header bar with brand mark, title, and ghost actions (zero bottom tab bar)', () => {
+    const hooksOf = (html: string): string[] =>
+      [.../<header class="m-mobile-bar"[^>]*>([\s\S]*?)<\/header>/.exec(html)![1]!.matchAll(/data-m="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
     const stage = renderChrome(stageOptions);
-    expect(tabsOf(stage)).toEqual(['mobile.pages', 'mobile.search', 'mobile.fit', 'mobile.menu']);
-    expect(stage).toMatch(/data-m="mobile.title"[^>]*>Test Topology<\/button>/);
-    expect(tabsOf(renderChrome(docOptions))).toEqual(['mobile.pages', 'mobile.search', 'mobile.menu']);
-    expect(count(renderChrome(docOptions), 'mobile.strip')).toBe(0);
-    // the brand and the page pill left the bar; the command bar has no phone-only buttons
+    expect(hooksOf(stage)).toEqual(['mobile.title', 'mobile.search', 'mobile.fit', 'mobile.menu', 'mobile.pages']);
+    expect(stage).toMatch(/class="m-mobile-brand"[^>]*>[\s\S]*?<button class="m-mobile-title" data-m="mobile.title"[^>]*>Test Topology<\/button>/);
+    expect(hooksOf(renderChrome(docOptions))).toEqual(['mobile.title', 'mobile.search', 'mobile.menu', 'mobile.pages']);
+    expect(stage).not.toContain('m-mobile-strip');
     expect(stage).not.toContain('m-mob-brand');
     expect(stage).not.toContain('m-mob-selector-btn');
     expect(count(stage, 'theme.toggle')).toBe(1);

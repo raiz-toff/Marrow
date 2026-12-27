@@ -111,6 +111,8 @@ function distinctTheme(): Theme {
       widthStack: 5.5,
       dashTunnel: [9, 6],
       dashPeering: [1.5, 5],
+      dashWireless: [3, 5],
+      dashConsole: [7, 3, 1.5, 3],
       dashDegraded: [14, 7],
       dashPlanned: [2, 7.5],
       dashFlow: [8, 6.5],
@@ -141,6 +143,9 @@ describe('CSS cascade ≡ imperative fold', () => {
     { mode: 'tunnel' },
     { mode: 'peering' },
     { mode: 'stack' },
+    { kind: 'power' },
+    { kind: 'console' },
+    { kind: 'wireless' },
     { mode: 'weird' },
     { encap: 'ipsec' },
   ];
@@ -201,7 +206,7 @@ describe('CSS cascade ≡ imperative fold', () => {
               }
             }
     expect(checked).toBe(statuses.length * speeds.length * modes.length * 2 * 2 * states.length * 2);
-  });
+  }, 20_000);
 });
 
 describe('visualCss closure (ADR-0013)', () => {

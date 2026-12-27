@@ -8,6 +8,9 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
+  experimental: {
+    agentUpgrade: 'security',
+  },
   transpilePackages: ['@marrow/ui'],
   outputFileTracingRoot: repoRoot,
   serverExternalPackages: [
@@ -30,10 +33,48 @@ const config = {
     '/api/share': ['../icon-packs/**/*', '../packages/runtime/dist/**/*'],
   },
   // LAN hosts allowed to reach the dev server's HMR and assets (Next blocks cross-origin dev requests by default)
-  allowedDevOrigins: ['10.10.20.110', '10.10.30.38', 'coder', 'localhost', '127.0.0.1'],
+  allowedDevOrigins: ['10.10.20.110', '10.10.20.115', '10.10.30.38', 'coder', 'localhost', '127.0.0.1'],
   async rewrites() {
-    // Legacy shadcn clients request /r/styles/<style>/<name>.json.
-    return [{ source: '/r/styles/:style/:name.json', destination: '/r/:name.json' }];
+    return {
+      beforeFiles: [
+        // HTTP content negotiation for shadcn CLI root hosting (`shadcn list https://marrowdiagram.vercel.app`)
+        {
+          source: '/',
+          has: [
+            {
+              type: 'header',
+              key: 'accept',
+              value: '(.*)application/vnd\\.shadcn\\.v1\\+json(.*)',
+            },
+          ],
+          destination: '/r/registry.json',
+        },
+        {
+          source: '/',
+          has: [
+            {
+              type: 'header',
+              key: 'user-agent',
+              value: 'shadcn',
+            },
+          ],
+          destination: '/r/registry.json',
+        },
+        // Legacy shadcn clients request /r/styles/<style>/<name>.json.
+        {
+          source: '/r/styles/:style/:name.json',
+          destination: '/r/:name.json',
+        },
+      ],
+    };
+  },
+  async headers() {
+    return [
+      {
+        source: '/',
+        headers: [{ key: 'Vary', value: 'Accept, User-Agent' }],
+      },
+    ];
   },
   async redirects() {
     return [
@@ -51,9 +92,34 @@ const config = {
         permanent: false,
       },
       {
-        source: '/components',
-        destination: '/docs/components',
+        source: '/ui',
+        destination: '/docs/ui',
         permanent: false,
+      },
+      {
+        source: '/docs/ui/design-system',
+        destination: '/docs/ui/theming',
+        permanent: true,
+      },
+      {
+        source: '/components',
+        destination: '/docs/ui',
+        permanent: true,
+      },
+      {
+        source: '/docs/components',
+        destination: '/docs/ui',
+        permanent: true,
+      },
+      {
+        source: '/docs/components/:slug*',
+        destination: '/docs/ui/:slug*',
+        permanent: true,
+      },
+      {
+        source: '/docs/community',
+        destination: '/docs/showcase/community',
+        permanent: true,
       },
       {
         source: '/reference',

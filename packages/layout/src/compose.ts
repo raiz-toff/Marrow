@@ -121,6 +121,7 @@ export async function composeZones(
         depth,
       };
       if (meta?.accent !== undefined) zone.accent = meta.accent;
+      if (meta?.cidr !== undefined) zone.cidr = meta.cidr;
       result.zones.push(zone);
     }
     const innerX = ox + (zl.id !== undefined ? padX : 0);

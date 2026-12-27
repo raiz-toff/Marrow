@@ -1,0 +1,92 @@
+---
+title: VLAN Badge & Network Table
+description: Minimal neutral-first VLAN pills and tabular subnet lists matching Marrow's declarative networks block.
+---
+
+Use **`<VlanBadge />`** for inline subnet pills and **`<NetworkTable />`** for tabular-aligned VLAN segment lists where colour acts strictly as an `8px` pre-attentive signal dot.
+
+---
+
+## Preview
+
+<ComponentPreview
+  name="vlan-badge"
+  title="VLAN Badge & Network Table"
+  height="320px"
+  code={`import { VlanBadge, NetworkTable } from "@/components/marrow/vlan-badge";
+
+export function VlanSegmentationDemo() {
+  return (
+    <div className="flex flex-col gap-6 p-4 w-full max-w-lg">
+      <div className="flex flex-wrap gap-2">
+        <VlanBadge name="Infra" cidr="10.10.10.0/24" color="#58a9e9" />
+        <VlanBadge name="Apps & AI" cidr="10.10.30.0/24" color="#4cbc64" />
+        <VlanBadge name="Camera NVR" cidr="10.10.50.0/24" color="#fc7145" />
+      </div>
+      <NetworkTable
+        title="Homelab L3 segments"
+        networks={[
+          { vlan: 10, name: "Infra & PVE", cidr: "10.10.10.0/24", color: "#58a9e9" },
+          { vlan: 20, name: "ZFS Storage", cidr: "10.10.20.0/24", color: "#4eb2c2" },
+          { vlan: 30, name: "Apps & AI", cidr: "10.10.30.0/24", color: "#4cbc64" },
+          { vlan: 40, name: "Smart Home", cidr: "10.10.40.0/24", color: "#f2af54" },
+        ]}
+      />
+    </div>
+  );
+}`}
+>
+  <div className="flex flex-col gap-6 p-4 w-full max-w-lg">
+    <div className="flex flex-wrap gap-2">
+      <VlanBadge name="Infra" cidr="10.10.10.0/24" color="#58a9e9" />
+      <VlanBadge name="Apps & AI" cidr="10.10.30.0/24" color="#4cbc64" />
+      <VlanBadge name="Camera NVR" cidr="10.10.50.0/24" color="#fc7145" />
+    </div>
+    <NetworkTable
+      title="Homelab L3 segments"
+      networks={[
+        { vlan: 10, name: "Infra & PVE", cidr: "10.10.10.0/24", color: "#58a9e9" },
+        { vlan: 20, name: "ZFS Storage", cidr: "10.10.20.0/24", color: "#4eb2c2" },
+        { vlan: 30, name: "Apps & AI", cidr: "10.10.30.0/24", color: "#4cbc64" },
+        { vlan: 40, name: "Smart Home", cidr: "10.10.40.0/24", color: "#f2af54" },
+      ]}
+    />
+  </div>
+</ComponentPreview>
+
+---
+
+## Installation
+
+```bash
+# Direct URL
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/vlan-badge.json
+
+# Or with the @marrow namespace configured in components.json
+npx shadcn@latest add @marrow/vlan-badge
+```
+
+Copies `components/marrow/vlan-badge.tsx` and `components/marrow/topology-types.ts`, and installs `clsx` and `tailwind-merge`.
+
+---
+
+## Props
+
+### `<VlanBadge />` (`NetworkEntry`)
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | — | Segment or subnet display name. |
+| `cidr` | `string` | — | IPv4/IPv6 CIDR block rendered in `tabular-nums` monospace (takes display precedence on inline pills). |
+| `vlan` | `number \| string` | — | 802.1Q VLAN ID (`VLAN <id>` shown when `cidr` is omitted on `<VlanBadge />`, or paired with `cidr` in `<NetworkTable />`). |
+| `color` | `string` | `'#58a9e9'` | Signal dot colour hex. |
+| `id` | `string` | — | Stable React list key matching Marrow's `networks[].id`. |
+| `className` | `string` | — | Classes merged onto the pill element. |
+
+### `<NetworkTable />`
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `networks` | `readonly NetworkEntry[]` | — | Array of VLAN/subnet entries rendered as hairline-divided rows. |
+| `title` | `string` | — | Optional quiet sentence-case header row above the table. |
+| `className` | `string` | — | Classes merged onto the outer card. |

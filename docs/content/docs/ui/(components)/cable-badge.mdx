@@ -1,0 +1,88 @@
+---
+title: Cable & Link Badge
+description: Network cable and link mode visualizer (trunk, routed, tunnel, peering, stack) with line speed and optional traffic flow pulse.
+---
+
+The **Cable & Link Badge** (`<CableBadge />`) renders a compact visual indicator for physical and logical network links, pairing cable stroke semantics (solid, double-rail trunk, dashed tunnel, dotted peering) with line-rate chips and optional packet flow animation.
+
+---
+
+## Preview
+
+<ComponentPreview
+  name="cable-badge"
+  title="Cable & Link Badge"
+  height="220px"
+  code={`import { CableBadge } from "@/components/marrow/cable-badge";
+
+export function CableBadgeDemo() {
+  return (
+    <div className="flex flex-wrap items-center gap-3 p-4">
+      <CableBadge mode="trunk" speed="100G" status="up" animated />
+      <CableBadge mode="routed" speed="25G" status="up" />
+      <CableBadge mode="tunnel" speed="10G" status="degraded" />
+      <CableBadge mode="peering" speed="10G" status="up" />
+      <CableBadge mode="access" speed="1G" status="down" />
+    </div>
+  );
+}`}
+>
+  <div className="flex flex-wrap items-center gap-3 p-4">
+    <CableBadge mode="trunk" speed="100G" status="up" animated />
+    <CableBadge mode="routed" speed="25G" status="up" />
+    <CableBadge mode="tunnel" speed="10G" status="degraded" />
+    <CableBadge mode="peering" speed="10G" status="up" />
+    <CableBadge mode="access" speed="1G" status="down" />
+  </div>
+</ComponentPreview>
+
+---
+
+## Installation
+
+```bash
+# Direct URL
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/cable-badge.json
+
+# Or with the @marrow namespace configured in components.json
+npx shadcn@latest add @marrow/cable-badge
+```
+
+Copies `components/marrow/cable-badge.tsx` and `components/marrow/topology-types.ts`, and installs `lucide-react`, `clsx`, and `tailwind-merge`.
+
+---
+
+## Variants
+
+Use `variant="badge"` (default) for standalone pills, `variant="wire"` for full-width interconnect lines with a centered speed chip, or `variant="pill"` for inline prose sentences:
+
+<div className="not-prose my-6 flex flex-col gap-5 rounded-xl border border-fd-border bg-fd-card p-5">
+  <div className="flex items-center justify-between gap-4">
+    <span className="text-xs font-medium text-fd-muted-foreground shrink-0">Wire variant</span>
+    <div className="w-full max-w-sm">
+      <CableBadge variant="wire" mode="trunk" speed="100G" status="up" animated />
+    </div>
+  </div>
+  <div className="flex items-center justify-between gap-4 border-t border-fd-border pt-4">
+    <span className="text-xs font-medium text-fd-muted-foreground shrink-0">Inline pill variant</span>
+    <span className="text-xs text-fd-foreground inline-flex items-center gap-2">
+      <span className="font-mono">core-01</span>
+      <CableBadge variant="pill" mode="tunnel" speed="10G" />
+      <span className="font-mono">edge-fw</span>
+    </span>
+  </div>
+</div>
+
+---
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `mode` | `'access' \| 'trunk' \| 'routed' \| 'tunnel' \| 'peering' \| 'stack'` | `'trunk'` | Cable line pattern and default mode label. |
+| `speed` | `string` | `'10G'` | Line rate rendered in `tabular-nums` monospace (`'1G'`–`'400G'`). |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Operational health colour applied to non-styled cable lines and pulses. |
+| `variant` | `'badge' \| 'wire' \| 'pill'` | `'badge'` | Standalone pill (`badge`), stretched wire (`wire`), or inline connector (`pill`). |
+| `label` | `string` | — | Custom text overriding the default mode or speed label. |
+| `animated` | `boolean` | `false` | Adds a live packet-flow pulse indicator. |
+| `className` | `string` | — | Classes merged onto the root element. |

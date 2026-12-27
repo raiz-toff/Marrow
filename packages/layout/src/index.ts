@@ -108,6 +108,8 @@ export async function layoutTopology(t: Topology, options: LayoutOptions = {}): 
       labelSize: s.labelSize,
     };
     if (s.labelFull !== undefined) node.title = s.labelFull;
+    if (s.subtitleText !== undefined) node.subtitle = s.subtitleText;
+    if (s.tags !== undefined && s.tags.length > 0) node.tags = s.tags;
     if (d.tier !== undefined) node.tier = d.tier;
     if (d.zone !== undefined) node.zone = d.zone;
     if (d.accent !== undefined) node.accent = d.accent;
@@ -142,6 +144,10 @@ export async function layoutTopology(t: Topology, options: LayoutOptions = {}): 
     if (l.encap !== undefined) edge.encap = l.encap;
     if (l.protocol !== undefined) edge.protocol = l.protocol;
     if (l.lacp !== undefined) edge.lacp = l.lacp;
+    if (l.network !== undefined) edge.network = l.network;
+    if (l.color !== undefined) edge.color = l.color;
+    if (l.poe !== undefined) edge.poe = l.poe;
+    if (l.ssid !== undefined) edge.ssid = l.ssid;
     if (l.label !== undefined) edge.label = l.label;
     edges.push(edge);
   }

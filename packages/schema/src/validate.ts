@@ -247,6 +247,15 @@ function translateIssue(issue: ZodIssueLike, ctx: TranslateCtx): void {
   }
 
   if (issue.code === 'invalid_union') {
+    if (field === 'poe') {
+      emit('MRW-E011', {
+        message: `Invalid value ${JSON.stringify(value)} for "poe" — expected true, false, "poe", "af", "at", or "bt"`,
+        path: pathStr,
+        loc: locOf(doc, lc, path),
+        hint: 'set poe: true (or "af" for PoE, "at" for PoE+, "bt" for PoE++)',
+      });
+      return;
+    }
     emit('MRW-E014', {
       message: `Invalid link endpoint ${JSON.stringify(value)}`,
       path: pathStr,
@@ -298,6 +307,38 @@ interface SemanticCtx {
 function semanticChecks(raw: RawTopology, ctx: SemanticCtx): void {
   const { doc, lc, emit, icons } = ctx;
   const at = (path: DataPath): SourceLocation | undefined => locOf(doc, lc, path);
+
+  const networkIds = raw.networks.map((n) => n.id);
+  const networkIdSet = new Set(networkIds);
+  const declaredVlans = new Set<number>();
+  const firstNetwork = new Map<string, number>();
+  const firstNetworkVlan = new Map<number, number>();
+  for (const [i, net] of raw.networks.entries()) {
+    checkIdentifier(net.id, ['networks', i, 'id'], 'network', ctx);
+    const first = firstNetwork.get(net.id);
+    if (first === undefined) firstNetwork.set(net.id, i);
+    else {
+      emit('MRW-E008', {
+        message: `Duplicate network id "${net.id}" (first defined at networks[${first}])`,
+        path: formatPath(['networks', i, 'id']),
+        loc: at(['networks', i, 'id']),
+        hint: 'network ids must be unique — rename one of them',
+      });
+    }
+    if (net.vlan !== undefined) {
+      declaredVlans.add(net.vlan);
+      const firstVlan = firstNetworkVlan.get(net.vlan);
+      if (firstVlan === undefined) firstNetworkVlan.set(net.vlan, i);
+      else {
+        emit('MRW-E008', {
+          message: `Duplicate VLAN ${net.vlan} in networks (first defined at networks[${firstVlan}])`,
+          path: formatPath(['networks', i, 'vlan']),
+          loc: at(['networks', i, 'vlan']),
+          hint: 'each VLAN number in networks: must appear at most once',
+        });
+      }
+    }
+  }
 
   const zoneIds = raw.zones.map((z) => z.id);
   const deviceIds = raw.devices.map((d) => d.id);
@@ -548,6 +589,44 @@ function semanticChecks(raw: RawTopology, ctx: SemanticCtx): void {
         hint: 'give the bundle members a shared lag id, e.g. lag: po1',
       });
     }
+    if (link.network !== undefined && !networkIdSet.has(link.network)) {
+      emit('MRW-E015', {
+        message: `Link #${i + 1} references unknown network "${link.network}"`,
+        path: formatPath(['links', i, 'network']),
+        loc: at(['links', i, 'network']),
+        didYouMean: closestMatches(link.network, networkIds),
+        hint: 'declare the network in networks: or fix the reference',
+      });
+    }
+    if (link.ssid !== undefined && link.kind !== undefined && link.kind !== 'wireless') {
+      emit('MRW-W105', {
+        message: `Link #${i + 1} sets ssid: ${JSON.stringify(link.ssid)} on kind: ${link.kind} — SSIDs apply to wireless links`,
+        path: formatPath(['links', i, 'ssid']),
+        loc: at(['links', i, 'ssid']),
+        hint: 'set kind: wireless on Wi-Fi links, or drop ssid',
+      });
+    }
+    if (declaredVlans.size > 0) {
+      if (link.native_vlan !== undefined && !declaredVlans.has(link.native_vlan)) {
+        emit('MRW-W108', {
+          message: `Link #${i + 1} native_vlan ${link.native_vlan} is not declared in networks:`,
+          path: formatPath(['links', i, 'native_vlan']),
+          loc: at(['links', i, 'native_vlan']),
+          hint: `add vlan: ${link.native_vlan} under networks: or update native_vlan`,
+        });
+      }
+      if (link.vlans !== undefined) {
+        const missing = parseVlanNumbers(String(link.vlans)).filter((v) => !declaredVlans.has(v));
+        if (missing.length > 0) {
+          emit('MRW-W108', {
+            message: `Link #${i + 1} references undeclared VLAN${missing.length > 1 ? 's' : ''} ${missing.join(', ')} (not in networks:)`,
+            path: formatPath(['links', i, 'vlans']),
+            loc: at(['links', i, 'vlans']),
+            hint: `declare VLAN ${missing[0]} under networks: so cable colors and documentation stay in sync`,
+          });
+        }
+      }
+    }
   }
   for (const [key, uses] of portUsage) {
     // Count DISTINCT links: a self-link touching the same port on both ends
@@ -586,9 +665,53 @@ function semanticChecks(raw: RawTopology, ctx: SemanticCtx): void {
       });
     }
   }
+
+  // duplicate IP address detection (ignores intentional HA pairs)
+  const ipOwners = new Map<string, { deviceId: string; path: DataPath }>();
+  const haPartner = new Map<string, string>();
+  for (const d of raw.devices) {
+    if (d.ha_pair_with !== undefined) haPartner.set(d.id, d.ha_pair_with);
+  }
+  const areHaPaired = (a: string, b: string): boolean => haPartner.get(a) === b || haPartner.get(b) === a;
+  const recordIp = (rawIp: string | undefined, deviceId: string, path: DataPath): void => {
+    if (!rawIp) return;
+    const ip = rawIp.trim().split('/')[0]?.trim();
+    if (!ip || !/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)) return;
+    const prev = ipOwners.get(ip);
+    if (!prev) {
+      ipOwners.set(ip, { deviceId, path });
+      return;
+    }
+    if (prev.deviceId === deviceId || areHaPaired(prev.deviceId, deviceId)) return;
+    emit('MRW-W107', {
+      message: `Duplicate IP address "${ip}" on device "${deviceId}" (also assigned to "${prev.deviceId}")`,
+      path: formatPath(path),
+      loc: at(path),
+      hint: 'assign unique management/interface IPs, or link redundant peers with ha_pair_with:',
+    });
+  };
+  for (const [i, d] of raw.devices.entries()) {
+    recordIp(d.mgmt_ip, d.id, ['devices', i, 'mgmt_ip']);
+    for (const [j, itf] of d.interfaces.entries()) {
+      if (/\b(?:anycast|vrrp|hsrp|carp|glbp|vip)\b/i.test(`${itf.name} ${itf.description ?? ''}`)) continue;
+      recordIp(itf.ip, d.id, ['devices', i, 'interfaces', j, 'ip']);
+    }
+  }
 }
 
-function checkIdentifier(id: string, path: DataPath, kind: 'zone' | 'device', ctx: SemanticCtx): void {
+function parseVlanNumbers(raw: string): number[] {
+  const out: number[] = [];
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const n = Number(trimmed);
+      if (n >= 1 && n <= 4094) out.push(n);
+    }
+  }
+  return out;
+}
+
+function checkIdentifier(id: string, path: DataPath, kind: 'zone' | 'device' | 'network', ctx: SemanticCtx): void {
   if (IDENTIFIER_RE.test(id)) return;
   const suggestion = id
     .toLowerCase()
@@ -723,6 +846,10 @@ function describeContainer(path: DataPath, data: unknown): string {
     }
     if (c === 'pin') return `pin of ${device}`;
     return device;
+  }
+  if (a === 'networks' && typeof b === 'number') {
+    const netId = idOf(obj) ?? idOf(getAtPath(data, ['networks', b]));
+    return netId ? `network "${netId}"` : `networks[${b}]`;
   }
   if (a === 'zones' && typeof b === 'number') {
     const zoneId = idOf(obj) ?? idOf(getAtPath(data, ['zones', b]));

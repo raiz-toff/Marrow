@@ -15,12 +15,12 @@ const USAGE = `marrow — agent-driven network topology studio (v2)
 
 usage:
   marrow validate <file...> [--json] [--no-icons] [--no-geometry] [--packs <dir>] [--config <file.yaml>]
-  marrow build <file> [-o <out.html>] [--single] [--packs <dir>]
+  marrow build <file> [-o <out.html>] [--single] [--redact] [--packs <dir>]
   marrow share <file> [--public] [--author <name>] [--server <url>] [--json] [--packs <dir>]
   marrow add <component...> [--out <dir>]
   marrow serve [file-or-dir] [--port <n>] [--packs <dir>]      (defaults to ./input)
   marrow import <v1-file> [-o <out.yaml>] [--packs <dir>]
-  marrow snapshot <file> [-o <out.png>] [--focus <device-id>] [--theme <dark|light>] [--json] [--packs <dir>]
+  marrow snapshot <file> [-o <out.png>] [--focus <device-id>] [--theme <dark|light>] [--redact] [--json] [--packs <dir>]
   marrow icons search <query...> [--json] [--max <n>] [--packs <dir>]
   marrow icons packs [--packs <dir>]
   marrow icons fetch [pack...] [--yes] [--packs <dir>]
@@ -189,6 +189,7 @@ async function cmdBuild(rest: string[]): Promise<number> {
         out: { type: 'string', short: 'o' },
         packs: { type: 'string' },
         single: { type: 'boolean', default: false },
+        redact: { type: 'boolean', default: false },
         config: { type: 'string' },
         chrome: { type: 'string' },
       },
@@ -240,6 +241,7 @@ async function cmdBuild(rest: string[]): Promise<number> {
       icons: packs.catalog,
       ...globalConfig(values.config),
       ...(values.single ? { shape: 'single' as const } : {}),
+      ...(values.redact ? { redact: true } : {}),
       ...(values.chrome === 'minimal' || values.chrome === 'full' ? { chrome: values.chrome } : {}),
     });
     if (builder.plan.mode === 'site') {
@@ -326,7 +328,14 @@ function cmdAdd(rest: string[]): number {
       );
       return 1;
     }
-    for (const file of item.files) {
+    const files = item.files ?? [];
+    if (files.length === 0) {
+      console.log(
+        `ℹ "${name}" contains CSS theme variables only (no source files) — apply it with: npx shadcn@latest add https://marrowdiagram.vercel.app/r/${name}.json`,
+      );
+      continue;
+    }
+    for (const file of files) {
       const fileName = basename(file.path);
       const targetPath = join(outDir, fileName);
       mkdirSync(dirname(targetPath), { recursive: true });
@@ -450,6 +459,7 @@ async function cmdSnapshot(rest: string[]): Promise<number> {
         out: { type: 'string', short: 'o' },
         focus: { type: 'string' },
         theme: { type: 'string' },
+        redact: { type: 'boolean', default: false },
         width: { type: 'string', default: '1440' },
         height: { type: 'string', default: '900' },
         json: { type: 'boolean', default: false },
@@ -501,6 +511,7 @@ async function cmdSnapshot(rest: string[]): Promise<number> {
     const builder = createSiteBuilder(result.topology, {
       icons: packs.catalog,
       ...globalConfig(values.config),
+      ...(values.redact ? { redact: true } : {}),
       shape: 'single',
     });
     const built = (await builder.buildPage('index.html'))!;

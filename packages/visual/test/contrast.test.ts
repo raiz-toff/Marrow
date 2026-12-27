@@ -51,4 +51,26 @@ describe('chrome text contrast', () => {
     const p = DEFAULT_THEMES.light.palette;
     expect(contrast(p.inkDim, p.panel)).toBeGreaterThan(contrast(p.inkFaint, p.panel) + 1);
   });
+
+  test('sidebar foreground clears 4.5:1 on sidebar surface in both themes', () => {
+    expect(contrast(DEFAULT_THEMES.dark.palette.sidebarFg, DEFAULT_THEMES.dark.palette.sidebar)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(DEFAULT_THEMES.light.palette.sidebarFg, DEFAULT_THEMES.light.palette.sidebar)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('palette stays strictly neutral stone/zinc (zero blue-slate surfaces) with < 12px shadow blur', () => {
+    const bannedNavy = new Set(['#0b0f15', '#0f172a', '#1e293b']);
+    for (const scheme of ['dark', 'light'] as const) {
+      const p = DEFAULT_THEMES[scheme].palette;
+      for (const value of Object.values(p)) {
+        expect(bannedNavy.has(String(value).toLowerCase())).toBe(false);
+      }
+      for (const shadow of [p.shadow, p.shadowSm]) {
+        const blurs = [...shadow.matchAll(/(?:^|,)\s*-?\d+(?:px)?\s+-?\d+(?:px)?\s+(\d+)px/g)].map((m) => Number(m[1]));
+        expect(blurs.length).toBeGreaterThan(0);
+        for (const blur of blurs) {
+          expect(blur).toBeLessThan(12);
+        }
+      }
+    }
+  });
 });

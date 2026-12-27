@@ -7,34 +7,55 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { buildRegistryItems } from '../../../scripts/build-registry.mjs';
 
 type RegistryFile = { path: string; target: string; content: string };
-type RegistryItem = { name: string; dependencies: string[]; files: RegistryFile[] };
+type RegistryItem = {
+  name: string;
+  type: string;
+  dependencies?: string[];
+  files: RegistryFile[];
+  cssVars?: { light: Record<string, string>; dark: Record<string, string> };
+};
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const items = buildRegistryItems(ROOT) as RegistryItem[];
+const uiItems = items.filter((i) => i.type === 'registry:ui');
 
 const specifiers = (source: string) =>
   [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2]);
 
 describe('shadcn registry assembly', () => {
-  test('ships the three public components', () => {
-    expect(items.map((i) => i.name)).toEqual(['topology-canvas', 'cable-badge', 'device-link']);
+  test('ships the theme item plus the six public UI components', () => {
+    expect(items.map((i) => i.name)).toEqual([
+      'theme',
+      'topology-canvas',
+      'cable-badge',
+      'device-link',
+      'vlan-badge',
+      'device-card',
+      'port-strip',
+    ]);
+    const theme = items.find((i) => i.name === 'theme')!;
+    expect(theme.type).toBe('registry:theme');
+    expect(theme.cssVars?.light['background']).toBe('oklch(1 0 0)');
+    expect(theme.cssVars?.light['radius']).toBe('0.45rem');
+    expect(theme.cssVars?.dark['background']).toBe('oklch(0.145 0 0)');
   });
 
-  test.each(items.map((i) => [i.name, i] as const))('%s is self-contained', (_name, item) => {
-    const shipped = new Set(item.files.map((f) => './' + f.path.replace(/^ui\//, '').replace(/\.tsx?$/, '.js')));
+  test.each(uiItems.map((i) => [i.name, i] as const))('%s is self-contained', (_name, item) => {
+    const shipped = new Set(item.files.map((f) => './' + f.path.replace(/^ui\//, '').replace(/\.tsx?$/, '')));
     for (const file of item.files) {
       for (const spec of specifiers(file.content)) {
         expect(spec, `${file.path} imports ${spec}`).not.toMatch(/^@marrow\//);
         expect(spec, `${file.path} imports ${spec}`).not.toMatch(/^\.\.\//);
+        expect(spec, `${file.path} uses .js relative specifier ${spec}`).not.toMatch(/^\.\/.*\.js$/);
         if (spec.startsWith('./')) expect(shipped.has(spec), `${file.path} imports unshipped ${spec}`).toBe(true);
-        else expect(['react', ...item.dependencies]).toContain(spec);
+        else expect(['react', ...(item.dependencies ?? [])]).toContain(spec);
       }
       expect(file.target).toMatch(/^components\/marrow\//);
     }
   });
 
   test('topology-types.ts carries only the shared helpers, not mock topology data', () => {
-    const types = items[0]!.files.find((f) => f.path === 'ui/topology-types.ts')!;
+    const types = uiItems[0]!.files.find((f) => f.path === 'ui/topology-types.ts')!;
     expect(types.content).not.toContain('DEFAULT_TOPOLOGY_DATA');
     expect(types.content).not.toContain('TopologyData');
     expect(types.content).toContain('export function cn');

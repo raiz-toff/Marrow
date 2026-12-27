@@ -39,6 +39,8 @@ export const STAGE_HOOKS = {
 export const STAGE_ATTR = {
   node: 'data-node',
   edge: 'data-edge',
+  network: 'data-network',
+  zone: 'data-zone',
   href: 'data-href',
   w: 'data-w',
   h: 'data-h',

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, Copy, ExternalLink, FileUp, Plus, Upload, X } from 'lucide-react';
 import { copyToClipboard } from '@/lib/copy';
+import type { ShareMeta } from '@/lib/community';
 
 const STARTER_YAML = `marrow: 2
 name: Mini Homelab
@@ -66,7 +67,13 @@ interface PublishResult {
   listed: boolean;
 }
 
-export function CommunityPublisher({ copyCmd }: { copyCmd?: React.ReactNode }) {
+export function CommunityPublisher({
+  copyCmd,
+  onPublished,
+}: {
+  copyCmd?: React.ReactNode;
+  onPublished?: (meta: ShareMeta) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [yaml, setYaml] = useState('');
   const [author, setAuthor] = useState('');
@@ -109,6 +116,7 @@ export function CommunityPublisher({ copyCmd }: { copyCmd?: React.ReactNode }) {
         id?: string;
         url?: string;
         rawUrl?: string;
+        meta?: ShareMeta;
         report?: { diagnostics?: DiagnosticItem[] };
       };
 
@@ -126,6 +134,9 @@ export function CommunityPublisher({ copyCmd }: { copyCmd?: React.ReactNode }) {
         rawUrl: data.rawUrl || `${data.url}/raw`,
         listed,
       });
+      if (data.meta) {
+        onPublished?.(data.meta);
+      }
     } catch (err) {
       setError(`Network error: ${(err as Error).message}`);
     } finally {

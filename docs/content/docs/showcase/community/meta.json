@@ -1,0 +1,7 @@
+{
+  "title": "Community",
+  "description": "Shared homelab & network topologies",
+  "icon": "Globe",
+  "root": "source",
+  "pages": ["index"]
+}

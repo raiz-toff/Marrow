@@ -5,7 +5,7 @@ import { hasErrors, toJsonReport } from '@marrow/diagnostics';
 import { loadCatalog, type IconCatalog } from '@marrow/icons';
 import { validateSource } from '@marrow/schema';
 import { createSiteBuilder, GeometryDefectError, TopologyTooLargeError } from '@marrow/site';
-import { generateShareId, publishShareToGitHub, type ShareMeta } from '@/lib/community';
+import { generateShareId, listCommunityShares, publishShareToGitHub, type ShareMeta } from '@/lib/community';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,6 +56,11 @@ function cleanAuthor(raw: unknown): string | undefined {
   const trimmed = raw.trim().replace(/^@+/, '').slice(0, 40);
   if (!trimmed) return undefined;
   return trimmed.replace(/[^\w .-]/g, '').trim() || undefined;
+}
+
+export async function GET() {
+  const items = await listCommunityShares();
+  return NextResponse.json({ ok: true, items });
 }
 
 export async function POST(req: NextRequest) {

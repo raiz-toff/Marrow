@@ -28,7 +28,15 @@ export const CABLE_STATUS_COLOR: Record<DeviceStatus, string> = {
   degraded: 'bg-amber-500 border-amber-500 text-amber-500',
   down: 'bg-rose-500 border-rose-500 text-rose-500',
   planned: 'bg-sky-500 border-sky-500 text-sky-500',
-  unknown: 'bg-slate-400 border-slate-400 text-slate-400',
+  unknown: 'bg-zinc-500 border-zinc-500 text-zinc-500',
+};
+
+const CABLE_STATUS_HEX: Record<DeviceStatus, string> = {
+  up: '#4cbc64',
+  degraded: '#f2af54',
+  down: '#fc7145',
+  planned: '#58a9e9',
+  unknown: '#71717a',
 };
 
 export function CableBadge({
@@ -61,23 +69,24 @@ export function CableBadge({
         />
 
         {/* Center badge chip */}
-        <div className="absolute flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-border bg-background shadow-xs text-[10.5px] font-mono font-bold tracking-tight">
+        <div className="absolute flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-border bg-background shadow-xs text-xs font-mono font-semibold tabular-nums tracking-tight">
           {animated && (
             <span
               className={cn(
                 'size-1.5 rounded-full animate-ping',
                 status === 'up' ? 'bg-emerald-400' : 'bg-amber-400',
               )}
+              style={{ backgroundColor: CABLE_STATUS_HEX[status] }}
             />
           )}
           <span className="text-foreground">{label || speed}</span>
           {mode === 'trunk' && (
-            <span className="text-[9px] font-sans font-medium text-muted-foreground uppercase">
+            <span className="text-xs font-sans font-medium text-muted-foreground">
               Trunk
             </span>
           )}
           {mode === 'tunnel' && (
-            <span className="text-[9px] font-sans font-medium text-sky-500 uppercase">
+            <span className="text-xs font-sans font-medium text-sky-500">
               Tunnel
             </span>
           )}
@@ -103,7 +112,7 @@ export function CableBadge({
           )}
         />
         {speed && (
-          <span className="absolute -top-3.5 text-[9px] font-mono font-bold tracking-tight text-muted-foreground">
+          <span className="absolute -top-4 text-xs font-mono font-medium tabular-nums tracking-tight text-muted-foreground">
             {speed}
           </span>
         )}
@@ -146,7 +155,7 @@ export function CableBadge({
       </span>
 
       {speed && (
-        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+        <span className="font-mono text-xs tabular-nums px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold">
           {speed}
         </span>
       )}

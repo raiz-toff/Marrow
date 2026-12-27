@@ -1,11 +1,11 @@
 'use client';
 
 import {
-  ExternalLink,
-  Loader2,
-  Maximize2,
-  Minimize2,
-} from 'lucide-react';
+  ArrowSquareOutIcon,
+  CircleNotchIcon,
+  CornersInIcon,
+  CornersOutIcon,
+} from '@phosphor-icons/react';
 import React, {
   forwardRef,
   useCallback,
@@ -383,7 +383,7 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
       ref={containerRef}
       style={style}
       className={cn(
-        'relative w-full overflow-hidden rounded-xl border border-border/70 bg-card/30 select-none',
+        'relative w-full overflow-hidden rounded-2xl border border-border bg-card select-none',
         height === undefined && aspectRatio === undefined && 'h-[600px]',
         minHeight === undefined && 'min-h-[320px]',
         className,
@@ -391,9 +391,9 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
       )}
     >
       {floatingActions && (
-        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 pointer-events-auto">
+        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 pointer-events-auto">
           {presets && presets.length > 0 && (
-            <div className="flex items-center gap-1 p-0.5 rounded-lg border border-border/70 bg-background/90 backdrop-blur-md shadow-2xs">
+            <div className="inline-flex h-7 items-center gap-0.5 rounded-xl border border-border bg-muted/90 p-[3px] text-muted-foreground">
               {presets.map((p) => {
                 const isActive = activeSrc === p.src;
                 return (
@@ -403,9 +403,9 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
                     aria-pressed={isActive}
                     onClick={() => setActiveSrc(p.src)}
                     className={cn(
-                      'px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer',
+                      'inline-flex h-full items-center justify-center rounded-lg px-2.5 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                       isActive
-                        ? 'bg-accent text-accent-foreground font-semibold shadow-2xs'
+                        ? 'bg-background text-foreground shadow-2xs dark:bg-input/40'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -422,9 +422,9 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
               target="_blank"
               rel="noreferrer"
               title="Open standalone diagram in new tab"
-              className="p-1.5 rounded-lg border border-border/70 bg-background/90 backdrop-blur-md text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all shadow-2xs cursor-pointer"
+              className="inline-flex size-7 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer"
             >
-              <ExternalLink className="size-3.5" />
+              <ArrowSquareOutIcon className="size-3.5" />
               <span className="sr-only">Open standalone</span>
             </a>
           )}
@@ -434,22 +434,22 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
             onClick={toggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
             aria-pressed={isFullscreen}
-            className="p-1.5 rounded-lg border border-border/70 bg-background/90 backdrop-blur-md text-muted-foreground hover:text-foreground hover:border-primary/50 transition-all shadow-2xs cursor-pointer"
+            className="inline-flex size-7 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer"
           >
-            {isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
+            {isFullscreen ? <CornersInIcon className="size-3.5" /> : <CornersOutIcon className="size-3.5" />}
             <span className="sr-only">{isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}</span>
           </button>
         </div>
       )}
 
-      <div className="relative w-full h-full min-h-0 overflow-hidden">
+      <div className="relative w-full h-full min-h-0 overflow-hidden bg-background">
         {hasSource && status === 'loading' && (
           <div
             role="status"
             aria-live="polite"
-            className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-background/60"
+            className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-background/80"
           >
-            <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
+            <CircleNotchIcon className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
             <span className="text-xs text-muted-foreground">Loading diagram…</span>
           </div>
         )}

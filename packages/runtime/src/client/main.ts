@@ -1,3 +1,4 @@
+import { createRedactor, type NetworkDef, type Redactor } from '@marrow/model';
 import { Camera } from './camera.js';
 import { cssSafe, edgeClasses, escapeHtml as html, linkSemanticsWords } from '@marrow/visual';
 import { CanvasEngine } from './canvas-engine.js';
@@ -52,6 +53,28 @@ function markReady(): void {
   window.dispatchEvent(new CustomEvent(EMBED.ready));
 }
 
+type SheetSnap = 'closed' | 'peek' | 'half' | 'full';
+
+function getSheetSnap(panel: HTMLElement): SheetSnap {
+  const s = param(panel, 'sheet') ?? param(panel, 'sheetSnap');
+  return s === 'peek' || s === 'half' || s === 'full' || s === 'closed' ? s : 'half';
+}
+
+function setSheetSnap(panel: HTMLElement, snap: SheetSnap): void {
+  setParam(panel, 'sheet', snap);
+  setParam(panel, 'sheetSnap', snap);
+}
+
+function setupViewportVars(): void {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const sync = (): void => {
+    if (vv.height > 0) rootEl().style.setProperty('--vv-h', `${Math.round(vv.height)}px`);
+  };
+  sync();
+  vv.addEventListener('resize', sync);
+}
+
 interface Ctx {
   mode: 'svg' | 'canvas';
   data: EmbeddedData;
@@ -71,6 +94,7 @@ interface Ctx {
 
 export function boot(): void {
   const data = loadData();
+  setupViewportVars();
 
   if (data.kind === 'inventory') {
     // document page: chrome only
@@ -125,6 +149,7 @@ export function boot(): void {
   }
 
   let minimapSync: () => void = () => {};
+
   let hashSyncSoon: () => void = () => {};
 
   const cameraTarget = svg?.querySelector<SVGGElement>(STAGE_HOOKS.camera) ?? undefined;
@@ -144,24 +169,21 @@ export function boot(): void {
     () => {
       const insets = { top: 0, right: 0, bottom: 0, left: 0 };
       const stageRect = stage.getBoundingClientRect();
-      const inspector = find(document, 'inspector.panel');
-      if (!inspector.hidden && param(inspector, 'sheet') !== 'closed') {
-        const inspRect = inspector.getBoundingClientRect();
-        if (inspRect.top < stageRect.bottom && inspRect.bottom > stageRect.top) {
-          if (inspRect.left <= stageRect.left && inspRect.right >= stageRect.right) {
-            insets.bottom = Math.max(0, stageRect.bottom - inspRect.top);
-          } else if (inspRect.right >= stageRect.right && inspRect.left > stageRect.left) {
-            insets.right = Math.max(0, stageRect.right - inspRect.left);
-          }
-        }
+      // The 52 px mobile header bar sits above .m-main-column on --bg-raise
+      // (zero stage overlap when the bottom-sheet inspector is closed).
+      const barRect = maybe(document, 'mobile.bar')?.getBoundingClientRect();
+      if (barRect && barRect.width >= 1 && barRect.height >= 1 && barRect.bottom > stageRect.top && barRect.top < stageRect.bottom) {
+        if (barRect.top <= stageRect.top) insets.top = Math.max(insets.top, barRect.bottom - stageRect.top);
+        else insets.bottom = Math.max(insets.bottom, stageRect.bottom - barRect.top);
       }
-      // phone chrome floats over the stage: the top strip and the tab bar
-      // (hidden at wider widths, so they measure nothing there)
-      for (const el of [maybe(document, 'mobile.strip'), maybe(document, 'mobile.bar')]) {
-        const r = el?.getBoundingClientRect();
-        if (!r || r.width < 1 || r.height < 1 || r.bottom <= stageRect.top || r.top >= stageRect.bottom) continue;
-        if (r.top <= stageRect.top) insets.top = Math.max(insets.top, r.bottom - stageRect.top);
-        else insets.bottom = Math.max(insets.bottom, stageRect.bottom - r.top);
+      const inspector = find(document, 'inspector.panel');
+      const snap = getSheetSnap(inspector);
+      if (!inspector.hidden && snap !== 'closed') {
+        if (window.innerWidth < 768) {
+          // The in-card drawer occupies the bottom 50% of .m-stage-body inside the
+          // 20px-curved .m-main-column card, leaving the top 50% open for the diagram.
+          insets.bottom = Math.max(insets.bottom, Math.round(stageRect.height * 0.5));
+        }
       }
       // the corner HUD (zoom controls + minimap) floats over the stage: keep
       // the view clear of it, on whichever side costs the fit less zoom
@@ -213,6 +235,8 @@ export function boot(): void {
   const menu = setupMenubar(ctx);
   setupShortcutsDialog();
   setupAboutDialog();
+  setupExportDialog(ctx);
+  setupNetworkFilter(ctx);
   minimapSync = setupMinimap(ctx);
   setupMobileBar(ctx, { pages: setupSidebar(ctx), search, menu });
   setupClickAway(ctx);
@@ -230,6 +254,8 @@ export function boot(): void {
     if (key === 'minimap' && readRoot(rootEl(), 'minimap') === 'off') continue;
     const storedValue = readStored(key);
     if (storedValue !== null) applySetting(ctx, key, storedValue);
+    else if (key === 'labels' && (data.profile === 'homelab' || data.profile === 'wan-lab')) applySetting(ctx, 'labels', 'on');
+    else if (key === 'ports' && data.profile === 'wan-lab') applySetting(ctx, 'ports', 'on');
   }
 
   // Entrance: fit to page on all layouts on load and refresh.
@@ -264,11 +290,13 @@ export function boot(): void {
       const changed = Math.abs(nw - lastW) > 4 || Math.abs(nh - lastH) > 4;
       lastW = nw;
       lastH = nh;
-      if (ctx.selected) {
+      if (ctx.selected && window.innerWidth < 768) {
         const b = nodeWorldBox(ctx, ctx.selected);
         if (b) {
           ctx.camera.reCenter(b, false);
         }
+      } else if (ctx.selected) {
+        positionInspectorPopover(ctx);
       } else if (changed && ctx.camera.atFit()) {
         // nothing selected and no pan or zoom since the last fit: a window
         // or an embedding iframe that resizes refits
@@ -412,6 +440,8 @@ function resolveNodeFor(ctx: Ctx, id: string): string | undefined {
 
 // ─── pan / zoom ─────────────────────────────────────────────────────────────
 
+let lastStagePanMoved = false;
+
 function setupPanZoom(ctx: Ctx, stage: HTMLElement): void {
   stage.addEventListener(
     'wheel',
@@ -426,6 +456,7 @@ function setupPanZoom(ctx: Ctx, stage: HTMLElement): void {
   const pointers = new Map<number, { x: number; y: number }>();
   let initialPinchDist = 0;
   let moved = false;
+  let panCollapsedSheet = false;
   // touch double-tap on empty stage zooms ×1.6 at the tap (pinch does the rest)
   let lastTap = { t: -Infinity, x: 0, y: 0 };
   const tapped = (ev: PointerEvent): void => {
@@ -438,12 +469,14 @@ function setupPanZoom(ctx: Ctx, stage: HTMLElement): void {
   };
 
   stage.addEventListener('pointerdown', (ev) => {
+    lastStagePanMoved = false;
     if (ctx.mode === 'svg' && (ev.target as Element).closest(`${STAGE_HOOKS.node}, ${STAGE_HOOKS.edgeBound}`)) return;
     if (ctx.mode === 'canvas' && hitNode(ctx, ev)) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    stage.setPointerCapture(ev.pointerId);
+    stage.setPointerCapture?.(ev.pointerId);
     stage.classList.add('m-grabbing');
     moved = false;
+    panCollapsedSheet = false;
 
     if (pointers.size === 2) {
       const pts = Array.from(pointers.values());
@@ -461,7 +494,10 @@ function setupPanZoom(ctx: Ctx, stage: HTMLElement): void {
     if (pointers.size === 1) {
       const dx = ev.clientX - prev.x;
       const dy = ev.clientY - prev.y;
-      if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+      if (Math.abs(dx) + Math.abs(dy) > 2) {
+        moved = true;
+        lastStagePanMoved = true;
+      }
       ctx.camera.panBy(dx, dy);
     } else if (pointers.size === 2) {
       const pts = Array.from(pointers.values());
@@ -469,6 +505,7 @@ function setupPanZoom(ctx: Ctx, stage: HTMLElement): void {
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         if (initialPinchDist > 0 && dist > 0) {
           moved = true;
+          lastStagePanMoved = true;
           const factor = dist / initialPinchDist;
           const rect = stage.getBoundingClientRect();
           const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
@@ -514,6 +551,10 @@ function setupSvgPointer(ctx: Ctx): void {
     if (ctx.selected) applyFocus(ctx, ctx.selected);
   });
   ctx.svg!.addEventListener('click', (ev) => {
+    if (lastStagePanMoved) {
+      lastStagePanMoved = false;
+      return;
+    }
     const nodeEl = (ev.target as Element).closest<SVGGElement>(STAGE_HOOKS.node);
     if (nodeEl) {
       const href = nodeEl.getAttribute(STAGE_ATTR.href);
@@ -521,7 +562,7 @@ function setupSvgPointer(ctx: Ctx): void {
         go(rootPrefix() + href);
         return;
       }
-      selectDevice(ctx, nodeEl.getAttribute(STAGE_ATTR.node)!, true);
+      selectDevice(ctx, nodeEl.getAttribute(STAGE_ATTR.node)!, window.innerWidth < 768);
       return;
     }
     const edgeEl = (ev.target as Element).closest<SVGElement>(STAGE_HOOKS.edgeBound);
@@ -602,13 +643,17 @@ function setupCanvasPointer(ctx: Ctx): void {
     tip.hidden = true;
   });
   ctx.stage.addEventListener('click', (ev) => {
+    if (lastStagePanMoved) {
+      lastStagePanMoved = false;
+      return;
+    }
     const node = hitNode(ctx, ev);
     if (node) {
       if (node.href !== undefined) {
         go(rootPrefix() + node.href);
         return;
       }
-      selectDevice(ctx, node.id, true);
+      selectDevice(ctx, node.id, window.innerWidth < 768);
       return;
     }
     const w = toWorld(ctx, ev);
@@ -808,20 +853,44 @@ function selectDevice(ctx: Ctx, id: string, fly = true): void {
   if (fly) {
     const b = nodeWorldBox(ctx, id);
     if (b) ctx.camera.flyTo(b);
+  } else if (window.innerWidth >= 768) {
+    nudgeClearOfHudCard(ctx, nodeWorldBox(ctx, id));
   }
   syncHash(ctx);
   emitEvent('select', currentInspectedItem);
 }
 
+let activeDrawerClosingTimer: ReturnType<typeof setTimeout> | undefined;
+
+function closeMobileDrawerAnimated(ctx?: Ctx): void {
+  const panel = find(document, 'inspector.panel');
+  if (window.innerWidth >= 768 || panel.hidden) {
+    deselect(ctx);
+    return;
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    deselect(ctx);
+    return;
+  }
+  panel.classList.remove('is-dragging');
+  panel.classList.add('is-closing');
+  panel.style.height = '';
+  panel.style.transform = '';
+  clearTimeout(activeDrawerClosingTimer);
+  activeDrawerClosingTimer = setTimeout(() => {
+    panel.classList.remove('is-closing');
+    deselect(ctx);
+  }, 240);
+}
+
 function deselect(ctx?: Ctx): void {
+  clearTimeout(activeDrawerClosingTimer);
   if (ctx) {
     ctx.selected = undefined;
     markSelected(ctx, undefined);
     clearFocus(ctx);
     syncHash(ctx);
-    if (window.innerWidth < 768) {
-      setTimeout(() => ctx.camera.fit(true), 80);
-    }
   }
   rootEl().classList.remove('has-selection');
   if (currentActiveCleanup) {
@@ -835,7 +904,12 @@ function deselect(ctx?: Ctx): void {
   currentInspectedItem = null;
   const panel = find(document, 'inspector.panel');
   panel.hidden = true;
-  setParam(panel, 'sheet', 'closed');
+  panel.style.height = '';
+  panel.style.transform = '';
+  panel.style.left = '';
+  panel.style.top = '';
+  panel.classList.remove('is-dragging', 'is-closing');
+  setSheetSnap(panel, 'closed');
   find(document, 'chrome.root').style.setProperty('--inspector-offset', '0px');
   emitEvent('deselect');
 }
@@ -870,21 +944,33 @@ function selectLink(ctx: Ctx, link: DataLink, fly = true): void {
 }
 
 /**
- * Click-away: with a device open, a click on any section OTHER than the
- * inspector dismisses it. Nodes stay live (they re-select), and pure
- * navigation aids (zoom controls, minimap) are exempt so you can move around
- * while reading a device.
+ * Click-away: with a device open, a tap/click outside the stage and outside
+ * active chrome panels dismisses it. Stage taps (without pan) are handled by
+ * the stage's own click/pointerup handlers so panning never closes the drawer.
  */
 function setupClickAway(ctx: Ctx): void {
   document.addEventListener('pointerdown', (ev) => {
     if (ctx.selected === undefined && !currentInspectedItem) return;
     const target = ev.target as Element;
     if (
-      closestHook(target, 'inspector.panel', 'camera.controls', 'minimap.root', 'spotlight.root', 'sidebar.panel', 'chrome.commandBar') ||
-      target.closest(`${STAGE_HOOKS.nodeBound}, ${STAGE_HOOKS.edgeBound}`)
+      ctx.stage.contains(target) ||
+      target.closest('.m-ctx-item') ||
+      document.querySelector('.m-menupop')?.contains(target) ||
+      closestHook(
+        target,
+        'inspector.panel',
+        'camera.controls',
+        'minimap.root',
+        'spotlight.root',
+        'sidebar.panel',
+        'chrome.commandBar',
+        'mobile.bar',
+        'about.dialog',
+        'shortcuts.dialog',
+        'export.dialog',
+      )
     )
       return;
-    if (ctx.mode === 'canvas' && hitNode(ctx, ev)) return; // canvas nodes aren't DOM
     deselect(ctx);
   });
 }
@@ -1019,10 +1105,36 @@ function activateInspectorTab(panel: HTMLElement, tabId: string): void {
   }
 
   if (window.innerWidth < 768 && (currentTab.id === 'interfaces' || currentTab.id === 'config')) {
-    setParam(panel, 'sheet', 'full');
+    setSheetSnap(panel, 'full');
   }
 
   emitEvent('tabchange', currentTab.id);
+}
+
+/** In Demo 2 (Floating Top-Right HUD Card), keep top:12px right:12px steady; only nudge camera if the clicked node sits directly underneath the card. */
+function positionInspectorPopover(_ctx?: Ctx): void {
+  const panel = maybe(document, 'inspector.panel');
+  if (!panel) return;
+  panel.style.left = '';
+  panel.style.top = '';
+}
+
+function nudgeClearOfHudCard(ctx: Ctx, box: { x: number; y: number; w: number; h: number } | undefined): void {
+  if (!box || window.innerWidth < 768) return;
+  const panel = maybe(document, 'inspector.panel');
+  if (!panel || panel.hidden) return;
+  const stageRect = ctx.stage.getBoundingClientRect();
+  if (!stageRect.width || !stageRect.height) return;
+  const cam = ctx.camera.get();
+  const sx = box.x * cam.k + cam.x;
+  const sy = box.y * cam.k + cam.y;
+  const sw = box.w * cam.k;
+  const cardLeft = stageRect.width - (panel.offsetWidth || 356) - 24;
+  const cardBottom = (panel.offsetHeight || 280) + 24;
+  if (sx + sw > cardLeft && sy < cardBottom) {
+    const shiftX = sx + sw - cardLeft + 32;
+    ctx.camera.set({ x: cam.x - shiftX, y: cam.y }, true);
+  }
 }
 
 function bindInspectorTabs(panel: HTMLElement): void {
@@ -1033,60 +1145,177 @@ function bindInspectorTabs(panel: HTMLElement): void {
   });
 }
 
+function recenterActiveSelection(ctx: Ctx, animate: boolean): void {
+  if (ctx.selected) {
+    const b = nodeWorldBox(ctx, ctx.selected);
+    if (b) ctx.camera.reCenter(b, animate);
+  } else if (currentInspectedItem?.type === 'edge') {
+    const b = linkWorldBox(ctx, currentInspectedItem.item as DataLink);
+    if (b) ctx.camera.reCenter(b, animate);
+  }
+}
+
 function setupInspector(ctx: Ctx): void {
   const panel = find(document, 'inspector.panel');
+  const closeBtn = find(panel, 'inspector.close');
+  const handle = find(panel, 'inspector.handle');
+  const bodyEl = find(panel, 'inspector.body');
+  const headEl = closeBtn.parentElement;
 
-  find(panel, 'inspector.close').addEventListener('click', () => deselect(ctx));
+  const footer = document.createElement('div');
+  footer.className = 'm-drawer-footer';
+  const footerClose = document.createElement('button');
+  footerClose.type = 'button';
+  footerClose.className = 'm-drawer-close-btn';
+  footerClose.textContent = 'Close';
+  footerClose.addEventListener('click', () => closeMobileDrawerAnimated(ctx));
+  footer.appendChild(footerClose);
+  panel.appendChild(footer);
+
+  closeBtn.addEventListener('click', () => deselect(ctx));
   bindInspectorTabs(panel);
 
-  const handle = find(panel, 'inspector.handle');
-  // bottom-sheet drag handle (mobile): tap cycles, drag snaps peek/half/full
+  // In-card mobile Drawer (< 768px): opens on the bottom 50% of .m-stage-body
+  // (keeping the diagram visible on the top 50%), pulls UP strictly inside the
+  // 20px-curved card (max stageH - 8px), and pulls DOWN to return to 50% or close.
+  let activePtr: number | undefined;
   let startY = 0;
-  let isDragging = false;
-  handle.addEventListener('pointerdown', (ev) => {
+  let startX = 0;
+  let startH = 0;
+  let stageH = 680;
+  let startSnap: SheetSnap = 'half';
+  let lastY = 0;
+  let lastT = 0;
+  let vy = 0;
+  let dragging = false;
+  let fromHandle = false;
+  let fromBody = false;
+
+  panel.addEventListener('pointerdown', (ev) => {
+    if (window.innerWidth >= 768 || activePtr !== undefined) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const target = ev.target as Node;
+    if (closeBtn.contains(target) || footer.contains(target)) return;
+
+    const onHandle = handle.contains(target);
+    const onHead = Boolean(headEl && headEl.contains(target));
+    const onBody = bodyEl.contains(target);
+    const snap = getSheetSnap(panel);
+    startSnap = snap === 'full' ? 'full' : 'half';
+
+    // Allow pulling up from half anywhere on handle/header/body-top, or pulling down when body is scrolled to top
+    if (!onHandle && !onHead && !(onBody && (startSnap === 'half' || bodyEl.scrollTop <= 0))) return;
+
+    activePtr = ev.pointerId;
     startY = ev.clientY;
-    isDragging = true;
-    handle.setPointerCapture(ev.pointerId);
+    startX = ev.clientX;
+    lastY = ev.clientY;
+    lastT = ev.timeStamp || performance.now();
+    vy = 0;
+    dragging = false;
+    fromHandle = onHandle;
+    fromBody = onBody && !onHandle && !onHead;
+    stageH = Math.max(240, ctx.stage.getBoundingClientRect().height || (window.innerHeight - 60));
+    const halfH = Math.round(stageH * 0.5);
+    const fullH = stageH - 8;
+    startH = panel.getBoundingClientRect().height || (startSnap === 'full' ? fullH : halfH);
+    if (onHandle) handle.setPointerCapture?.(ev.pointerId);
   });
-  handle.addEventListener('pointerup', (ev) => {
-    if (!isDragging) return;
-    isDragging = false;
-    const diff = ev.clientY - startY;
-    const current = param(panel, 'sheet') || 'half';
-    let next = current;
-    if (Math.abs(diff) < 10) {
-      if (current === 'peek') next = 'half';
-      else if (current === 'half') next = 'full';
-      else if (current === 'full') next = 'half';
-      else next = 'half';
-    } else if (diff > 40) {
-      if (current === 'full') next = 'half';
-      else if (current === 'half') next = 'peek';
-      else {
-        deselect(ctx);
+
+  panel.addEventListener('pointermove', (ev) => {
+    if (ev.pointerId !== activePtr) return;
+    const dy = ev.clientY - startY;
+    const dx = ev.clientX - startX;
+
+    if (!dragging) {
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        activePtr = undefined;
         return;
       }
-    } else if (diff < -40) {
-      if (current === 'peek') next = 'half';
-      else if (current === 'half') next = 'full';
-    }
-    setParam(panel, 'sheet', next);
-    setParam(panel, 'sheetSnap', next);
-    if (next !== 'full') {
-      if (ctx.selected) {
-        const b = nodeWorldBox(ctx, ctx.selected);
-        if (b) ctx.camera.flyTo(b);
-      } else if (currentInspectedItem?.type === 'edge') {
-        const b = linkWorldBox(ctx, currentInspectedItem.item as DataLink);
-        if (b) ctx.camera.flyTo(b);
+      // If drawer is already expanded to full and user scrolls down content (dy < 0), let inner body scroll normally!
+      if (fromBody && startSnap === 'full' && !(bodyEl.scrollTop <= 0 && dy > 6)) {
+        activePtr = undefined;
+        return;
       }
+      // In half mode, if user pulls UP on body while body can scroll, expand drawer to full first so they get full card height!
+      if (fromBody && startSnap === 'half' && dy > 6 && bodyEl.scrollTop > 0) {
+        activePtr = undefined;
+        return;
+      }
+      dragging = true;
+      panel.classList.add('is-dragging');
+      panel.setPointerCapture?.(ev.pointerId);
+    }
+
+    ev.preventDefault();
+    const now = ev.timeStamp || performance.now();
+    const dt = now - lastT;
+    if (dt > 0) {
+      const instVy = (ev.clientY - lastY) / dt;
+      vy = vy === 0 ? instVy : 0.6 * instVy + 0.4 * vy;
+    }
+    lastY = ev.clientY;
+    lastT = now;
+
+    const maxInCardH = stageH - 8; // strictly inside the 20px-curved card!
+    const rawH = startH - dy;
+    if (rawH >= 80) {
+      panel.style.transform = '';
+      panel.style.height = `${Math.round(Math.min(maxInCardH, rawH))}px`;
+    } else {
+      panel.style.height = '80px';
+      panel.style.transform = `translateY(${Math.round(80 - rawH)}px)`;
     }
   });
 
-  window.addEventListener('resize', () => {
-    const offset = window.innerWidth < 768 || panel.hidden ? '0px' : '380px';
-    find(document, 'chrome.root').style.setProperty('--inspector-offset', offset);
-  });
+  const finishGesture = (ev: PointerEvent): void => {
+    if (ev.pointerId !== activePtr) return;
+    const wasDragging = dragging;
+    const dy = ev.clientY - startY;
+    activePtr = undefined;
+    dragging = false;
+    panel.classList.remove('is-dragging');
+
+    if (ev.type === 'pointercancel') {
+      panel.style.height = '';
+      panel.style.transform = '';
+      setSheetSnap(panel, startSnap);
+      return;
+    }
+
+    if (!wasDragging) {
+      if (Math.abs(dy) < 8 && fromHandle) {
+        setSheetSnap(panel, startSnap === 'half' ? 'full' : 'half');
+      }
+      return;
+    }
+
+    const endH = startH - dy;
+    const halfH = stageH * 0.5;
+    panel.style.height = '';
+    panel.style.transform = '';
+
+    // Pull UP -> expand strictly inside the curved card ('full' = calc(100% - 8px))
+    if (vy < -0.35 || endH > stageH * 0.68) {
+      setSheetSnap(panel, 'full');
+      return;
+    }
+    // From full, pulling DOWN returns to bottom half ('half' = 50%) unless pulled way past bottom
+    if (startSnap === 'full' && endH >= stageH * 0.24) {
+      setSheetSnap(panel, 'half');
+      return;
+    }
+    // From half, pulling DOWN below 30% of card (or fast downward swipe) closes the drawer
+    if (endH < halfH * 0.62 || (startSnap === 'half' && vy > 0.45)) {
+      closeMobileDrawerAnimated(ctx);
+      return;
+    }
+    setSheetSnap(panel, 'half');
+  };
+
+  panel.addEventListener('pointerup', finishGesture);
+  panel.addEventListener('pointercancel', finishGesture);
 }
 
 function renderInspectorTabsAndPanes(panel: HTMLElement, tabs: TabInstance[]): void {
@@ -1126,6 +1355,18 @@ function renderInspectorTabsAndPanes(panel: HTMLElement, tabs: TabInstance[]): v
   }
 }
 
+function sentenceStatus(status?: string): string {
+  const s = (status || 'unknown').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+function renderStatusBadge(status?: string): string {
+  const raw = status || 'unknown';
+  const safe = cssSafe(raw);
+  const label = sentenceStatus(raw);
+  return `<span class="m-status-badge m-status-${safe}" title="Status: ${html(label)}"><span class="m-status-dot"></span><span class="m-status-text">${html(label)}</span></span>`;
+}
+
 function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => void): void {
   if (inspectorOff()) return;
   const panel = find(document, 'inspector.panel');
@@ -1135,43 +1376,47 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
   activeGoto = onGoto;
   currentInspectedItem = { type: 'device', item: d };
 
+  const zoneLabel = d.zone
+    ? (activeCtx?.data.zones.find((z) => z.id === d.zone)?.name ?? d.zone)
+    : undefined;
+
   title.textContent = d.name;
-  find(panel, 'inspector.desc').textContent = [d.role ?? d.tier, d.zone].filter(Boolean).join(' · ');
+  find(panel, 'inspector.desc').textContent = [d.role ?? d.tier, zoneLabel].filter(Boolean).join(' · ');
 
   const h = html;
 
-  function renderStatusBadge(status?: string): string {
-    const s = status || 'unknown';
-    const safe = cssSafe(s);
-    const label = s.toUpperCase();
-    return `<span class="m-status-badge m-status-${safe}" title="Operational status: ${html(s)}"><span class="m-status-dot"></span><span class="m-status-text">${html(label)}</span></span>`;
-  }
-
-  function renderRoleBadge(role?: string): string {
-    if (!role) return '';
-    return `<span class="m-role-badge">${html(role.toUpperCase())}</span>`;
-  }
-
-  const quickBadges = [
+  const identityExtras = [
     renderStatusBadge(d.status),
-    d.role ? renderRoleBadge(d.role) : '',
-    d.tier ? `<span class="m-tier-badge">${h(d.tier)}</span>` : '',
-    d.zone ? `<span class="m-zone-badge">${h(d.zone)}</span>` : '',
+    d.mgmtIp ? `<code class="m-ip-chip" title="Click to copy management IP">${h(d.mgmtIp)}</code>` : '',
   ].filter(Boolean).join('');
 
+  const showTier = Boolean(d.tier && (!d.role || d.tier.toLowerCase() !== d.role.toLowerCase()));
   const formattedFacts: Array<[string, string | undefined]> = [
-    ['ID', `<code class="m-ip-chip">${h(d.id)}</code>`],
-    ['Tier', d.tier ? `<span class="m-tier-badge">${h(d.tier)}</span>` : undefined],
-    ['Zone', d.zone ? `<span class="m-zone-badge">${h(d.zone)}</span>` : undefined],
-    ['Role', d.role ? renderRoleBadge(d.role) : undefined],
-    ['Status', renderStatusBadge(d.status)],
-    ['Mgmt IP', d.mgmtIp ? `<code class="m-ip-chip" title="Click to copy IP">${h(d.mgmtIp)}</code>` : undefined],
-    ['HA pair', d.haPairWith ? `<button type="button" class="m-ha-chip" data-goto="${h(d.haPairWith)}"><span>⇄</span> ${h(d.haPairWith)}</button>` : undefined],
+    ['Device ID', `<code class="m-ip-chip" title="Click to copy device ID">${h(d.id)}</code>`],
+    ['Role', d.role ? h(d.role) : undefined],
+    ['Tier', showTier ? h(d.tier!) : undefined],
+    ['Zone', zoneLabel ? h(zoneLabel) : undefined],
+    ['HA pair', d.haPairWith ? `<button type="button" class="m-ha-chip" data-goto="${h(d.haPairWith)}"><span>⇄</span> ${h(maps.deviceById.get(d.haPairWith)?.name ?? d.haPairWith)}</button>` : undefined],
+    ['Tags', d.tags && d.tags.length > 0 ? h(d.tags.join(' · ')) : undefined],
   ];
   const links = maps.linksByDevice.get(d.id) ?? [];
   const fullPage =
     maps.devicePages.includes(d.id) && currentPage() !== `devices/${d.id}.html`
       ? `<a class="m-full-link" href="${rootPrefix()}devices/${encodeURIComponent(d.id)}.html#d=${encodeURIComponent(d.id)}">Open page<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
+      : '';
+
+  const mobileNeighborsHtml =
+    links.length > 0
+      ? `<div class="m-drawer-mobile-extra"><div class="m-drawer-subhead">Connections (${links.length})</div><ul class="m-links">${links
+          .map((l) => {
+            const mine = l.from.device === d.id ? l.from : l.to;
+            const other = l.from.device === d.id ? l.to : l.from;
+            const otherName = maps.deviceById.get(other.device)?.name ?? other.device;
+            const words = [...linkSemanticsWords(l), l.kind, l.speed].filter(Boolean).join(' · ');
+            const meta = `<span class="m-link-meta">${linkSwatch(l)}${words ? `<span>${h(words)}</span>` : ''}</span>`;
+            return `<li><button type="button" data-goto="${h(other.device)}"><span class="m-link-other">${h(otherName)}</span><span class="m-link-ports">${h(mine.port ?? '—')} → ${h(other.port ?? '—')}</span>${meta}</button></li>`;
+          })
+          .join('')}</ul></div>`
       : '';
 
   const tabsList: TabInstance[] = [
@@ -1180,17 +1425,18 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
       label: 'Overview',
       render: (container) => {
         container.innerHTML = [
-          `<div class="m-icon-badge"><svg viewBox="0 0 48 48"><use href="#ic-${cssSafe(d.icon)}" width="48" height="48"/></svg><div class="m-quick-badges">${quickBadges}</div>${fullPage}</div>`,
+          `<div class="m-icon-badge"><svg viewBox="0 0 48 48"><use href="#ic-${cssSafe(d.icon)}" width="48" height="48"/></svg><div class="m-quick-badges">${identityExtras}</div>${fullPage}</div>`,
           `<dl class="m-facts">${formattedFacts
             .filter(([, v]) => v !== undefined)
             .map(([k, v]) => `<dt>${h(k)}</dt><dd>${v!}</dd>`)
             .join('')}</dl>`,
           d.stack
-            ? `<details class="m-inspector-section" open><summary><h3>Members (${d.stack.members.length})</h3><svg class="m-section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="m-section-body"><ul class="m-members">${d.stack.members
+            ? `<div class="m-drawer-subhead">Members (${d.stack.members.length})</div><ul class="m-members">${d.stack.members
                 .map((m) => `<li>${h(m)}</li>`)
-                .join('')}</ul></div></details>`
+                .join('')}</ul>`
             : '',
-          d.note ? `<details class="m-inspector-section" open><summary><h3>Note</h3><svg class="m-section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="m-section-body"><div class="m-note">${renderInlineMd(d.note)}</div></div></details>` : '',
+          d.note ? `<div class="m-note">${renderInlineMd(d.note)}</div>` : '',
+          mobileNeighborsHtml,
         ].join('');
         for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
           btn.addEventListener('click', () => onGoto(btn.dataset['goto']!));
@@ -1288,10 +1534,12 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
 
   renderInspectorTabsAndPanes(panel, tabsList);
 
+  clearTimeout(activeDrawerClosingTimer);
+  panel.classList.remove('is-closing');
   panel.hidden = false;
-  const sheet = param(panel, 'sheet');
-  setParam(panel, 'sheet', sheet && sheet !== 'closed' ? sheet : 'half');
-  if (window.innerWidth >= 768) find(document, 'chrome.root').style.setProperty('--inspector-offset', '380px');
+  setSheetSnap(panel, 'half');
+  positionInspectorPopover(activeCtx);
+  requestAnimationFrame(() => positionInspectorPopover(activeCtx));
 }
 
 function fillLinkInspector(maps: DeviceMaps, l: DataLink, onGoto: (id: string) => void): void {
@@ -1321,7 +1569,6 @@ function fillLinkInspector(maps: DeviceMaps, l: DataLink, onGoto: (id: string) =
     ['LACP', l.lacp],
     ['Protocol', l.protocol],
     ['Encap', l.encap],
-    ['Status', l.status],
   ];
 
   const tabsList: TabInstance[] = [
@@ -1330,12 +1577,12 @@ function fillLinkInspector(maps: DeviceMaps, l: DataLink, onGoto: (id: string) =
       label: 'Overview',
       render: (container) => {
         container.innerHTML = [
-          `<div class="m-icon-badge">${linkSwatch(l)}<span class="m-status-pill m-status-${cssSafe(l.status)}">${h(l.status)}</span></div>`,
+          `<div class="m-icon-badge">${linkSwatch(l)}<div class="m-quick-badges">${renderStatusBadge(l.status)}</div></div>`,
           `<dl class="m-facts">${facts
             .filter(([, v]) => v !== undefined)
             .map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v!)}</dd>`)
             .join('')}</dl>`,
-          l.note ? `<h3>Note</h3><div class="m-note">${h(l.note)}</div>` : '',
+          l.note ? `<details class="m-inspector-section" open><summary><h3>Notes</h3><svg class="m-section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="m-section-body"><div class="m-note">${renderInlineMd(l.note)}</div></div></details>` : '',
         ].join('');
       },
     },
@@ -1376,9 +1623,12 @@ function fillLinkInspector(maps: DeviceMaps, l: DataLink, onGoto: (id: string) =
 
   renderInspectorTabsAndPanes(panel, tabsList);
 
+  clearTimeout(activeDrawerClosingTimer);
+  panel.classList.remove('is-closing');
   panel.hidden = false;
-  setParam(panel, 'sheet', 'half');
-  if (window.innerWidth >= 768) find(document, 'chrome.root').style.setProperty('--inspector-offset', '380px');
+  setSheetSnap(panel, 'half');
+  positionInspectorPopover(activeCtx);
+  requestAnimationFrame(() => positionInspectorPopover(activeCtx));
 }
 
 // ─── spotlight ──────────────────────────────────────────────────────────────
@@ -1568,10 +1818,22 @@ function setupSpotlight(ctx: Ctx | undefined, data: EmbeddedData): Surface {
     });
     if (ctx !== undefined) {
       actions.push({
+        label: 'Export image… (options & redaction)',
+        icon: CMD_IC.image,
+        keywords: 'download png svg redact privacy scale resolution',
+        run: () => openExportDialog(ctx, 'png'),
+      });
+      actions.push({
         label: 'Export PNG',
         icon: CMD_IC.image,
         keywords: 'download image screenshot save',
         run: () => void exportPng(ctx),
+      });
+      actions.push({
+        label: 'Export redacted PNG (Reddit / public)',
+        icon: CMD_IC.image,
+        keywords: 'privacy redact safe share scrub domain ip ssid',
+        run: () => void exportPng(ctx, { redact: true }),
       });
       if (ctx.mode === 'svg') {
         actions.push({
@@ -1743,13 +2005,24 @@ function fillAboutDialog(dlg: HTMLElement, ctx?: Ctx): void {
   const linkCount = data.links?.length ?? 0;
   const zoneCount = data.zonesCount ?? data.zones?.length ?? 0;
 
-  const chips: string[] = [];
-  if (author) chips.push(`<span class="m-about-pill"><strong>Author:</strong> ${html(author)}</span>`);
-  if (revision) chips.push(`<span class="m-about-pill"><strong>Revision:</strong> ${html(revision)}</span>`);
-  if (date) chips.push(`<span class="m-about-pill"><strong>Date:</strong> ${html(date)}</span>`);
-  chips.push(`<span class="m-about-pill"><strong>Devices:</strong> ${devCount}</span>`);
-  chips.push(`<span class="m-about-pill"><strong>Links:</strong> ${linkCount}</span>`);
-  if (zoneCount > 0) chips.push(`<span class="m-about-pill"><strong>Zones:</strong> ${zoneCount}</span>`);
+  const countsToken = [
+    `${devCount} ${devCount === 1 ? 'device' : 'devices'}`,
+    `${linkCount} ${linkCount === 1 ? 'link' : 'links'}`,
+    zoneCount > 0 ? `${zoneCount} ${zoneCount === 1 ? 'zone' : 'zones'}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const revToken = revision
+    ? /^(v\d|rev\b)/i.test(revision.trim())
+      ? revision.trim()
+      : `Rev ${revision.trim()}`
+    : undefined;
+
+  const chips: string[] = [`<span class="m-about-pill">${html(countsToken)}</span>`];
+  if (revToken) chips.push(`<span class="m-about-pill m-about-mono">${html(revToken)}</span>`);
+  if (author) chips.push(`<span class="m-about-pill">${html(author)}</span>`);
+  if (date) chips.push(`<span class="m-about-pill m-about-mono">${html(date)}</span>`);
 
   const metaHtml = `<div class="m-about-meta">${chips.join('')}</div>`;
 
@@ -1765,21 +2038,12 @@ function fillAboutDialog(dlg: HTMLElement, ctx?: Ctx): void {
     }
   } else {
     const specs: Record<string, string> = {
-      'Engine Mode': ctx ? (ctx.mode === 'canvas' ? 'Canvas 2D' : 'Vector SVG') : 'Document Inventory',
-      'Inventory Size': `${devCount} devices · ${linkCount} links${zoneCount ? ` · ${zoneCount} zones` : ''}`,
-      'Compiler Version': 'Marrow v2 Declarative Schema',
+      Renderer: ctx ? (ctx.mode === 'canvas' ? 'Canvas 2D' : 'Vector SVG') : 'Inventory table',
+      Schema: 'Marrow v2 declarative topology',
     };
-    contentHtml = `
-      <div class="m-about-sections">
-        ${renderCustomSection('Topology Specifications', specs)}
-      </div>
-      <div class="m-about-hint">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-        <div>
-          <strong>Customizing this page:</strong> You can add rich documentation, architecture decisions, operational runbooks, or contact information by declaring an <code>about:</code> section in your topology YAML.
-        </div>
-      </div>
-    `;
+    contentHtml =
+      `<div class="m-about-sections">${renderCustomSection('Specifications', specs)}</div>` +
+      `<p class="m-about-hint">Declare an <code>about:</code> block in your topology YAML to add architecture notes or operational runbooks.</p>`;
   }
 
   bodyEl.innerHTML = metaHtml + contentHtml;
@@ -1877,7 +2141,12 @@ function setupMenubar(ctx: Ctx | undefined): Surface {
     }
     if (menu === 'export') {
       return (
-        (ctx !== undefined ? item('png', 'Export PNG') + (ctx.mode === 'svg' ? item('svg', 'Export SVG') : '') + sep() : '') +
+        (ctx !== undefined
+          ? item('export-dlg', 'Export image…') +
+            item('png', 'Export PNG') +
+            (ctx.mode === 'svg' ? item('svg', 'Export SVG') : '') +
+            sep()
+          : '') +
         item('print', 'Print…', { shortcut: `${mod}P` })
       );
     }
@@ -1908,9 +2177,10 @@ function setupMenubar(ctx: Ctx | undefined): Surface {
     pop.style.top = '0px';
     const isOverlaySidebar = window.innerWidth <= 1024;
     if (isOverlaySidebar) {
-      const drawerW = find(document, 'sidebar.panel').offsetWidth || 280;
-      const left = Math.max(12, Math.min(r.left, drawerW - pop.offsetWidth - 12));
-      pop.style.left = `${left}px`;
+      const sr = find(document, 'sidebar.panel').getBoundingClientRect();
+      const minX = sr.width > 0 ? Math.max(8, sr.left + 10) : 12;
+      const maxX = sr.width > 0 ? Math.max(minX, sr.right - pop.offsetWidth - 10) : innerWidth - pop.offsetWidth - 12;
+      pop.style.left = `${Math.max(minX, Math.min(r.left, maxX))}px`;
       pop.style.top = `${Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8)}px`;
     } else {
       pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`;
@@ -1922,10 +2192,14 @@ function setupMenubar(ctx: Ctx | undefined): Surface {
     openMenu = 'all';
     pop.innerHTML = content('all');
     pop.hidden = false;
-    // right-aligned, just above the tab bar
-    const barTop = find(document, 'mobile.bar').getBoundingClientRect().top || innerHeight;
-    pop.style.left = `${Math.max(8, innerWidth - pop.offsetWidth - 8)}px`;
-    pop.style.top = `${Math.max(8, barTop - pop.offsetHeight - 8)}px`;
+    // right-aligned below the top-right mobile Menu (⋯) button, clamped inside viewport
+    pop.style.left = '0px';
+    pop.style.top = '0px';
+    const r = tab.getBoundingClientRect();
+    const anchorRight = r.right > 0 ? r.right : innerWidth - 10;
+    const anchorBottom = r.bottom > 0 ? r.bottom : 52;
+    pop.style.left = `${Math.max(8, Math.min(anchorRight - pop.offsetWidth, innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${Math.max(8, Math.min(anchorBottom + 6, innerHeight - pop.offsetHeight - 8))}px`;
     syncTriggers();
   };
 
@@ -1967,6 +2241,7 @@ function setupMenubar(ctx: Ctx | undefined): Surface {
         setViewSetting(ctx, 'theme', readRoot(rootEl(), 'theme') === 'light' ? 'dark' : 'light');
         rerender();
         break;
+      case 'export-dlg': close(); if (ctx) openExportDialog(ctx, 'png'); break;
       case 'png': close(); if (ctx) void exportPng(ctx); break;
       case 'svg': close(); if (ctx) download(new Blob([standaloneSvg(ctx)], { type: 'image/svg+xml' }), `${fileStem(ctx)}.svg`); break;
       case 'print': close(); window.print(); break;
@@ -1994,89 +2269,142 @@ function setupMenubar(ctx: Ctx | undefined): Surface {
 function setupContextMenu(ctx: Ctx): void {
   const menu = document.createElement('div');
   menu.className = 'm-ctxmenu';
+  menu.setAttribute('role', 'menu');
   menu.hidden = true;
   document.body.append(menu);
   let forNode: string | undefined;
+  let forEdge: DataLink | undefined;
 
-  const CHECK =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ic = (paths: string): string =>
+    `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const IC = {
+    check: ic('<path d="M20 6 9 17l-5-5"/>'),
+    inspect: ic('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>'),
+    neighbors: ic('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 8.6 15.4 15.4"/>'),
+    center: ic('<circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>'),
+    copy: ic('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
+    ext: ic('<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'),
+    fit: ic('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>'),
+    zoomIn: ic('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/>'),
+    zoomOut: ic('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>'),
+    export: ic('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>'),
+    cmd: ic('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'),
+    info: ic('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+    arrow: ic('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+  };
   const mac = /Mac|iP(hone|ad|od)/.test(navigator.platform);
-  const mod = mac ? '⌘' : 'Ctrl ';
+  const mod = mac ? '⌘' : 'Ctrl+';
 
-  const item = (act: string, label: string, opts: { shortcut?: string; check?: boolean | string; disabled?: boolean } = {}): string =>
-    `<button class="m-ctx-item${opts.disabled ? ' disabled' : ''}" data-act="${act}" ${opts.disabled ? 'disabled' : ''}>` +
-    `<span class="m-ctx-check">${opts.check === true ? CHECK : ''}</span>` +
+  const item = (
+    act: string,
+    label: string,
+    opts: { icon?: string; shortcut?: string; check?: boolean | string; disabled?: boolean } = {},
+  ): string =>
+    `<button class="m-ctx-item${opts.disabled ? ' disabled' : ''}" role="menuitem" data-act="${act}" ${opts.disabled ? 'disabled' : ''}>` +
+    `<span class="m-ctx-check">${opts.check === true ? IC.check : (opts.icon ?? '')}</span>` +
     `<span class="m-ctx-label">${html(label)}</span>` +
     (typeof opts.check === 'string'
       ? `<kbd class="m-ctx-kbd">${html(opts.check)}</kbd>`
       : opts.shortcut !== undefined
-        ? `<kbd class="m-ctx-kbd">${html(opts.shortcut)}</kbd>`
+        ? `<span class="m-ctx-shortcut">${html(opts.shortcut)}</span>`
         : '') +
     `</button>`;
-  const sep = (): string => '<div class="m-ctx-sep"></div>';
+  const sep = (): string => '<div class="m-ctx-sep" role="separator"></div>';
 
   const render = (): void => {
     if (forNode !== undefined) {
       const d = ctx.deviceById.get(forNode);
       if (!d) return;
       const hasPage = devicePageIds(ctx.data).includes(d.id) && currentPage() !== `devices/${d.id}.html`;
+      const nCount = (ctx.linksByDevice.get(d.id) ?? []).length;
+      const statusCls = cssSafe(d.status || 'unknown');
       menu.innerHTML =
-        `<div class="m-ctx-title">${html(d.name)}<small>${html([d.mgmtIp, d.tier].filter(Boolean).join(' · ') || d.id)}</small></div>` +
+        `<div class="m-ctx-title"><div class="m-ctx-title-row"><i class="m-ctx-dot m-status-${statusCls}"></i><span>${html(d.name)}</span></div><small>${html([d.mgmtIp, d.role ?? d.tier].filter(Boolean).join(' · ') || d.id)}</small></div>` +
         sep() +
-        item('open', 'Open details', { shortcut: '↵' }) +
-        item('fly', 'Fly to device') +
-        (hasPage ? item('page', 'Open device page') : '') +
+        item('open', 'Inspect overview', { icon: IC.inspect, shortcut: '↵' }) +
+        (nCount > 0 ? item('neighbors', `Inspect neighbors (${nCount})`, { icon: IC.neighbors }) : '') +
+        item('fly', 'Center in view', { icon: IC.center }) +
+        (hasPage ? item('page', 'Open device page', { icon: IC.ext }) : '') +
         sep() +
-        item('copy-id', 'Copy device ID') +
-        (d.mgmtIp !== undefined ? item('copy-ip', 'Copy mgmt IP') : '');
+        (d.mgmtIp !== undefined ? item('copy-ip', `Copy IP (${d.mgmtIp})`, { icon: IC.copy }) : '') +
+        item('copy-id', `Copy ID (${d.id})`, { icon: IC.copy });
+    } else if (forEdge !== undefined) {
+      const l = forEdge;
+      const fromName = ctx.deviceById.get(l.from.device)?.name ?? l.from.device;
+      const toName = ctx.deviceById.get(l.to.device)?.name ?? l.to.device;
+      const ports = [l.from.port, l.to.port].filter(Boolean).join(' → ');
+      const sub = [ports, l.speed, l.mode, l.vlans ? `v${l.vlans}` : ''].filter(Boolean).join(' · ');
+      menu.innerHTML =
+        `<div class="m-ctx-title"><div class="m-ctx-title-row"><span>${html(fromName)} ↔ ${html(toName)}</span></div>${sub ? `<small>${html(sub)}</small>` : ''}</div>` +
+        sep() +
+        item('edge-open', 'Inspect link details', { icon: IC.inspect, shortcut: '↵' }) +
+        item('edge-from', `Select ${fromName}`, { icon: IC.arrow }) +
+        item('edge-to', `Select ${toName}`, { icon: IC.arrow }) +
+        (ports ? sep() + item('copy-ports', `Copy ports (${ports})`, { icon: IC.copy }) : '');
     } else {
       const hasDevices = ctx.data.devices.length > 0;
       const hasPorts =
         ctx.data.links.some((l) => Boolean(l.from.port || l.to.port)) ||
         ctx.data.devices.some((d) => Array.isArray(d.interfaces) && d.interfaces.length > 0);
       const hasMotion = ctx.data.links.some((l) => Boolean(l.animated));
-      const showMinimap = readRoot(rootEl(), 'minimap') !== 'off' && ctx.data.devices.length >= 2 && window.innerWidth >= 768; // the minimap is hidden on phones
+      const showMinimap = readRoot(rootEl(), 'minimap') !== 'off' && ctx.data.devices.length >= 2 && window.innerWidth >= 768;
       const hasAnyToggle = hasDevices || hasPorts || hasMotion || showMinimap;
       menu.innerHTML =
-        item('fit', 'Fit view', { shortcut: 'F' }) +
-        item('zoom-in', 'Zoom in', { shortcut: `${mod}+` }) +
-        item('zoom-out', 'Zoom out', { shortcut: `${mod}−` }) +
+        item('fit', 'Fit diagram to view', { icon: IC.fit, shortcut: 'F' }) +
+        item('zoom-in', 'Zoom in', { icon: IC.zoomIn, shortcut: `${mod}+` }) +
+        item('zoom-out', 'Zoom out', { icon: IC.zoomOut, shortcut: `${mod}−` }) +
         (hasAnyToggle ? sep() : '') +
         (hasDevices ? item('t-labels', 'Device labels', { check: stored('labels', 'auto') }) : '') +
-        (hasPorts ? item('t-ports', 'Port labels', { check: stored('ports', 'auto') }) : '') +
-        (hasMotion ? item('t-motion', 'Link motion', { check: stored('motion', 'on') !== 'off' }) : '') +
+        (hasPorts ? item('t-ports', 'Port chips', { check: stored('ports', 'auto') }) : '') +
+        (hasMotion ? item('t-motion', 'Link flow motion', { check: stored('motion', 'on') !== 'off' }) : '') +
         (showMinimap ? item('t-minimap', 'Minimap', { check: stored('minimap', 'on') !== 'off' }) : '') +
         sep() +
-        item('png', 'Export PNG') +
-        (ctx.mode === 'svg' ? item('svg', 'Export SVG') : '') +
+        item('export-dlg', 'Export image…', { icon: IC.export }) +
+        item('png', 'Quick export PNG', { icon: IC.export }) +
+        (ctx.mode === 'svg' ? item('svg', 'Quick export SVG', { icon: IC.export }) : '') +
         sep() +
-        item('palette', 'Command center', { shortcut: `${mod}K` });
+        item('palette', 'Command center', { icon: IC.cmd, shortcut: `${mod}K` }) +
+        item('about', 'About this diagram', { icon: IC.info });
     }
   };
 
   const close = (): void => {
     menu.hidden = true;
     forNode = undefined;
+    forEdge = undefined;
   };
   const openAt = (x: number, y: number): void => {
     render();
     menu.hidden = false;
-    // clamp inside the viewport
     menu.style.left = '0px';
     menu.style.top = '0px';
     const w = menu.offsetWidth;
     const h = menu.offsetHeight;
-    menu.style.left = `${Math.min(x, innerWidth - w - 8)}px`;
-    menu.style.top = `${Math.min(y, innerHeight - h - 8)}px`;
+    menu.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
   };
 
   ctx.stage.addEventListener('contextmenu', (ev) => {
+    if (window.innerWidth < 768) return;
     ev.preventDefault();
+    forNode = undefined;
+    forEdge = undefined;
     if (ctx.mode === 'svg') {
       const nodeEl = (ev.target as Element).closest<SVGGElement>(STAGE_HOOKS.node);
-      forNode = nodeEl?.getAttribute(STAGE_ATTR.node) ?? undefined;
+      if (nodeEl) {
+        forNode = nodeEl.getAttribute(STAGE_ATTR.node) ?? undefined;
+      } else {
+        const edgeEl = (ev.target as Element).closest<SVGElement>(STAGE_HOOKS.edgeBound);
+        const edgeId = edgeEl?.getAttribute(STAGE_ATTR.edge);
+        if (edgeId) forEdge = ctx.data.links.find((l) => l.id === edgeId);
+      }
     } else {
       forNode = hitNode(ctx, ev)?.id;
+      if (!forNode && ctx.engine) {
+        const w = toWorld(ctx, ev);
+        const hitEdge = ctx.engine.edgeAt(w.x, w.y, 8 / ctx.camera.get().k);
+        if (hitEdge) forEdge = ctx.data.links.find((l) => l.id === hitEdge.id);
+      }
     }
     openAt(ev.clientX, ev.clientY);
   });
@@ -2085,10 +2413,11 @@ function setupContextMenu(ctx: Ctx): void {
     const btn = (ev.target as Element).closest<HTMLButtonElement>('.m-ctx-item');
     if (!btn || btn.disabled) return;
     const id = forNode;
+    const edge = forEdge;
     const cycle3 = (key: StorageName): void => {
       const order = ['auto', 'on', 'off'];
       setViewSetting(ctx, key, order[(order.indexOf(stored(key, 'auto')) + 1) % order.length]!);
-      render(); // toggles keep the menu open
+      render();
     };
     const flip = (key: StorageName): void => {
       setViewSetting(ctx, key, stored(key, 'on') !== 'off' ? 'off' : 'on');
@@ -2096,10 +2425,24 @@ function setupContextMenu(ctx: Ctx): void {
     };
     switch (btn.dataset['act']) {
       case 'open': close(); if (id !== undefined) selectDevice(ctx, id, false); break;
-      case 'fly': close(); if (id !== undefined) selectDevice(ctx, id); break;
+      case 'neighbors':
+        close();
+        if (id !== undefined) {
+          selectDevice(ctx, id, false);
+          activateInspectorTab(find(document, 'inspector.panel'), 'neighbors');
+        }
+        break;
+      case 'fly': close(); if (id !== undefined) selectDevice(ctx, id, true); break;
       case 'page': close(); if (id !== undefined) go(`${rootPrefix()}devices/${encodeURIComponent(id)}.html#d=${encodeURIComponent(id)}`); break;
       case 'copy-id': close(); if (id !== undefined) void navigator.clipboard?.writeText(id); break;
       case 'copy-ip': close(); if (id !== undefined) void navigator.clipboard?.writeText(ctx.deviceById.get(id)?.mgmtIp ?? ''); break;
+      case 'edge-open': close(); if (edge) selectLink(ctx, edge, false); break;
+      case 'edge-from': close(); if (edge) selectDevice(ctx, edge.from.device, false); break;
+      case 'edge-to': close(); if (edge) selectDevice(ctx, edge.to.device, false); break;
+      case 'copy-ports':
+        close();
+        if (edge) void navigator.clipboard?.writeText([edge.from.port, edge.to.port].filter(Boolean).join(' -> '));
+        break;
       case 'fit': close(); ctx.camera.fit(true); break;
       case 'zoom-in': close(); zoomCenter(ctx, 1.35); break;
       case 'zoom-out': close(); zoomCenter(ctx, 1 / 1.35); break;
@@ -2107,19 +2450,35 @@ function setupContextMenu(ctx: Ctx): void {
       case 't-ports': cycle3('ports'); break;
       case 't-motion': flip('motion'); break;
       case 't-minimap': flip('minimap'); break;
+      case 'export-dlg': close(); openExportDialog(ctx, 'png'); break;
       case 'png': close(); void exportPng(ctx); break;
       case 'svg': close(); download(new Blob([standaloneSvg(ctx)], { type: 'image/svg+xml' }), `${fileStem(ctx)}.svg`); break;
       case 'palette': close(); openPalette(); break;
+      case 'about': close(); openAboutDialog(ctx); break;
     }
   });
 
-  // dismissal: click-away, Escape, wheel/pan, viewport resize
+  // Keyboard navigation inside open context menu (ArrowDown / ArrowUp / Escape)
+  addEventListener('keydown', (ev) => {
+    if (menu.hidden) return;
+    if (ev.key === 'Escape') {
+      close();
+      return;
+    }
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      const items = [...menu.querySelectorAll<HTMLButtonElement>('.m-ctx-item')].filter((b) => !b.disabled);
+      if (items.length === 0) return;
+      const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = ev.key === 'ArrowDown' ? (idx + 1) % items.length : (idx <= 0 ? items.length - 1 : idx - 1);
+      items[next]?.focus();
+    }
+  });
+
+  // dismissal: click-away, wheel/pan, viewport resize
   addEventListener('pointerdown', (ev) => {
     if (!menu.hidden && !menu.contains(ev.target as Node)) close();
   }, true);
-  addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !menu.hidden) close();
-  });
   ctx.stage.addEventListener('wheel', () => close(), { passive: true });
   addEventListener('resize', () => close());
 }
@@ -2160,16 +2519,233 @@ function setupControls(ctx: Ctx): void {
   find(document, 'camera.zoomOut').addEventListener('click', () => zoomCenter(ctx, 1 / 1.35));
 }
 
-// ─── export (reached via the ⌘K command center) ─────────────────────────────
+// ─── export (dialog + ⌘K command center + quick export) ───────────────────
 
 export interface ExportOptions {
   titleBlock?: boolean;
   legend?: boolean;
+  networks?: boolean;
   forcePorts?: boolean;
+  redact?: boolean;
+  scale?: 1 | 2 | 3;
+}
+
+function openExportDialog(_ctx: Ctx, format: 'png' | 'svg' = 'png'): void {
+  const dlg = find(document, 'export.dialog');
+  const formatBtns = findAll(dlg, 'export.format');
+  const scaleWrap = find(dlg, 'export.scaleWrap');
+  const submitBtn = find(dlg, 'export.submit');
+  for (const b of formatBtns) b.classList.toggle('active', param(b, 'value') === format);
+  scaleWrap.hidden = format === 'svg';
+  submitBtn.textContent = format === 'svg' ? 'Export SVG' : 'Export PNG';
+  dlg.hidden = false;
+}
+
+function setupExportDialog(ctx: Ctx): void {
+  const dlg = find(document, 'export.dialog');
+  const closeBtn = find(dlg, 'export.close');
+  const cancelBtn = find(dlg, 'export.cancel');
+  const submitBtn = find(dlg, 'export.submit');
+  const formatBtns = findAll(dlg, 'export.format');
+  const scaleBtns = findAll(dlg, 'export.scale');
+  const scaleWrap = find(dlg, 'export.scaleWrap');
+  const redactInput = find(dlg, 'export.redact') as HTMLInputElement;
+  const titleInput = find(dlg, 'export.titleBlock') as HTMLInputElement;
+  const legendInput = find(dlg, 'export.legend') as HTMLInputElement;
+  const networksInput = find(dlg, 'export.networks') as HTMLInputElement;
+  const portsInput = find(dlg, 'export.ports') as HTMLInputElement;
+  if (ctx.data.profile === 'wan-lab') portsInput.checked = true;
+
+  // Hide SVG option if running in Canvas scale tier
+  for (const b of formatBtns) {
+    if (param(b, 'value') === 'svg' && ctx.mode !== 'svg') b.hidden = true;
+  }
+  if (!ctx.data.networks || ctx.data.networks.length === 0) {
+    const row = networksInput.parentElement;
+    if (row) row.hidden = true;
+  }
+
+  let currentFormat: 'png' | 'svg' = 'png';
+  let currentScale: 1 | 2 | 3 = 2;
+
+  const close = (): void => {
+    dlg.hidden = true;
+  };
+  closeBtn.addEventListener('click', close);
+  cancelBtn.addEventListener('click', close);
+  dlg.addEventListener('click', (ev) => {
+    if (ev.target === dlg) close();
+  });
+  addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !dlg.hidden) close();
+  });
+
+  dlg.addEventListener('click', (ev) => {
+    const fBtn = closestHook(ev.target, 'export.format');
+    if (fBtn) {
+      currentFormat = param(fBtn, 'value') === 'svg' ? 'svg' : 'png';
+      for (const b of formatBtns) b.classList.toggle('active', b === fBtn);
+      scaleWrap.hidden = currentFormat === 'svg';
+      submitBtn.textContent = currentFormat === 'svg' ? 'Export SVG' : 'Export PNG';
+      return;
+    }
+    const sBtn = closestHook(ev.target, 'export.scale');
+    if (sBtn) {
+      const raw = Number(param(sBtn, 'value'));
+      currentScale = raw === 1 || raw === 3 ? raw : 2;
+      for (const b of scaleBtns) b.classList.toggle('active', b === sBtn);
+    }
+  });
+
+  submitBtn.addEventListener('click', () => {
+    const opts: ExportOptions = {
+      titleBlock: titleInput.checked,
+      legend: legendInput.checked,
+      networks: networksInput.checked,
+      forcePorts: portsInput.checked,
+      redact: redactInput.checked,
+      scale: currentScale,
+    };
+    const suffix = opts.redact ? '-redacted' : '';
+    close();
+    if (currentFormat === 'svg' && ctx.mode === 'svg') {
+      download(
+        new Blob([standaloneSvg(ctx, opts)], { type: 'image/svg+xml' }),
+        `${fileStem(ctx)}${suffix}.svg`,
+      );
+    } else {
+      void exportPng(ctx, opts);
+    }
+  });
+}
+
+function setupNetworkFilter(ctx: Ctx): void {
+  const buttons = findAll(document, 'sidebar.network');
+  if (buttons.length === 0) return;
+
+  const netById = new Map((ctx.data.networks ?? []).map((n) => [n.id, n]));
+  let activeId: string | undefined;
+
+  const linkMatchesNetwork = (l: DataLink, net: NetworkDef): boolean => {
+    if (l.network === net.id) return true;
+    if (net.vlan === undefined) return false;
+    if (l.nativeVlan === net.vlan) return true;
+    if (!l.vlans) return false;
+    for (const part of l.vlans.split(',')) {
+      const trimmed = part.trim();
+      if (/^\d+$/.test(trimmed) && Number(trimmed) === net.vlan) return true;
+      const range = /^(\d+)\s*-\s*(\d+)$/.exec(trimmed);
+      if (range && net.vlan >= Number(range[1]) && net.vlan <= Number(range[2])) return true;
+    }
+    return false;
+  };
+
+  const clear = (): void => {
+    activeId = undefined;
+    for (const b of buttons) b.classList.remove('active');
+    ctx.stage.classList.remove('focus-mode');
+    for (const el of ctx.nodeEls.values()) el.classList.remove('is-focus', 'is-adj');
+    for (const el of ctx.edgeEls.values()) el.classList.remove('is-path');
+    ctx.engine?.setFocus(undefined);
+  };
+
+  const apply = (netId: string): void => {
+    const net = netById.get(netId);
+    if (!net) return;
+    activeId = netId;
+    for (const b of buttons) b.classList.toggle('active', param(b, 'id') === netId);
+
+    const matchedEdges = new Set<string>();
+    const matchedNodes = new Set<string>();
+    for (const l of ctx.data.links) {
+      if (linkMatchesNetwork(l, net)) {
+        matchedEdges.add(l.id);
+        matchedNodes.add(l.from.device);
+        matchedNodes.add(l.to.device);
+      }
+    }
+    // Also match devices whose interfaces carry this VLAN
+    if (net.vlan !== undefined) {
+      for (const d of ctx.data.devices) {
+        if (d.interfaces?.some((i) => i.vlan === net.vlan)) matchedNodes.add(d.id);
+      }
+    }
+
+    if (ctx.mode === 'svg') {
+      ctx.stage.classList.add('focus-mode');
+      for (const [id, el] of ctx.nodeEls) {
+        el.classList.toggle('is-adj', matchedNodes.has(id));
+        el.classList.remove('is-focus');
+      }
+      for (const [id, el] of ctx.edgeEls) {
+        el.classList.toggle('is-path', matchedEdges.has(id));
+      }
+    } else if (ctx.engine) {
+      const first = [...matchedNodes][0] ?? '';
+      ctx.engine.setFocus({ focus: first, adjacent: matchedNodes, edges: matchedEdges });
+    }
+  };
+
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      const id = param(btn, 'id');
+      if (!id) return;
+      if (activeId === id) clear();
+      else apply(id);
+    });
+  }
+  addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && activeId !== undefined) clear();
+  });
 }
 
 function fileStem(ctx: Ctx): string {
   return ctx.data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'topology';
+}
+
+function renderNetworksBlock(
+  networks: readonly NetworkDef[],
+  x: number,
+  y: number,
+  maxW: number,
+  redactor?: Redactor,
+): { svg: string; width: number; height: number } {
+  if (!networks.length || maxW < 180) return { svg: '', width: 0, height: 0 };
+  const scrub = (s: string): string => (redactor ? redactor.text(s) : s);
+  const items = networks.slice(0, 8);
+  const cols = items.length > 4 && maxW >= 420 ? 2 : 1;
+  const colW = Math.min(240, Math.floor((maxW - 24) / cols));
+  const rowH = 18;
+  const rows = Math.ceil(items.length / cols);
+  const boxW = cols * colW + 24;
+  const boxH = 26 + rows * rowH + 8;
+
+  let svg =
+    `<g class="m-blueprint-networks">` +
+    `<rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="8" fill="var(--bg-raise, #18181b)" stroke="var(--line-strong, #3f3f46)" stroke-width="1"/>` +
+    `<text x="${x + 10}" y="${y + 16}" font-size="9" font-weight="600" fill="var(--ink-dim, #a1a1aa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Networks &amp; VLANs</text>`;
+
+  items.forEach((net, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const ex = x + 12 + col * colW;
+    const ey = y + 26 + row * rowH + 8;
+    const tag = net.vlan !== undefined ? `VLAN ${net.vlan}` : net.id.toUpperCase();
+    const label = scrub(net.name);
+    const cidr = net.cidr ? scrub(net.cidr) : '';
+    const labelX = ex + Math.max(56, Math.ceil(15 + tag.length * 5.6));
+
+    svg +=
+      `<rect x="${ex}" y="${ey - 6}" width="4" height="11" rx="2" fill="${html(net.color)}"/>` +
+      `<text x="${ex + 9}" y="${ey + 3}" font-size="8.5" font-weight="700" fill="${html(net.color)}" font-family="JetBrains Mono, ui-monospace, monospace">${html(tag)}</text>` +
+      `<text x="${labelX}" y="${ey + 3}" font-size="9.5" font-weight="600" fill="var(--ink, #fafafa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">${html(label)}</text>` +
+      (cidr
+        ? `<text x="${ex + colW - 10}" y="${ey + 3}" text-anchor="end" font-size="8.5" fill="var(--ink-dim, #a1a1aa)" font-family="JetBrains Mono, ui-monospace, monospace">${html(cidr)}</text>`
+        : '');
+  });
+
+  svg += `</g>`;
+  return { svg, width: boxW, height: boxH };
 }
 
 function renderTitleBlock(
@@ -2178,31 +2754,33 @@ function renderTitleBlock(
   y: number,
   w: number = 320,
   h: number = 74,
+  redactor?: Redactor,
 ): string {
-  const title = tb.title || 'Network Architecture';
-  const author = tb.author || 'Marrow Studio';
+  const scrub = (s: string): string => (redactor ? redactor.text(s) : s);
+  const title = scrub(tb.title || 'Network Architecture');
+  const author = scrub(tb.author || 'Marrow Studio');
   const revision = tb.revision || 'v2.0';
   const date = tb.date || new Date().toISOString().slice(0, 10);
   const logo = tb.logo
-    ? `<text x="${x + 12}" y="${y + 15}" font-size="10" font-weight="700" fill="var(--m-accent, #f43f5e)" font-family="ui-sans-serif, system-ui, sans-serif" letter-spacing="0.08em">${html(tb.logo.toUpperCase())}</text>`
+    ? `<text x="${x + 12}" y="${y + 15}" font-size="10" font-weight="700" fill="var(--m-accent, #19A9B8)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">${html(scrub(tb.logo))}</text>`
     : '';
 
   return (
     `<g class="m-blueprint-titleblock">` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--bg-raise, #161a22)" stroke="var(--line-strong, #30363d)" stroke-width="1.25"/>` +
-    `<path d="M ${x} ${y + 24} h ${w}" stroke="var(--line, #21262d)" stroke-width="1"/>` +
-    `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="22" rx="5" fill="var(--panel, #111113)" opacity="0.6"/>` +
-    (logo || `<text x="${x + 10}" y="${y + 16}" font-size="10" font-weight="700" fill="var(--ink, #c9d1d9)" font-family="ui-sans-serif, system-ui, sans-serif" letter-spacing="0.06em">MARROW ENGINEERING BLUEPRINT</text>`) +
-    `<path d="M ${x + Math.round(w * 0.58)} ${y + 24} v ${h - 24}" stroke="var(--line, #21262d)" stroke-width="1"/>` +
-    `<path d="M ${x} ${y + 49} h ${w}" stroke="var(--line, #21262d)" stroke-width="1"/>` +
-    `<text x="${x + 10}" y="${y + 35}" font-size="7.5" font-weight="600" fill="var(--ink-dim, #8b949e)" font-family="ui-monospace, monospace" letter-spacing="0.05em">TITLE</text>` +
-    `<text x="${x + 10}" y="${y + 46}" font-size="10.5" font-weight="600" fill="var(--ink, #f0f6fc)" font-family="ui-sans-serif, system-ui, sans-serif">${html(title)}</text>` +
-    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 35}" font-size="7.5" font-weight="600" fill="var(--ink-dim, #8b949e)" font-family="ui-monospace, monospace" letter-spacing="0.05em">DATE</text>` +
-    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 46}" font-size="9.5" fill="var(--ink, #f0f6fc)" font-family="ui-monospace, monospace">${html(date)}</text>` +
-    `<text x="${x + 10}" y="${y + 60}" font-size="7.5" font-weight="600" fill="var(--ink-dim, #8b949e)" font-family="ui-monospace, monospace" letter-spacing="0.05em">AUTHOR</text>` +
-    `<text x="${x + 10}" y="${y + 70}" font-size="9.5" fill="var(--ink, #f0f6fc)" font-family="ui-sans-serif, system-ui, sans-serif">${html(author)}</text>` +
-    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 60}" font-size="7.5" font-weight="600" fill="var(--ink-dim, #8b949e)" font-family="ui-monospace, monospace" letter-spacing="0.05em">REV</text>` +
-    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 70}" font-size="9.5" font-weight="700" fill="var(--m-accent, #f43f5e)" font-family="ui-monospace, monospace">${html(revision)}</text>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="var(--bg-raise, #18181b)" stroke="var(--line-strong, #3f3f46)" stroke-width="1"/>` +
+    `<path d="M ${x} ${y + 24} h ${w}" stroke="var(--line, #27272a)" stroke-width="1"/>` +
+    `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="22" rx="7" fill="var(--panel, #141416)" opacity="0.6"/>` +
+    (logo || `<text x="${x + 10}" y="${y + 16}" font-size="10" font-weight="600" fill="var(--ink, #fafafa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Marrow network blueprint</text>`) +
+    `<path d="M ${x + Math.round(w * 0.58)} ${y + 24} v ${h - 24}" stroke="var(--line, #27272a)" stroke-width="1"/>` +
+    `<path d="M ${x} ${y + 49} h ${w}" stroke="var(--line, #27272a)" stroke-width="1"/>` +
+    `<text x="${x + 10}" y="${y + 35}" font-size="8" font-weight="500" fill="var(--ink-dim, #a1a1aa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Title</text>` +
+    `<text x="${x + 10}" y="${y + 46}" font-size="10.5" font-weight="600" fill="var(--ink, #fafafa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">${html(title)}</text>` +
+    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 35}" font-size="8" font-weight="500" fill="var(--ink-dim, #a1a1aa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Date</text>` +
+    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 46}" font-size="9.5" fill="var(--ink, #fafafa)" font-family="JetBrains Mono, ui-monospace, monospace">${html(date)}</text>` +
+    `<text x="${x + 10}" y="${y + 60}" font-size="8" font-weight="500" fill="var(--ink-dim, #a1a1aa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Author</text>` +
+    `<text x="${x + 10}" y="${y + 70}" font-size="9.5" fill="var(--ink, #fafafa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">${html(author)}</text>` +
+    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 60}" font-size="8" font-weight="500" fill="var(--ink-dim, #a1a1aa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Revision</text>` +
+    `<text x="${x + Math.round(w * 0.58) + 8}" y="${y + 70}" font-size="9.5" font-weight="700" fill="var(--m-accent, #19A9B8)" font-family="JetBrains Mono, ui-monospace, monospace">${html(revision)}</text>` +
     `</g>`
   );
 }
@@ -2215,11 +2793,12 @@ function renderAutoLegend(
 ): { svg: string; width: number; height: number } {
   if (!links.length) return { svg: '', width: 0, height: 0 };
 
-  interface LegendEntry {
+    interface LegendEntry {
     label: string;
     mode?: string;
     kind?: string;
     speed?: string;
+    color?: string;
     status: string;
   }
   const seen = new Set<string>();
@@ -2227,7 +2806,7 @@ function renderAutoLegend(
 
   for (const l of links) {
     const mode = l.mode ?? (l.encap !== undefined ? 'tunnel' : undefined);
-    const key = `${mode ?? 'default'}:${l.kind ?? ''}:${l.speed ?? ''}:${l.status}`;
+    const key = `${mode ?? 'default'}:${l.kind ?? ''}:${l.speed ?? ''}:${l.color ?? ''}:${l.status}`;
     if (!seen.has(key)) {
       seen.add(key);
       const parts = [
@@ -2240,6 +2819,7 @@ function renderAutoLegend(
         mode,
         kind: l.kind,
         speed: l.speed,
+        ...(l.color !== undefined ? { color: l.color } : {}),
         status: l.status,
       });
     }
@@ -2255,8 +2835,8 @@ function renderAutoLegend(
 
   let content =
     `<g class="m-blueprint-legend">` +
-    `<rect x="${x}" y="${y}" width="${legendW}" height="${legendH}" rx="6" fill="var(--bg-raise, #161a22)" stroke="var(--line-strong, #30363d)" stroke-width="1.25"/>` +
-    `<text x="${x + 10}" y="${y + 16}" font-size="9" font-weight="700" fill="var(--ink-dim, #8b949e)" font-family="ui-monospace, monospace" letter-spacing="0.06em">TOPOLOGY LEGEND</text>`;
+    `<rect x="${x}" y="${y}" width="${legendW}" height="${legendH}" rx="8" fill="var(--bg-raise, #18181b)" stroke="var(--line-strong, #3f3f46)" stroke-width="1"/>` +
+    `<text x="${x + 10}" y="${y + 16}" font-size="9" font-weight="600" fill="var(--ink-dim, #a1a1aa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">Topology legend</text>`;
 
   displayEntries.forEach((entry, idx) => {
     const col = idx % cols;
@@ -2268,39 +2848,69 @@ function renderAutoLegend(
     const cls = edgeClasses({
       status: entry.status,
       ...(entry.speed !== undefined ? { speed: entry.speed } : {}),
+      ...(entry.kind !== undefined ? { kind: entry.kind } : {}),
       ...(mode !== undefined ? { mode } : {}),
     });
     const lineX1 = ex;
     const lineX2 = ex + 32;
+    const colorStyle = entry.color !== undefined ? ` style="--edge:${html(entry.color)}"` : '';
 
-    const baseLine = `<line x1="${lineX1}" y1="${ey}" x2="${lineX2}" y2="${ey}" class="${cls}"/>`;
+    const baseLine = `<line x1="${lineX1}" y1="${ey}" x2="${lineX2}" y2="${ey}" class="${cls}"${colorStyle}/>`;
     const railLine = mode === 'trunk' ? `<line x1="${lineX1}" y1="${ey}" x2="${lineX2}" y2="${ey}" class="m-edge-rail"/>` : '';
 
     content +=
       baseLine +
       railLine +
-      `<text x="${lineX2 + 8}" y="${ey + 3.5}" font-size="9.5" fill="var(--ink, #c9d1d9)" font-family="ui-sans-serif, system-ui, sans-serif">${html(entry.label)}</text>`;
+      `<text x="${lineX2 + 8}" y="${ey + 3.5}" font-size="9.5" fill="var(--ink, #fafafa)" font-family="Figtree, ui-sans-serif, system-ui, sans-serif">${html(entry.label)}</text>`;
   });
 
   content += `</g>`;
   return { svg: content, width: legendW, height: legendH };
 }
 
+function computeExportDimensions(
+  ctx: Ctx,
+  options?: ExportOptions,
+): {
+  origW: number;
+  origH: number;
+  totalW: number;
+  totalH: number;
+  showTitle: boolean;
+  showLegend: boolean;
+  showNetworks: boolean;
+  forcePorts: boolean;
+  hasBlueprint: boolean;
+} {
+  const { w: origW, h: origH } = sceneSizeOf(ctx.svg!, 100);
+  const modular = parseModularParams(location.search, location.hash);
+  const showTitle = options?.titleBlock ?? (modular.exportTitle !== 'off');
+  const showLegend = (options?.legend ?? (modular.exportLegend !== 'off')) && ctx.data.links.length > 0;
+  const showNetworks = (options?.networks ?? true) && Boolean(ctx.data.networks && ctx.data.networks.length > 0);
+  const defaultPorts = ctx.data.profile === 'wan-lab' ? modular.exportPorts !== 'off' : modular.exportPorts === 'on';
+  const forcePorts = options?.forcePorts ?? defaultPorts;
+  const hasBlueprint = showTitle || showLegend || showNetworks;
+  const netRows = showNetworks ? Math.min(ctx.data.networks!.length, 8) : 0;
+  const minW = hasBlueprint ? (showNetworks ? 920 : 720) : origW;
+  const totalW = Math.max(origW, minW);
+  const netCols = netRows > 4 ? 2 : 1;
+  const netBoxH = showNetworks ? 34 + Math.ceil(netRows / netCols) * 18 : 0;
+  const blueprintMargin = hasBlueprint ? Math.max(112, netBoxH + 34) : 0;
+  const totalH = origH + blueprintMargin;
+  return { origW, origH, totalW, totalH, showTitle, showLegend, showNetworks, forcePorts, hasBlueprint };
+}
+
 /** Rebuild the diagram as a self-contained SVG document with modular blueprint chrome. */
 function standaloneSvg(ctx: Ctx, options?: ExportOptions): string {
   const svg = ctx.svg!;
-  const { w: origW, h: origH } = sceneSizeOf(svg, 100);
   const theme = readRoot(rootEl(), 'theme') ?? 'dark';
-
-  const modular = parseModularParams(location.search, location.hash);
-  const showTitle = options?.titleBlock ?? (modular.exportTitle !== 'off');
-  const showLegend = options?.legend ?? (modular.exportLegend !== 'off');
-  const forcePorts = options?.forcePorts ?? (modular.exportPorts !== 'off');
-
-  const hasBlueprint = showTitle || (showLegend && ctx.data.links.length > 0);
-  const blueprintMargin = hasBlueprint ? 110 : 0;
-  const totalW = Math.max(origW, hasBlueprint ? 720 : origW);
-  const totalH = origH + blueprintMargin;
+  const { origH, totalW, totalH, showTitle, showLegend, showNetworks, forcePorts, hasBlueprint } =
+    computeExportDimensions(ctx, options);
+  const redactor = options?.redact
+    ? createRedactor(
+        ctx.data.links.map((l) => l.ssid).filter((s): s is string => typeof s === 'string' && s.trim() !== ''),
+      )
+    : undefined;
 
   let css = '';
   try {
@@ -2330,23 +2940,45 @@ function standaloneSvg(ctx: Ctx, options?: ExportOptions): string {
     el.classList.remove('is-selected', 'is-focus', 'is-adj', 'is-path');
   }
 
+  if (redactor) {
+    for (const el of clone.querySelectorAll('text, title')) {
+      if (el.textContent) el.textContent = redactor.text(el.textContent);
+    }
+    for (const el of clone.querySelectorAll('*')) {
+      el.removeAttribute('data-meta');
+      const aria = el.getAttribute('aria-label');
+      if (aria) el.setAttribute('aria-label', redactor.text(aria));
+    }
+  }
+
   let blueprintOverlays = '';
   if (hasBlueprint) {
     // Dividing hairline
-    blueprintOverlays += `<line x1="20" y1="${origH + 8}" x2="${totalW - 20}" y2="${origH + 8}" stroke="var(--line-strong, #30363d)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>`;
+    blueprintOverlays += `<line x1="20" y1="${origH + 8}" x2="${totalW - 20}" y2="${origH + 8}" stroke="var(--line-strong, #3f3f46)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>`;
+
+    let leftCursor = 20;
+    const rightLimit = showTitle ? totalW - 356 : totalW - 20;
+
+    // Auto-Legend on left
+    if (showLegend) {
+      const legendMaxW = showNetworks ? Math.min(340, Math.floor((rightLimit - leftCursor) * 0.48)) : rightLimit - leftCursor;
+      const legendRes = renderAutoLegend(ctx.data.links, leftCursor, origH + 18, legendMaxW);
+      blueprintOverlays += legendRes.svg;
+      leftCursor += legendRes.width + 16;
+    }
+
+    // Networks & VLANs card in middle/left
+    if (showNetworks && ctx.data.networks) {
+      const netRes = renderNetworksBlock(ctx.data.networks, leftCursor, origH + 18, rightLimit - leftCursor, redactor);
+      blueprintOverlays += netRes.svg;
+    }
 
     // Title Block on right
     if (showTitle) {
       const tb: DataTitleBlock = ctx.data.titleBlock ?? {
         title: ctx.data.name,
       };
-      blueprintOverlays += renderTitleBlock(tb, totalW - 340, origH + 18, 320, 76);
-    }
-
-    // Auto-Legend on left
-    if (showLegend && ctx.data.links.length > 0) {
-      const legendRes = renderAutoLegend(ctx.data.links, 20, origH + 18, totalW - 380);
-      blueprintOverlays += legendRes.svg;
+      blueprintOverlays += renderTitleBlock(tb, totalW - 340, origH + 18, 320, 76, redactor);
     }
   }
 
@@ -2360,22 +2992,18 @@ function standaloneSvg(ctx: Ctx, options?: ExportOptions): string {
 }
 
 async function exportPng(ctx: Ctx, options?: ExportOptions): Promise<void> {
+  const suffix = options?.redact ? '-redacted' : '';
   if (ctx.mode === 'canvas') {
     ctx.engine!.exportBitmap().toBlob((blob) => {
-      if (blob) download(blob, `${fileStem(ctx)}.png`);
+      if (blob) download(blob, `${fileStem(ctx)}${suffix}.png`);
     }, 'image/png');
     return;
   }
   const svgText = standaloneSvg(ctx, options);
-  const modular = parseModularParams(location.search, location.hash);
-  const showTitle = options?.titleBlock ?? (modular.exportTitle !== 'off');
-  const showLegend = options?.legend ?? (modular.exportLegend !== 'off');
-  const hasBlueprint = showTitle || (showLegend && ctx.data.links.length > 0);
-  const { w: origW, h: origH } = sceneSizeOf(ctx.svg!, 100);
-  const totalW = Math.max(origW, hasBlueprint ? 720 : origW);
-  const totalH = origH + (hasBlueprint ? 110 : 0);
-  const w = totalW * 2;
-  const h = totalH * 2;
+  const { totalW, totalH } = computeExportDimensions(ctx, options);
+  const scale = options?.scale ?? 2;
+  const w = totalW * scale;
+  const h = totalH * scale;
   const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
   try {
     const img = new Image();
@@ -2390,7 +3018,7 @@ async function exportPng(ctx: Ctx, options?: ExportOptions): Promise<void> {
     const g = canvas.getContext('2d')!;
     g.drawImage(img, 0, 0, w, h);
     canvas.toBlob((blob) => {
-      if (blob) download(blob, `${fileStem(ctx)}.png`);
+      if (blob) download(blob, `${fileStem(ctx)}${suffix}.png`);
     }, 'image/png');
   } finally {
     URL.revokeObjectURL(url);
@@ -2471,8 +3099,7 @@ function setupTheme(): void {
     }
   }
 
-  const stripToggle = maybe(document, 'mobile.theme');
-  for (const btn of [...findAll(document, 'theme.toggle'), ...(stripToggle ? [stripToggle] : [])]) {
+  for (const btn of findAll(document, 'theme.toggle')) {
     btn.addEventListener('click', (ev) => {
       const opt = closestHook(ev.target, 'theme.option');
       const val = opt ? param(opt, 'themeVal') : undefined;
@@ -2592,16 +3219,18 @@ function setupMobileBar(ctx: Ctx | undefined, panels: { pages: Surface; search: 
       for (const p of all) if (p !== own && p.isOpen()) p.set(false);
       own.set(want);
       if (want && own === panels.pages && readRoot(rootEl(), 'chrome') !== 'minimal') {
-        setParam(find(document, 'inspector.panel'), 'sheet', 'closed');
+        const insp = find(document, 'inspector.panel');
+        insp.hidden = true;
+        setSheetSnap(insp, 'closed');
       }
     });
   };
   bind('mobile.pages', panels.pages);
   bind('mobile.search', panels.search);
   bind('mobile.menu', panels.menu);
+  find(document, 'mobile.title').addEventListener('click', () => openAboutDialog(ctx));
   if (ctx === undefined) return;
   find(document, 'mobile.fit').addEventListener('click', () => ctx.camera.fit(true));
-  find(document, 'mobile.title').addEventListener('click', () => openAboutDialog(ctx));
 }
 
 /** Mark the segmented-control button for `value` active. */

@@ -1,12 +1,29 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import * as ui from '@marrow/ui';
-import { CableBadge, DeviceLink, MarrowEmbed } from '@marrow/ui';
+import {
+  CableBadge,
+  DeviceCard,
+  DeviceLink,
+  MarrowEmbed,
+  NetworkTable,
+  PortStrip,
+  VlanBadge,
+} from '@marrow/ui';
 import { buildEmbedUrl, withRootFlags } from '../src/components/topology-canvas.js';
 
 describe('@marrow/ui interface', () => {
-  test('exports exactly the ADR-0019 components plus cn', () => {
-    expect(Object.keys(ui).sort()).toEqual(['CableBadge', 'DeviceLink', 'MarrowEmbed', 'cn']);
+  test('exports exactly the public registry components plus cn', () => {
+    expect(Object.keys(ui).sort()).toEqual([
+      'CableBadge',
+      'DeviceCard',
+      'DeviceLink',
+      'MarrowEmbed',
+      'NetworkTable',
+      'PortStrip',
+      'VlanBadge',
+      'cn',
+    ]);
   });
 
   test('cn drops falsy class names', () => {
@@ -72,7 +89,7 @@ describe('MarrowEmbed (server render)', () => {
   test('uses shadcn tokens, not Fumadocs-only ones', () => {
     const html = renderToStaticMarkup(<MarrowEmbed src="/a.html" />);
     expect(html).not.toContain('fd-');
-    expect(html).toContain('border-border/70');
+    expect(html).toContain('border-border');
   });
 
   test('the source is required by the type', () => {
@@ -158,5 +175,40 @@ describe('DeviceLink', () => {
     expect(html).toContain('<span class="inline-flex items-center gap-2 px-2.5');
     expect(html).toContain('src="/icons/router.svg"');
     expect(html).toContain('w-8 transition-all');
+  });
+});
+
+describe('VlanBadge, NetworkTable, DeviceCard & PortStrip', () => {
+  test('renders VlanBadge and NetworkTable with clean 3-point hierarchy', () => {
+    const badge = renderToStaticMarkup(<VlanBadge vlan={10} name="MGMT" cidr="10.10.10.0/24" color="#58a9e9" />);
+    expect(badge).toContain('MGMT');
+    expect(badge).toContain('10.10.10.0/24');
+
+    const table = renderToStaticMarkup(
+      <NetworkTable networks={[{ vlan: 30, name: 'Apps', cidr: '10.10.30.0/24', color: '#4cbc64' }]} />,
+    );
+    expect(table).toContain('VLAN 30');
+    expect(table).toContain('Apps');
+  });
+
+  test('renders DeviceCard and PortStrip cleanly', () => {
+    const card = renderToStaticMarkup(
+      <DeviceCard
+        name="pve-01"
+        ip="10.10.10.11"
+        subtitle="Minisforum MS-01"
+        services={['Immich', 'Jellyfin']}
+      />,
+    );
+    expect(card).toContain('pve-01');
+    expect(card).toContain('Minisforum MS-01');
+    expect(card).toContain('Immich');
+
+    const strip = renderToStaticMarkup(
+      <PortStrip name="core-sw" ports={[{ port: '1', peer: 'fw-01', mode: 'trunk', poe: 'bt' }]} />,
+    );
+    expect(strip).toContain('core-sw');
+    expect(strip).toContain('Trunk');
+    expect(strip).toContain('fw-01');
   });
 });

@@ -1,0 +1,18 @@
+{
+  "title": "Internal",
+  "description": "Built-in Marrow specimens & studio",
+  "icon": "Sparkles",
+  "root": "source",
+  "pages": [
+    "---Overview---",
+    "index",
+    "studio",
+    "---Appearance & Contexts---",
+    "chrome",
+    "embedding",
+    "devices",
+    "output",
+    "density",
+    "headless"
+  ]
+}

@@ -17,7 +17,7 @@ export {
   type Theme,
 } from './tokens.js';
 export type { LinkFields, LinkGlyph, LinkPattern } from './spec.js';
-export { encapLabel, protocolLabel } from './spec.js';
+export { encapLabel, poeLabel, protocolLabel } from './spec.js';
 export { edgeClasses, linkPresentation, linkSemanticsWords, type LinkPresentation } from './link.js';
 export type { Stroke } from './rules.js';
 export {

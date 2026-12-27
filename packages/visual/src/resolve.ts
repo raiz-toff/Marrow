@@ -39,6 +39,8 @@ export interface EdgePaint {
   d: string;
   len: number;
   stroke: Stroke;
+  color?: string;
+  network?: string;
   rail?: Stroke;
   flow?: { dash: readonly number[]; period: number; seconds: number };
   label?: Pill;
@@ -55,6 +57,8 @@ export interface NodePaint {
   led: { cx: number; cy: number; r: number; fill: string };
   badge?: Pill;
   label: { x: number; y: number; w: number; size: number; pin: boolean };
+  subtitle?: { x: number; y: number; w: number; size: number; text: string; pin: boolean };
+  tags?: readonly Pill[];
 }
 
 export interface VisualScene {
@@ -190,13 +194,28 @@ function classSet(classes: string): Set<string> {
   return new Set(classes.split(' '));
 }
 
+function themeWithEdgeColor(t: Theme, color: string | undefined): Theme {
+  return color !== undefined ? { ...t, palette: { ...t.palette, edge: color } } : t;
+}
+
+const DRAWN_GLYPHS = new Set<LinkGlyph | undefined>(['lock', 'bundle', 'bolt', 'wifi']);
+
 function resolveEdge(e: SceneEdge, leaf: boolean, t: Theme): EdgePaint {
   const pts = cleanPoints(e.points);
   const { d, len } = edgePath(pts);
   const classes = edgeClasses(e) + (leaf ? ' m-leaf' : '');
   const folded = foldEdge(classSet(classes), NO_CTX);
   const pres = linkPresentation(e);
-  const out: EdgePaint = { id: String(e.id), classes, d, len, stroke: strokeOf(folded, t) };
+  const edgeColor = typeof e.color === 'string' && e.color !== '' ? e.color : undefined;
+  const out: EdgePaint = {
+    id: String(e.id),
+    classes,
+    d,
+    len,
+    stroke: strokeOf(folded, themeWithEdgeColor(t, edgeColor)),
+    ...(edgeColor !== undefined ? { color: edgeColor } : {}),
+    ...(typeof e.network === 'string' && e.network !== '' ? { network: e.network } : {}),
+  };
   if (modeSpec(pres.mode)?.rail === true) {
     out.rail = { color: t.palette.bg, width: t.links.widthSlot, dash: [], cap: 'butt', opacity: out.stroke.opacity };
   }
@@ -224,7 +243,7 @@ function resolveEdge(e: SceneEdge, leaf: boolean, t: Theme): EdgePaint {
     const C = PILL.chip;
     const cx = mid.x;
     const cy = mid.y + (hasLabel ? C.belowLabel : 0);
-    const drawGlyph = pres.glyph === 'lock' || pres.glyph === 'bundle';
+    const drawGlyph = DRAWN_GLYPHS.has(pres.glyph);
     const glyphW = drawGlyph ? C.glyphW : 0;
     const textW = Math.max(pres.chip.length * C.charW, C.minTextW);
     const w = C.padX * 2 + glyphW + textW;
@@ -316,6 +335,49 @@ function resolveNode(n: SceneNode, delay: number, t: Theme): NodePaint {
       text: n.badge,
     };
   }
+  let cursorY = fin(lb.y) + fin(lb.h);
+  if (typeof n.subtitle === 'string' && n.subtitle !== '') {
+    const subSize = Math.max(9.5, Math.round((out.label.size - 1.5) * 10) / 10);
+    const subLineH = Math.ceil(subSize * 1.2);
+    const subMaxW = r2(Math.max(fin(n.box?.w ?? cw) - 2, cw));
+    out.subtitle = {
+      x: r2(cx + cw / 2),
+      y: r2(cursorY + 3 + subLineH - 3),
+      w: subMaxW,
+      size: subSize,
+      text: n.subtitle,
+      pin: !EMOJI.test(n.subtitle),
+    };
+    cursorY += 3 + subLineH;
+  }
+  if (Array.isArray(n.tags) && n.tags.length > 0) {
+    const tagH = 15;
+    const tagFont = 9.5;
+    const tagPadX = 6;
+    const tagGap = 4;
+    const tagCharW = 5.5;
+    const widths = n.tags.map((tag) => Math.max(18, Math.ceil(tag.length * tagCharW + 2 * tagPadX)));
+    const totalW = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, n.tags.length - 1) * tagGap;
+    let tx = cx + cw / 2 - totalW / 2;
+    const ty = r2(cursorY + 5);
+    const pills: Pill[] = [];
+    n.tags.forEach((tag, idx) => {
+      const pw = widths[idx]!;
+      pills.push({
+        x: r2(tx),
+        y: ty,
+        w: r2(pw),
+        h: tagH,
+        r: 4.5,
+        textX: r2(tx + pw / 2),
+        textY: r2(ty + 10.6),
+        fontPx: tagFont,
+        text: tag,
+      });
+      tx += pw + tagGap;
+    });
+    out.tags = pills;
+  }
   return out;
 }
 
@@ -389,7 +451,7 @@ export function interactEdge(p: EdgePaint, s: Interaction, t: Theme): Stroke {
   const ctx = new Set<Ctx>();
   if (s.far) ctx.add('far');
   if (s.dimmed) ctx.add('dimmed');
-  return strokeOf(foldEdge(classes, ctx), t);
+  return strokeOf(foldEdge(classes, ctx), themeWithEdgeColor(t, p.color));
 }
 
 /** A node chip's ring stroke under interaction state. */

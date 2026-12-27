@@ -72,6 +72,7 @@ export const HOOKS = {
   'sidebar.close': { tag: 'element', count: 'one', on: BOTH },
   'sidebar.navLink': { tag: 'element', count: 'many', on: INVENTORY },
   'sidebar.groupHead': { tag: 'element', count: 'many', on: NONE },
+  'sidebar.network': { tag: 'element', count: 'many', on: NONE },
   'settings.seg': { tag: 'element', count: 'many', on: INVENTORY },
   // menubar
   'menubar.root': { tag: 'element', count: 'one', on: BOTH },
@@ -102,16 +103,26 @@ export const HOOKS = {
   'about.close': { tag: 'element', count: 'one', on: BOTH },
   'shortcuts.dialog': { tag: 'element', count: 'one', on: BOTH },
   'shortcuts.close': { tag: 'element', count: 'one', on: BOTH },
-  // phone chrome (< 768 px): the bottom tab bar, the top strip, and the page
-  // picker in the sidebar sheet (Site pages only)
+  'export.dialog': { tag: 'element', count: 'one', on: STAGE },
+  'export.close': { tag: 'element', count: 'one', on: STAGE },
+  'export.cancel': { tag: 'element', count: 'one', on: STAGE },
+  'export.submit': { tag: 'element', count: 'one', on: STAGE },
+  'export.format': { tag: 'element', count: 'many', on: STAGE },
+  'export.scale': { tag: 'element', count: 'many', on: STAGE },
+  'export.scaleWrap': { tag: 'element', count: 'one', on: STAGE },
+  'export.redact': { tag: 'input', count: 'one', on: STAGE },
+  'export.titleBlock': { tag: 'input', count: 'one', on: STAGE },
+  'export.legend': { tag: 'input', count: 'one', on: STAGE },
+  'export.networks': { tag: 'input', count: 'one', on: STAGE },
+  'export.ports': { tag: 'input', count: 'one', on: STAGE },
+  // phone chrome (< 768 px): 52 px --bg-raise top header bar and sidebar page
+  // picker (Site pages only)
   'mobile.bar': { tag: 'element', count: 'one', on: BOTH },
-  'mobile.pages': { tag: 'element', count: 'one', on: BOTH },
+  'mobile.title': { tag: 'element', count: 'one', on: BOTH },
   'mobile.search': { tag: 'element', count: 'one', on: BOTH },
   'mobile.fit': { tag: 'element', count: 'one', on: STAGE },
   'mobile.menu': { tag: 'element', count: 'one', on: BOTH },
-  'mobile.strip': { tag: 'element', count: 'one', on: STAGE },
-  'mobile.title': { tag: 'element', count: 'one', on: STAGE },
-  'mobile.theme': { tag: 'element', count: 'one', on: STAGE },
+  'mobile.pages': { tag: 'element', count: 'one', on: BOTH },
   'mobile.selector': { tag: 'select', count: 'one', on: NONE },
   // inventory page
   'inventory.filter': { tag: 'input', count: 'one', on: INVENTORY },
@@ -295,6 +306,7 @@ export function isEmbedMessage(x: unknown): x is EmbedMessage {
 export const TOPOLOGY_KEYS = [
   'name',
   'description',
+  'profile',
   'author',
   'revision',
   'date',
@@ -302,6 +314,7 @@ export const TOPOLOGY_KEYS = [
   'titleBlock',
   'theme',
   'inspector',
+  'networks',
 ] as const satisfies readonly (keyof Topology)[];
 
 export const DEVICE_KEYS = [
@@ -311,6 +324,8 @@ export const DEVICE_KEYS = [
   'tier',
   'zone',
   'role',
+  'subtitle',
+  'tags',
   'status',
   'mgmtIp',
   'haPairWith',
@@ -335,6 +350,10 @@ export const LINK_KEYS = [
   'encap',
   'protocol',
   'lacp',
+  'network',
+  'color',
+  'poe',
+  'ssid',
   'status',
   'animated',
   'label',
@@ -343,7 +362,7 @@ export const LINK_KEYS = [
   'sections',
 ] as const satisfies readonly (keyof Link)[];
 
-export const ZONE_KEYS = ['id', 'name'] as const satisfies readonly (keyof Zone)[];
+export const ZONE_KEYS = ['id', 'name', 'cidr'] as const satisfies readonly (keyof Zone)[];
 
 /**
  * What `pickDefined` returns: the picked keys, where any key whose value may
@@ -383,6 +402,7 @@ export const PAGE_DATA_KEYS = [
   'name',
   'scene',
   'description',
+  'profile',
   'author',
   'revision',
   'date',
@@ -393,6 +413,7 @@ export const PAGE_DATA_KEYS = [
   'page',
   'kind',
   'inspector',
+  'networks',
   'devicePages',
   'hero',
   'devices',

@@ -263,7 +263,9 @@ describe('marrow add registry scaffolding', () => {
     const res = run(['add', 'device-link', '--out', out]);
     expect(res.status).toBe(0);
     expect(readdirSync(out).sort()).toEqual(['cable-badge.tsx', 'device-link.tsx', 'topology-types.ts']);
-    expect(readFileSync(join(out, 'device-link.tsx'), 'utf8')).toContain("from './topology-types.js'");
+    const deviceLinkSource = readFileSync(join(out, 'device-link.tsx'), 'utf8');
+    expect(deviceLinkSource).toContain("from './topology-types'");
+    expect(deviceLinkSource).toContain("from './cable-badge'");
   });
 
   test('marrow add outside a registry checkout exits with code 2', () => {

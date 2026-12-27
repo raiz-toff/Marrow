@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
-/** A diagram page on a phone (360 px): the bottom tab bar (Pages, Search,
- *  Fit, Menu), the top strip (title, theme), no floating zoom stack, and the
- *  camera fitting between strip and bar. */
+/** A diagram page on a phone (360 px): Personal Design System Spacious Mobile
+ *  Shell — 52 px --bg-raise top header bar (brand mark + title + Search / Fit /
+ *  Menu / Sidebar ghost actions), zero bottom tab bar, 20 px-radius inset stage
+ *  card framed by 8 px --bg-raise margins, pop-out 20 px sidebar drawer, and
+ *  bottom-sheet inspector framing selected devices cleanly above the sheet. */
 import { describe, expect, test, vi } from 'vitest';
 import { buildStylesheet } from '@marrow/site';
 import { hookSelector, STAGE_HOOKS, storageKey } from '../src/shared/page-contract.js';
@@ -9,17 +11,19 @@ import { boot, buildPagesOnce, click, frame, hook, installHarness, q, viewport }
 
 const W = 360;
 const H = 740;
-const STRIP = 36;
-const BAR = 56;
+const HEADER = 52;
+const MARGIN = 8;
+const STAGE_W = W - MARGIN * 2;
+const STAGE_H = H - HEADER - MARGIN;
 
 buildPagesOnce();
 installHarness();
 
-/** Phone layout as Chromium lays it out: the stage fills the screen, the strip and bar float over it. */
+/** Phone layout as Chromium lays it out: 52px top header bar above the inset 20px-radius stage card. */
 function phone(): void {
-  hook('stage.root').getBoundingClientRect = () => new DOMRect(0, 0, W, H);
-  hook('mobile.strip').getBoundingClientRect = () => new DOMRect(0, 0, W, STRIP);
-  hook('mobile.bar').getBoundingClientRect = () => new DOMRect(0, H - BAR, W, BAR);
+  hook('mobile.bar').getBoundingClientRect = () => new DOMRect(0, 0, W, HEADER);
+  hook('mobile.menu').getBoundingClientRect = () => new DOMRect(W - 86, 8, 36, 36);
+  hook('stage.root').getBoundingClientRect = () => new DOMRect(MARGIN, HEADER, STAGE_W, STAGE_H);
   const real = window.matchMedia.bind(window);
   vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
     query.includes('reduced-motion')
@@ -44,33 +48,34 @@ describe('phone chrome (< 768 px)', () => {
     expect(phoneBlocks.some((b) => b.includes('.m-controls { display: none !important; }'))).toBe(true);
   });
 
-  test('tab bar, top strip, their panels, Fit, and the camera between strip and bar', async () => {
+  test('52px top mobile header bar, 100% stage-card fit, pop-out drawer, top-right menu popover, and title About modal', async () => {
     viewport(W, H);
     await boot('stage', phone);
     await frame();
 
-    // four tabs, nothing else: the old bar's brand, pill, search, sidebar and theme buttons are gone
+    // 52px top header bar: title on the left, [Search, Fit, Menu, Sidebar] ghost buttons on the right
     const bar = hook('mobile.bar');
-    expect([...bar.children].map((b) => [b.localName, b.getAttribute('data-m')])).toEqual([
-      ['button', 'mobile.pages'],
+    expect([...bar.querySelectorAll('[data-m]')].map((b) => [b.localName, b.getAttribute('data-m')])).toEqual([
+      ['button', 'mobile.title'],
       ['button', 'mobile.search'],
       ['button', 'mobile.fit'],
       ['button', 'mobile.menu'],
+      ['button', 'mobile.pages'],
     ]);
     for (const id of ['search.open', 'sidebar.toggle', 'theme.toggle'] as const) expect(bar.querySelector(hookSelector(id))).toBeNull();
 
-    // the strip carries the title, and is the only place it shows on a phone
+    // the header carries the diagram title
     expect(`${hook('mobile.title').textContent} — Marrow`).toBe(document.title);
 
-    // fit centres the diagram in the space between the strip and the bar
+    // fit centres the topology across 100% of the inset 20px-radius stage card (zero chrome overlap)
     const svg = q(`${hookSelector('stage.root')} svg`);
     const sceneW = Number(svg.getAttribute('data-w'));
     const sceneH = Number(svg.getAttribute('data-h'));
     const c = camera();
-    expect(c.y + (sceneH * c.k) / 2).toBeCloseTo(STRIP + (H - STRIP - BAR) / 2, 3);
-    expect(c.x + (sceneW * c.k) / 2).toBeCloseTo(W / 2, 3);
+    expect(c.x + (sceneW * c.k) / 2).toBeCloseTo(STAGE_W / 2, 3);
+    expect(c.y + (sceneH * c.k) / 2).toBeCloseTo(STAGE_H / 2, 3);
 
-    // Pages: the drawer, closed at boot whatever a desktop session remembered
+    // Sidebar toggle (mobile.pages): pop-out drawer starts closed at boot whatever desktop remembered
     const sidebar = hook('sidebar.panel');
     const pages = hook('mobile.pages');
     expect(sidebar.classList.contains('open')).toBe(false);
@@ -87,7 +92,7 @@ describe('phone chrome (< 768 px)', () => {
     expect(pages.getAttribute('aria-expanded')).toBe('false');
     expect(localStorage.getItem(storageKey('sidebar'))).toBe('open');
 
-    // Search: the spotlight; the bar's panels are exclusive
+    // Search: spotlight; header panels remain mutually exclusive
     const search = hook('mobile.search');
     const spotlight = hook('spotlight.root');
     click(search);
@@ -98,16 +103,22 @@ describe('phone chrome (< 768 px)', () => {
     expect(search.getAttribute('aria-expanded')).toBe('false');
     expect(sidebar.classList.contains('open')).toBe(true);
 
-    // Menu: view settings, export and help in one popover
+    // Menu (⋯): View / Theme / Export / Help popover anchored below the top-right menu button
     const menu = hook('mobile.menu');
     click(menu);
     expect(sidebar.classList.contains('open')).toBe(false);
-    const pop = q('.m-menupop');
+    const pop = q<HTMLElement>('.m-menupop');
     expect(pop.hidden).toBe(false);
     expect(menu.getAttribute('aria-expanded')).toBe('true');
+    expect(Number.parseFloat(pop.style.top)).toBe(44 + 6);
     for (const label of ['Theme', 'Device labels', 'Port labels', 'Link motion', 'Export PNG', 'About this diagram']) {
       expect(pop.textContent).toContain(label);
     }
+    // Theme toggle inside Menu popover switches theme cleanly
+    const root = document.documentElement;
+    const before = root.dataset['theme'];
+    click(q('.m-ctx-item[data-act="t-theme"]', pop));
+    expect(root.dataset['theme']).toBe(before === 'light' ? 'dark' : 'light');
     click(menu);
     expect(pop.hidden).toBe(true);
     expect(menu.getAttribute('aria-expanded')).toBe('false');
@@ -118,15 +129,12 @@ describe('phone chrome (< 768 px)', () => {
     click(hook('mobile.fit'));
     expect(fit).toHaveBeenCalledWith(true);
 
-    // the strip's theme toggle
-    const root = document.documentElement;
-    const before = root.dataset['theme'];
-    click(hook('mobile.theme'));
-    expect(root.dataset['theme']).toBe(before === 'light' ? 'dark' : 'light');
-
-    // the title opens About
+    // Title opens About
     click(hook('mobile.title'));
     expect(hook('about.dialog').hidden).toBe(false);
+    expect(hook('about.body').textContent).toMatch(/\d+ devices? · \d+ links?/);
+    expect(hook('about.body').textContent).not.toContain('Devices:');
+    click(hook('about.close'));
 
     // double-tap on empty stage zooms ×1.6 (a mouse double click does not)
     const stage = hook('stage.root');
@@ -137,5 +145,53 @@ describe('phone chrome (< 768 px)', () => {
     }
     await frame();
     expect(camera().k).toBeCloseTo(Math.min(k0 * 1.6, 4), 5);
+  });
+
+  test('in-card mobile Drawer stays inside the 20px curved stage card, frames diagram on top half, pulls up to full within card, and pulls down to close', async () => {
+    viewport(W, H);
+    await boot('stage', phone);
+    await frame();
+
+    const panel = hook('inspector.panel');
+    const handle = hook('inspector.handle');
+    const node = q(`${STAGE_HOOKS.node}:not([data-href])`);
+    click(q('rect', node));
+    await frame();
+
+    // Opens at bottom 50% ('half') inside the curved card — no dimming scrim over the top-half diagram
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute('data-sheet-snap')).toBe('half');
+
+    // Camera centers the selected node in the unobstructed top 50% of the curved stage card
+    const nb = (node as unknown as SVGGraphicsElement).getBBox();
+    const nodeCy = nb.y + nb.height / 2;
+    const stageH = hook('stage.root').getBoundingClientRect().height;
+    const camHalf = camera();
+    expect(nodeCy * camHalf.k + camHalf.y).toBeCloseTo((stageH * 0.5) / 2, 1);
+
+    // Pull UP on handle -> expands strictly within the curved card ('full' = calc(100% - 8px))
+    const halfH = Math.round(stageH * 0.5);
+    panel.getBoundingClientRect = () => new DOMRect(8, HEADER + halfH, W - 16, halfH);
+    touch(handle, 'pointerdown', 180, HEADER + halfH + 10);
+    touch(handle, 'pointermove', 180, HEADER + 40);
+    expect(parseInt(panel.style.height, 10)).toBeLessThanOrEqual(stageH - 8);
+    touch(handle, 'pointerup', 180, HEADER + 40);
+    await frame();
+    expect(panel.getAttribute('data-sheet-snap')).toBe('full');
+
+    // Pull DOWN from full -> returns to bottom half ('half'); pull DOWN from half -> closes
+    panel.getBoundingClientRect = () => new DOMRect(8, HEADER + 8, W - 16, stageH - 8);
+    touch(handle, 'pointerdown', 180, HEADER + 18);
+    touch(handle, 'pointermove', 180, HEADER + halfH);
+    touch(handle, 'pointerup', 180, HEADER + halfH);
+    await frame();
+    expect(panel.getAttribute('data-sheet-snap')).toBe('half');
+
+    panel.getBoundingClientRect = () => new DOMRect(8, HEADER + halfH, W - 16, halfH);
+    touch(handle, 'pointerdown', 180, HEADER + halfH + 10);
+    touch(handle, 'pointermove', 180, H - 20);
+    touch(handle, 'pointerup', 180, H - 20);
+    await frame();
+    expect(panel.hidden).toBe(true);
   });
 });

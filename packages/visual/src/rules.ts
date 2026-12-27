@@ -9,7 +9,7 @@
  * order IS precedence, exactly like the fold. State rules carry an ancestor
  * context and a `:not()` guard; they sit last and outrank every class rule.
  */
-import { EDGE_OPACITY, MODES, NO_DASH, SPEEDS, STATUSES, type Cap, type Decl } from './spec.js';
+import { EDGE_OPACITY, KINDS, MODES, NO_DASH, SPEEDS, STATUSES, type Cap, type Decl } from './spec.js';
 import { dashPeriod, tokenValue, type Theme } from './tokens.js';
 
 export type Ctx = 'far' | 'dimmed';
@@ -38,6 +38,7 @@ const EDGE_RULES: readonly Rule[] = [
     },
   },
   ...SPEEDS.flatMap((s) => s.ids.map((id): Rule => ({ cls: `m-speed-${id}`, set: { width: s.width } }))),
+  ...KINDS.filter((k) => k.edge !== undefined).map((k): Rule => ({ cls: `m-kind-${k.id}`, set: k.edge! })),
   ...MODES.filter((m) => m.edge !== undefined).map((m): Rule => ({ cls: `m-mode-${m.id}`, set: m.edge! })),
   // traffic reads as accent; status colours below still win
   { cls: 'm-flow', set: { color: '--m-accent', flow: true } },

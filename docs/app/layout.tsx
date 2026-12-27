@@ -1,9 +1,12 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
-import { Figtree, JetBrains_Mono } from 'next/font/google';
+import { JetBrains_Mono, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import type { Viewport } from 'next';
 import { Body } from '@/app/layout.client';
+import { WebMCP } from '@/components/webmcp';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { cn } from "@/lib/utils";
 
 if (process.env.NODE_ENV === 'development') {
   const originalConsoleError = console.error;
@@ -19,11 +22,7 @@ if (process.env.NODE_ENV === 'development') {
   };
 }
 
-const figtree = Figtree({
-  variable: '--font-sans',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-});
+const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 
 const mono = JetBrains_Mono({
   variable: '--font-mono',
@@ -44,17 +43,20 @@ export const metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#09090b' },
-    { media: '(prefers-color-scheme: light)', color: '#f8f8f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#171717' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
   ],
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${figtree.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={cn(mono.variable, "font-sans", inter.variable)} suppressHydrationWarning>
       <body className="relative flex min-h-screen flex-col">
         <RootProvider theme={{ defaultTheme: 'system', enableSystem: true }}>
-          <Body>{children}</Body>
+          <TooltipProvider>
+            <WebMCP />
+            <Body>{children}</Body>
+          </TooltipProvider>
         </RootProvider>
       </body>
     </html>

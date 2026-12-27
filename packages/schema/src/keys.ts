@@ -11,6 +11,7 @@ const ROOT_KEYS = [
   'marrow',
   'name',
   'description',
+  'profile',
   'theme',
   'density',
   'scale',
@@ -19,13 +20,16 @@ const ROOT_KEYS = [
   'revision',
   'date',
   'about',
+  'watermark',
   'title_block',
   'inspector',
+  'networks',
   'zones',
   'devices',
   'links',
 ] as const;
-const ZONE_KEYS = ['id', 'name', 'parent', 'collapse', 'accent', 'note'] as const;
+const NETWORK_KEYS = ['id', 'name', 'vlan', 'cidr', 'color', 'description'] as const;
+const ZONE_KEYS = ['id', 'name', 'parent', 'collapse', 'accent', 'cidr', 'note'] as const;
 const DEVICE_KEYS = [
   'id',
   'name',
@@ -33,6 +37,8 @@ const DEVICE_KEYS = [
   'tier',
   'zone',
   'role',
+  'subtitle',
+  'tags',
   'status',
   'mgmt_ip',
   'ha_pair_with',
@@ -57,6 +63,10 @@ const LINK_KEYS = [
   'encap',
   'protocol',
   'lacp',
+  'network',
+  'color',
+  'poe',
+  'ssid',
   'status',
   'animated',
   'label',
@@ -72,6 +82,7 @@ const ENDPOINT_KEYS = ['device', 'port'] as const;
 export function knownKeysAt(path: DataPath): readonly string[] {
   const [a, b, c, d] = [path[0], path[1], path[2], path[3]];
   if (path.length === 0) return ROOT_KEYS;
+  if (a === 'networks' && typeof b === 'number' && path.length === 2) return NETWORK_KEYS;
   if (a === 'zones' && typeof b === 'number' && path.length === 2) return ZONE_KEYS;
   if (a === 'devices' && typeof b === 'number') {
     if (path.length === 2) return DEVICE_KEYS;
@@ -92,6 +103,7 @@ export function normalizePath(pathStr: string): string {
 
 const FIELD_HINTS: Record<string, string> = {
   'name': 'give the topology a name, e.g. name: Marrow HQ',
+  'networks[].id': 'every network needs a short id, e.g. id: mgmt',
   'zones[].id': 'every zone needs a short id, e.g. id: campus-a',
   'devices[].id': 'every device needs a short id, e.g. id: core-sw-01',
   'devices[].icon':

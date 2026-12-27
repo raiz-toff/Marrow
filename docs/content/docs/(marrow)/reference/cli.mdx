@@ -145,13 +145,14 @@ npm run marrow -- add cable-badge device-link --out app/components/marrow
 | --- | --- | --- |
 | `-o, --out <dir>` | `src/components/marrow` | Directory the files are written to |
 
-Components: `topology-canvas` (`<MarrowEmbed />`), `cable-badge`, `device-link`.
+Components: `topology-canvas` (`<MarrowEmbed />`), `device-card`, `port-strip`,
+`device-link`, `cable-badge`, `vlan-badge`.
 `add` reads the registry catalog (`registry.json`) from the current directory,
 so it works only inside a Marrow checkout; it exits `2` elsewhere. Outside the
 repo — and in any app that is not a Marrow checkout — use
-`npx shadcn@latest add https://marrowdiagram.vercel.app/r/<component>.json`.
-`add` copies files only: install `lucide-react`, `clsx` and `tailwind-merge`
-yourself. See [Components](/docs/components).
+`npx shadcn@latest add https://marrowdiagram.vercel.app/r/<component>.json` (or
+`@marrow/<component>`). `add` copies files only: install `lucide-react`, `clsx`
+and `tailwind-merge` yourself. See [UI](/docs/ui).
 
 ## `serve`
 

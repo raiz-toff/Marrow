@@ -1,7 +1,7 @@
 {
   "title": "Showcase",
-  "description": "Every way a diagram appears on your site",
+  "description": "Live examples, studio & community gallery",
   "icon": "Frame",
   "root": true,
-  "pages": ["index", "chrome", "embedding", "devices", "output", "density", "headless", "studio"]
+  "pages": ["(internal)", "community"]
 }

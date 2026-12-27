@@ -30,6 +30,8 @@ const DIAGNOSTIC_CODES = {
   'MRW-W104': 'Self-link',
   'MRW-W105': 'Link semantics mismatch',
   'MRW-W106': 'Icon asset not fetched or missing',
+  'MRW-W107': 'Duplicate IP address',
+  'MRW-W108': 'Undeclared VLAN reference',
 } as const;
 
 export type DiagnosticCode = keyof typeof DIAGNOSTIC_CODES;

@@ -22,6 +22,7 @@ export interface PaletteTokens {
   ring: string;
   zone: string;
   edge: string;
+  power: string;
   sidebar: string;
   sidebarFg: string;
   sidebarAccent: string;
@@ -48,6 +49,8 @@ export interface LinkTokens {
   widthStack: number;
   dashTunnel: readonly number[];
   dashPeering: readonly number[];
+  dashWireless: readonly number[];
+  dashConsole: readonly number[];
   dashDegraded: readonly number[];
   dashPlanned: readonly number[];
   dashFlow: readonly number[];
@@ -99,29 +102,30 @@ const ln = (cssVar: string, key: keyof LinkTokens, v: number | readonly number[]
 
 /** @internal Emission order of the theme variables. */
 const TOKEN_ROWS: readonly TokenRow[] = [
-  pal('--bg', 'bg', '#09090b', '#fafafa'),
-  pal('--bg-raise', 'bgRaise', '#18181b', '#f4f4f5'),
-  pal('--panel', 'panel', '#111113', '#ffffff'),
-  pal('--line', 'line', '#27272a', '#e4e4e7'),
-  pal('--line-strong', 'lineStrong', '#3f3f46', '#d4d4d8'),
-  pal('--ink', 'ink', '#fafafa', '#18181b'),
+  pal('--bg', 'bg', '#09090b', '#f8f8f6'),
+  pal('--bg-raise', 'bgRaise', '#18181b', '#efefec'),
+  pal('--panel', 'panel', '#141416', '#ffffff'),
+  pal('--line', 'line', '#27272a', '#e2e2de'),
+  pal('--line-strong', 'lineStrong', '#3f3f46', '#cfcfc9'),
+  pal('--ink', 'ink', '#fafafa', '#09090b'),
   pal('--ink-dim', 'inkDim', '#a1a1aa', '#52525b'),
-  pal('--ink-faint', 'inkFaint', '#71717a', '#6b6b74'),
+  pal('--ink-faint', 'inkFaint', '#8e8e98', '#63636b'),
   pal('--chip', 'chip', '#18181b', '#ffffff'),
-  pal('--chip-line', 'chipLine', '#27272a', '#d4d4d8'),
-  pal('--grid-dot', 'gridDot', '#1e293b', '#e4e4e7'),
+  pal('--chip-line', 'chipLine', '#27272a', '#e2e2de'),
+  pal('--grid-dot', 'gridDot', '#1f1f23', '#e2e2de'),
   // Marrow's brand aqua (TIA-598-C OM3/OM4 jacket). Light uses a deeper shade
   // so the accent and its ink both clear 4.5:1 against their surfaces.
   pal('--m-accent', 'accent', '#19A9B8', '#0B7480'),
   pal('--m-accent-ink', 'accentInk', '#18181b', '#ffffff'),
   pal('--ring', 'ring', '#19A9B8', '#0B7480'),
   pal('--zone', 'zone', '#71717a', '#71717a'),
-  st('up', '#22c55e', '#16a34a'),
-  st('down', '#ef4444', '#dc2626'),
-  st('degraded', '#f59e0b', '#d97706'),
-  st('planned', '#71717a', '#a1a1aa'),
-  st('unknown', '#71717a', '#a1a1aa'),
+  st('up', '#4cbc64', '#1f883d'),
+  st('down', '#fc7145', '#c93b2b'),
+  st('degraded', '#f2af54', '#b45309'),
+  st('planned', '#71717a', '#71717a'),
+  st('unknown', '#71717a', '#71717a'),
   pal('--edge', 'edge', '#d4d4d8', '#71717a'),
+  pal('--power', 'power', '#f2af54', '#b45309'),
   ln('--edge-width-default', 'widthDefault', 1.5),
   ln('--edge-width-10g', 'width10g', 3),
   ln('--edge-width-40g', 'width40g', 4.5),
@@ -130,21 +134,23 @@ const TOKEN_ROWS: readonly TokenRow[] = [
   ln('--edge-width-stack', 'widthStack', 5),
   ln('--dash-tunnel', 'dashTunnel', [9, 6]),
   ln('--dash-peering', 'dashPeering', [1.5, 5]),
+  ln('--dash-wireless', 'dashWireless', [3, 5]),
+  ln('--dash-console', 'dashConsole', [7, 3, 1.5, 3]),
   ln('--dash-degraded', 'dashDegraded', [14, 7]),
   ln('--dash-planned', 'dashPlanned', [2, 7]),
   ln('--dash-flow', 'dashFlow', [8, 6]),
-  pal('--sidebar', 'sidebar', 'oklch(0.205 0 0)', 'oklch(0.985 0 0)'),
-  pal('--sidebar-fg', 'sidebarFg', '#fafafa', '#18181b'),
-  pal('--sidebar-accent', 'sidebarAccent', 'oklch(0.269 0 0)', 'oklch(0.97 0 0)'),
-  pal('--sidebar-border', 'sidebarBorder', 'rgb(255 255 255 / .1)', 'oklch(0.922 0 0)'),
+  pal('--sidebar', 'sidebar', '#18181b', '#efefec'),
+  pal('--sidebar-fg', 'sidebarFg', '#fafafa', '#09090b'),
+  pal('--sidebar-accent', 'sidebarAccent', 'rgb(250 250 250 / .08)', 'rgb(9 9 11 / .06)'),
+  pal('--sidebar-border', 'sidebarBorder', '#27272a', '#e2e2de'),
   pal(
     '--shadow',
     'shadow',
-    '0 10px 30px -12px rgb(0 0 0 / .55), 0 4px 10px -6px rgb(0 0 0 / .45)',
-    '0 10px 24px -8px rgb(0 0 0 / .10), 0 4px 8px -4px rgb(0 0 0 / .06)',
+    '0 4px 10px -2px rgb(0 0 0 / .36), 0 1px 3px 0 rgb(0 0 0 / .24)',
+    '0 4px 10px -2px rgb(9 9 11 / .08), 0 1px 3px 0 rgb(9 9 11 / .04)',
     'raw',
   ),
-  pal('--shadow-sm', 'shadowSm', '0 1px 2px 0 rgb(0 0 0 / .4)', '0 1px 2px 0 rgb(0 0 0 / .05)', 'raw'),
+  pal('--shadow-sm', 'shadowSm', '0 1px 3px 0 rgb(0 0 0 / .28)', '0 1px 2px 0 rgb(9 9 11 / .04)', 'raw'),
 ];
 
 /** @internal Derived from `links.dashFlow`: one full dash period, the flow keyframe's travel. */

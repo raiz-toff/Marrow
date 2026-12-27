@@ -66,7 +66,7 @@ export function sidebar(o: ChromeOptions): string {
      two logos in one panel reads as clutter */
   const header = `<div class="m-side-header">
   <div class="m-side-id"><strong class="m-side-title">Lab Overview</strong>${o.stats ? `<small class="m-side-stats">${esc(o.stats)}</small>` : ''}</div>
-  <button class="m-icon-btn m-sidebar-close m-mob-only" ${hookAttr('sidebar.close')} type="button" aria-label="Close sidebar">${I.x}</button>
+  <button class="m-icon-btn m-sidebar-close m-mob-only" ${hookAttr('sidebar.close')} type="button" aria-label="Close sidebar">${I.panelLeft}</button>
 </div>`;
   /* phones: the Site's pages as one full-width picker under the sheet header
      (a native select, so the phone's own picker UI handles a long list) */
@@ -83,17 +83,32 @@ export function sidebar(o: ChromeOptions): string {
     o.navLinks && o.navLinks.length > 0
       ? `<section class="m-side-section"><h4>Browse</h4><nav class="m-side-nav">${groupedNav(o.navLinks, o)}</nav></section>`
       : '';
+  const networksBlock =
+    o.stage && o.networks && o.networks.length > 0
+      ? `<section class="m-side-section"><h4>Networks</h4>
+  <div class="m-net-list">${o.networks
+    .map(
+      (n) =>
+        `<button type="button" class="m-net-row" ${hookAttr('sidebar.network')} ${ATTR.id}="${esc(n.id)}" title="${esc([n.vlan !== undefined ? `VLAN ${n.vlan}` : '', n.name, n.cidr].filter(Boolean).join(' · '))}">` +
+        `<i class="m-dot" style="background:${esc(n.color)}"></i>` +
+        `<span class="m-net-main">${esc(n.name)}</span>` +
+        `<em class="m-net-cidr">${esc(n.cidr ?? (n.vlan !== undefined ? `v${n.vlan}` : ''))}</em>` +
+        `</button>`,
+    )
+    .join('')}</div>
+</section>`
+      : '';
   // quick settings live ONLY on the rail (stage pages); doc pages get a
   // theme control here since they have no rail
   const view = o.stage
-    ? `<section class="m-side-section"><h4>Legend</h4>
+    ? `${networksBlock}<section class="m-side-section"><h4>Legend</h4>
   <ul class="m-legend">
-    <li><i class="m-dot" style="background:var(--up)"></i>up</li>
-    <li><i class="m-dot" style="background:var(--degraded)"></i>degraded</li>
-    <li><i class="m-dot" style="background:var(--down)"></i>down</li>
-    <li><i class="m-dot" style="background:var(--planned)"></i>planned</li>
-    <li><i class="m-line"></i>link</li>
-    <li><i class="m-line m-line-dash"></i>degraded / planned</li>
+    <li><i class="m-dot" style="background:var(--up)"></i>Up</li>
+    <li><i class="m-dot" style="background:var(--degraded)"></i>Degraded</li>
+    <li><i class="m-dot" style="background:var(--down)"></i>Down</li>
+    <li><i class="m-dot" style="background:var(--planned)"></i>Planned</li>
+    <li><i class="m-line"></i>Physical link</li>
+    <li><i class="m-line m-line-dash"></i>Degraded / planned</li>
   </ul>
 </section>`
     : `<section class="m-side-section"><h4>View</h4>

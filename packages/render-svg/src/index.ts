@@ -111,11 +111,12 @@ function renderZone(z: SceneZone): string {
 
 function renderZoneTitle(z: SceneZone): string {
   const accent = z.accent ? ` style="--m-zone-accent:${esc(z.accent)}"` : '';
-  const full = z.name.toUpperCase();
+  const rawHeading = z.cidr ? `${z.name} · ${z.cidr}` : z.name;
+  const full = rawHeading.toUpperCase();
   const fit = truncateToWidth(full, ZONE_TITLE_SIZE, z.box.w - 2 * ZONE_TITLE_INSET, ZONE_TITLE_TRACKING);
   return (
     `<g class="m-zone m-enter-zone" data-zone="${esc(z.id)}" data-depth="${z.depth}"${accent}>` +
-    `${fit !== full ? `<title>${esc(z.name)}</title>` : ''}` +
+    `${fit !== full ? `<title>${esc(rawHeading)}</title>` : ''}` +
     `<text x="${z.box.x + ZONE_TITLE_INSET}" y="${z.box.y + 22}" class="m-zone-label">${esc(fit)}</text>` +
     `</g>`
   );
@@ -135,13 +136,17 @@ function renderEdge(e: SceneEdge, p: EdgePaint): string {
     `${e.protocol !== undefined ? ` data-protocol="${esc(e.protocol)}"` : ''}` +
     `${e.vlans !== undefined ? ` data-vlans="${esc(e.vlans)}"` : ''}` +
     `${e.lacp !== undefined ? ` data-lacp="${esc(e.lacp)}"` : ''}` +
-    `${e.lag !== undefined ? ` data-lag="${esc(e.lag)}"` : ''}`;
-  // --len sizes the px draw-in dashes (geometry, like --d on nodes)
-  const geom = `style="--len:${p.len}" d="${p.d}"`;
+    `${e.lag !== undefined ? ` data-lag="${esc(e.lag)}"` : ''}` +
+    `${p.network !== undefined ? ` data-network="${esc(p.network)}"` : ''}` +
+    `${e.poe !== undefined ? ` data-poe="${esc(e.poe)}"` : ''}`;
+  // --len sizes the px draw-in dashes; --edge applies optional VLAN/link cable color
+  const colorVar = p.color !== undefined ? `;--edge:${esc(p.color)}` : '';
+  const geom = `style="--len:${p.len}${colorVar}" d="${p.d}"`;
+  const railGeom = `style="--len:${p.len}" d="${p.d}"`;
   const path = `<path class="${esc(p.classes)}" ${geom} ${data} data-meta="${esc(meta)}"/>`;
   // trunk = double rail: a thin bg-coloured slot carved down the casing
   const leaf = p.classes.split(' ').includes('m-leaf') ? ' m-leaf' : '';
-  const rail = p.rail ? `<path class="m-edge-rail${leaf}" ${geom} data-edge="${esc(e.id)}"/>` : '';
+  const rail = p.rail ? `<path class="m-edge-rail${leaf}" ${railGeom} data-edge="${esc(e.id)}"/>` : '';
   const hit = `<path class="m-edge-hit" d="${p.d}" data-edge="${esc(e.id)}"/>`;
   let extras = '';
   // aggregate labels ("×24") ride the midpoint of the polyline
@@ -151,13 +156,14 @@ function renderEdge(e: SceneEdge, p: EdgePaint): string {
       `<g class="m-edge-label" data-edge="${esc(e.id)}"><rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="${l.r}"/>` +
       `<text x="${l.textX}" y="${l.textY}" text-anchor="middle">${esc(l.text)}</text></g>`;
   }
-  // semantic chip (VLANs / encap / protocol / lag), with an optional glyph
+  // semantic chip (VLANs / encap / protocol / lag / PoE), with an optional glyph
   if (p.chip) {
     const c = p.chip;
-    const drawGlyph = c.glyph === 'lock' || c.glyph === 'bundle';
+    const drawGlyph = c.glyph === 'lock' || c.glyph === 'bundle' || c.glyph === 'bolt' || c.glyph === 'wifi';
+    const chipTint = p.color !== undefined ? ` style="stroke:${esc(p.color)}"` : '';
     extras +=
       `<g class="m-edge-chip"${c.glyph ? ` data-glyph="${esc(c.glyph)}"` : ''} data-edge="${esc(e.id)}">` +
-      `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${c.r}"/>` +
+      `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${c.r}"${chipTint}/>` +
       (drawGlyph ? chipGlyph(c.glyph!, c.glyphX, c.y + c.h / 2) : '') +
       `<text x="${c.textX}" y="${c.textY}" text-anchor="middle">${esc(c.text)}</text>` +
       `</g>`;
@@ -177,6 +183,24 @@ function chipGlyph(kind: string, x: number, cy: number): string {
       `<g class="m-chip-glyph">` +
       `<rect x="${n2(bx)}" y="${n2(by)}" width="9" height="6.5" rx="1.5"/>` +
       `<path d="M${n2(bx + 1.7)} ${n2(by)} v-1.8 a2.8 2.8 0 0 1 5.6 0 v1.8" fill="none"/>` +
+      `</g>`
+    );
+  }
+  if (kind === 'bolt') {
+    // lightning bolt (PoE / UPS power)
+    return (
+      `<g class="m-chip-glyph">` +
+      `<path d="M${n2(x + 5.4)} ${n2(cy - 4.4)} L${n2(x + 1.8)} ${n2(cy + 0.4)} H${n2(x + 4.8)} L${n2(x + 3.6)} ${n2(cy + 4.4)} L${n2(x + 7.4)} ${n2(cy - 0.4)} H${n2(x + 4.4)} Z" fill="none"/>` +
+      `</g>`
+    );
+  }
+  if (kind === 'wifi') {
+    // wireless signal arcs + base dot
+    const cx = x + 4.5;
+    return (
+      `<g class="m-chip-glyph">` +
+      `<path d="M${n2(cx - 3.8)} ${n2(cy - 1.2)} a5.4 5.4 0 0 1 7.6 0 M${n2(cx - 2.2)} ${n2(cy + 0.8)} a3.1 3.1 0 0 1 4.4 0" fill="none"/>` +
+      `<circle cx="${n2(cx)}" cy="${n2(cy + 3.1)}" r="1"/>` +
       `</g>`
     );
   }
@@ -214,6 +238,19 @@ function renderNode(n: SceneNode, p: NodePaint, symbolOf: (iconId: string) => st
     : '';
   const l = p.label;
   const labelStyle = l.size !== 12 ? ` style="font-size:${l.size}px"` : '';
+  const sub = p.subtitle;
+  const subMarkup = sub
+    ? `<text class="m-sublabel"${sub.size !== 10.5 ? ` style="font-size:${sub.size}px"` : ''} x="${sub.x}" y="${sub.y}" text-anchor="middle">${esc(sub.text)}</text>`
+    : '';
+  const tagsMarkup =
+    p.tags && p.tags.length > 0
+      ? `<g class="m-node-tags">${p.tags
+          .map(
+            (t) =>
+              `<g class="m-node-tag"><rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="${t.r}"/><text x="${t.textX}" y="${t.textY}" text-anchor="middle">${esc(t.text)}</text></g>`,
+          )
+          .join('')}</g>`
+      : '';
   return (
     `<g class="${esc(p.classes)}" data-node="${esc(n.id)}"` +
     `${n.tier !== undefined ? ` data-tier="${esc(n.tier)}"` : ''}` +
@@ -232,6 +269,8 @@ function renderNode(n: SceneNode, p: NodePaint, symbolOf: (iconId: string) => st
     `<text class="m-label"${labelStyle} x="${l.x}" y="${l.y}" text-anchor="middle"${
       l.pin ? ` textLength="${l.w}" lengthAdjust="spacingAndGlyphs"` : ''
     }>${esc(n.label)}</text>` +
+    subMarkup +
+    tagsMarkup +
     `</g></g>`
   );
 }

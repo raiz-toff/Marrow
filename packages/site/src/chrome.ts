@@ -7,14 +7,14 @@
  * page-contract hook (`hookAttr(...)` → `data-m="…"`). Classes here are for
  * styling only. Feature markup is in `./chrome/*`; this module composes it.
  */
-import type { WatermarkConfig } from '@marrow/model';
+import type { NetworkDef, WatermarkConfig } from '@marrow/model';
 import { DATA_SCRIPT_ID, encodePageData, getPrebootSource, hookAttr, ROOT_ATTR, type EmbeddedData } from '@marrow/runtime';
 import type { Brand } from './brand.js';
 import { brandLine, brandNote } from './chrome/brand-mark.js';
 import { fibreLockup } from './chrome/fibre.js';
-import { aboutDialog, shortcutsDialog, spotlight } from './chrome/dialogs.js';
+import { aboutDialog, exportDialog, shortcutsDialog, spotlight } from './chrome/dialogs.js';
 import { I } from './chrome/icons.js';
-import { cameraControls, commandBar, inspector, mobileBar, mobileStrip } from './chrome/panels.js';
+import { cameraControls, commandBar, inspector, mobileBar } from './chrome/panels.js';
 import { sidebar } from './chrome/sidebar.js';
 import { escapeHtml as esc } from '@marrow/visual';
 import { buildStylesheet, SITE_CSS } from './styles.js';
@@ -63,6 +63,8 @@ export interface ChromeOptions {
   /** Embed / kiosk modularity: 'minimal' hides topbar & dock, 'full' preserves all chrome. */
   chrome?: 'full' | 'minimal';
   watermark?: WatermarkConfig;
+  /** Declared VLAN / network segments for the sidebar legend & filter. */
+  networks?: readonly NetworkDef[];
 }
 
 /** The watermark's attribution line (ADR-0018). Phones show only this line,
@@ -140,11 +142,12 @@ ${css}
 <body${o.stage ? '' : ' class="m-doc-body"'}>
 <div id="marrow-chrome" ${hookAttr('chrome.root')} data-single-file="${isSingle ? 'true' : 'false'}" data-view-mode="default">
 ${backdrop}
+${mobileBar(o)}
 ${sidebar(o)}
 <div class="m-sidebar-backdrop"></div>
 <div class="m-main-column">
 ${commandBar(o, crumbs)}
-${o.stage ? `${mobileStrip(o)}\n` : ''}<div class="m-stage-body">
+<div class="m-stage-body">
 <div class="m-stage-wrap">
 ${main}
 ${watermark}
@@ -153,12 +156,11 @@ ${o.stage ? cameraControls() : ''}
 </div>
 ${inspector(o)}
 </div>
-${mobileBar(o)}
 </div>
 </div>
 ${aboutDialog()}
 ${shortcutsDialog()}
-${spotlight()}
+${o.stage ? `${exportDialog()}\n` : ''}${spotlight()}
 <script type="application/json" id="${DATA_SCRIPT_ID}">${encodePageData(o.data)}</script>
 ${scripts}
 </body>

@@ -9,21 +9,7 @@ It supports device role icons, interface port chips, IP badges, operational stat
 
 ---
 
-## Installation
-
-```bash
-npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-link.json
-```
-
-Copies `components/marrow/device-link.tsx`, the `cable-badge.tsx` it composes and `topology-types.ts` into `components/marrow/`, and installs `lucide-react`, `clsx` and `tailwind-merge`.
-
----
-
-## Interactive Previews
-
-### 1. Card Micro-Topology
-
-A compact card layout designed for architecture callouts, runbooks, and interface relationship cards.
+## Preview
 
 <ComponentPreview
   name="device-link"
@@ -86,7 +72,23 @@ export function Demo() {
 
 ---
 
-### 2. Multi-Mode Interconnects
+## Installation
+
+```bash
+# Direct URL
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-link.json
+
+# Or with the @marrow namespace configured in components.json
+npx shadcn@latest add @marrow/device-link
+```
+
+Copies `components/marrow/device-link.tsx`, the `cable-badge.tsx` it composes, and `topology-types.ts` into `components/marrow/`, and installs `lucide-react`, `clsx`, and `tailwind-merge`.
+
+---
+
+## Variants
+
+### Multi-mode interconnects
 
 Compare routed L3 links, VPN overlay tunnels, and edge peering sessions side-by-side.
 
@@ -139,7 +141,7 @@ Compare routed L3 links, VPN overlay tunnels, and edge peering sessions side-by-
 
 ---
 
-### 3. Inline Paragraph Flow
+### Inline paragraph flow
 
 Use `variant="inline"` to place host-to-host links directly into prose, incident notes, or table cells.
 
@@ -180,7 +182,7 @@ export function InlineDemo() {
 
 ---
 
-### 4. Custom Vendor SVGs (Cisco Switches & Routers)
+### Custom vendor SVGs (Cisco switches & routers)
 
 You can pass vendor SVGs from your library directly into the `icon` property. The component automatically handles:
 - **SVG file paths**: `/icons/cisco/nexus-switch.svg`, `/icons/cisco/router.svg`, or any hosted URL.
@@ -306,9 +308,19 @@ export function CiscoDemo() {
 
 ---
 
-## Props Reference
+## Props
 
-### Device Properties (`from` / `to`)
+### `<DeviceLink />`
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `from` | `InlineDevice` | — | Left/source peer device descriptor. |
+| `to` | `InlineDevice` | — | Right/destination peer device descriptor. |
+| `cable` | `CableBadgeProps` | `{}` | Cable mode, line speed, status, and pulse options forwarded to `<CableBadge />`. |
+| `variant` | `'card' \| 'inline'` | `'card'` | Standalone micro-topology card (`card`) or inline text chip (`inline`). |
+| `className` | `string` | — | Classes merged onto the root container. |
+
+### `InlineDevice` (`from` / `to`)
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -316,15 +328,5 @@ export function CiscoDemo() {
 | `role` | `string` | Subtitle role or model label (e.g. `Catalyst 9500`, `router`, `switch`). |
 | `icon` | `ReactNode \| string` | Vendor SVG URL (`/icons/...`), raw SVG markup (`<svg...`), or custom React element. |
 | `port` | `string` | Interface identifier (e.g. `Eth1/48`, `Gi0/1`, `eth0`). |
-| `ip` | `string` | IP address badge displayed beside the device name. |
-| `status` | `'up' \| 'degraded' \| 'down' \| 'planned'` | Status LED dot indicator. |
-
-### Cable Properties (`cable`)
-
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `mode` | `'routed' \| 'trunk' \| 'tunnel' \| 'peering' \| 'access'` | `'routed'` | Visual line wire style (solid, double-line, dashed, dotted). |
-| `speed` | `string` | `'10G'` | Line rate badge label (e.g. `1G`, `10G`, `100G`). |
-| `label` | `string` | - | Optional custom overlay text (e.g. `IPsec Tunnel`, `VLAN 20`). |
-| `status` | `'up' \| 'degraded' \| 'down' \| 'planned'` | `'up'` | Operational color applied to the cable wire. |
-| `animated` | `boolean` | `false` | Enables live packet flow pulse indicator. |
+| `ip` | `string` | IP address rendered below the device name in `card` mode. |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | Pre-attentive status LED dot indicator. |

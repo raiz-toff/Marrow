@@ -369,11 +369,13 @@ export class CanvasEngine {
         g.fillText(l.text, l.textX, l.textY);
         g.textAlign = 'left';
       }
-      // semantic chip (VLANs / encap / protocol / lag)
+      // semantic chip (VLANs / encap / protocol / lag / PoE)
       if (p.chip) {
         const ch = p.chip;
-        this.pill(g, k, ch, c.bg, c.lineStrong);
-        if (ch.glyph === 'lock' || ch.glyph === 'bundle') chipGlyph(g, ch.glyph, ch.glyphX, ch.y + ch.h / 2, c.inkDim);
+        this.pill(g, k, ch, c.bg, p.color ?? c.lineStrong);
+        if (ch.glyph === 'lock' || ch.glyph === 'bundle' || ch.glyph === 'bolt' || ch.glyph === 'wifi') {
+          chipGlyph(g, ch.glyph, ch.glyphX, ch.y + ch.h / 2, ch.glyph === 'bolt' ? t.palette.power : c.inkDim);
+        }
         g.font = `600 ${ch.fontPx}px system-ui, sans-serif`;
         g.fillStyle = c.ink;
         g.textAlign = 'center';
@@ -393,7 +395,8 @@ export class CanvasEngine {
       g.font = `650 ${fontPx}px system-ui, sans-serif`;
       const track = g as CanvasRenderingContext2D & { letterSpacing?: string };
       if ('letterSpacing' in g) track.letterSpacing = `${fontPx * 0.1}px`;
-      const title = this.zoneTitle(g, z.id, z.name.toUpperCase(), z.box.w - 28, fontPx);
+      const rawHeading = z.cidr ? `${z.name} · ${z.cidr}` : z.name;
+      const title = this.zoneTitle(g, z.id, rawHeading.toUpperCase(), z.box.w - 28, fontPx);
       const tx = z.box.x + 14;
       const ty = z.box.y + 22 / Math.max(k, 0.6);
       g.strokeStyle = c.bg;
@@ -503,6 +506,28 @@ export class CanvasEngine {
         g.fillText(n.label, l.x, l.y);
         g.textAlign = 'left';
         if (squeeze < 1) g.restore();
+
+        if (!far && np.subtitle) {
+          const sub = np.subtitle;
+          g.font = `${sub.size}px ui-monospace, monospace`;
+          g.textAlign = 'center';
+          g.lineWidth = 3;
+          g.strokeStyle = c.bg;
+          g.strokeText(sub.text, sub.x, sub.y);
+          g.fillStyle = c.inkDim;
+          g.fillText(sub.text, sub.x, sub.y);
+          g.textAlign = 'left';
+        }
+        if (!far && np.tags && np.tags.length > 0) {
+          g.font = '500 9.5px system-ui, sans-serif';
+          for (const tag of np.tags) {
+            this.pill(g, k, tag, c.bgRaise, c.lineStrong);
+            g.fillStyle = c.inkDim;
+            g.textAlign = 'center';
+            g.fillText(tag.text, tag.textX, tag.textY);
+          }
+          g.textAlign = 'left';
+        }
       }
     });
     g.globalAlpha = 1;
@@ -538,10 +563,17 @@ export class CanvasEngine {
 }
 
 /** The chip glyphs the SVG tier draws (render-svg chipGlyph), as draw calls. */
-function chipGlyph(g: CanvasRenderingContext2D, kind: 'lock' | 'bundle', x: number, cy: number, color: string): void {
+function chipGlyph(
+  g: CanvasRenderingContext2D,
+  kind: 'lock' | 'bundle' | 'bolt' | 'wifi',
+  x: number,
+  cy: number,
+  color: string,
+): void {
   g.save();
   g.lineWidth = 1.3;
   g.lineCap = 'round';
+  g.lineJoin = 'round';
   g.strokeStyle = color;
   g.fillStyle = color;
   if (kind === 'lock') {
@@ -554,6 +586,27 @@ function chipGlyph(g: CanvasRenderingContext2D, kind: 'lock' | 'bundle', x: numb
     g.arc(x + 4.5, by - 1.8, 2.8, Math.PI, 0);
     g.lineTo(x + 7.3, by);
     g.stroke();
+  } else if (kind === 'bolt') {
+    g.beginPath();
+    g.moveTo(x + 5.4, cy - 4.4);
+    g.lineTo(x + 1.8, cy + 0.4);
+    g.lineTo(x + 4.8, cy + 0.4);
+    g.lineTo(x + 3.6, cy + 4.4);
+    g.lineTo(x + 7.4, cy - 0.4);
+    g.lineTo(x + 4.4, cy - 0.4);
+    g.closePath();
+    g.stroke();
+  } else if (kind === 'wifi') {
+    const cx = x + 4.5;
+    g.beginPath();
+    g.arc(cx, cy + 2.6, 5.4, -Math.PI * 0.76, -Math.PI * 0.24);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx, cy + 3.0, 3.1, -Math.PI * 0.76, -Math.PI * 0.24);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx, cy + 3.2, 1, 0, Math.PI * 2);
+    g.fill();
   } else {
     g.beginPath();
     for (const dx of [0, 4, 8]) {

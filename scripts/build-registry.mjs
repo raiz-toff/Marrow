@@ -18,12 +18,94 @@ const PEER_PACKAGES = new Set(['react', 'react-dom']);
 const UTILS_PACKAGES = ['clsx', 'tailwind-merge'];
 
 const UTILS_SPECIFIER = '../lib/utils.js';
-const TYPES_SPECIFIER = './topology-types.js';
+const TYPES_SPECIFIER = './topology-types';
 
 const TYPES_FILE = {
   path: 'ui/topology-types.ts',
   type: 'registry:component',
   target: 'components/marrow/topology-types.ts',
+};
+
+const MARROW_THEME_ITEM = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'theme',
+  type: 'registry:theme',
+  title: 'Marrow Base-Rhea Neutral Theme',
+  description:
+    'Marrow shadcn/ui theme (preset b4iTlAlqi: base-rhea, pure OKLCH neutral, small 0.45rem radius, Inter).',
+  files: [],
+  cssVars: {
+    theme: {
+      '--font-heading': 'var(--font-sans)',
+    },
+    light: {
+      background: 'oklch(1 0 0)',
+      foreground: 'oklch(0.145 0 0)',
+      card: 'oklch(1 0 0)',
+      'card-foreground': 'oklch(0.145 0 0)',
+      popover: 'oklch(1 0 0)',
+      'popover-foreground': 'oklch(0.145 0 0)',
+      primary: 'oklch(0.205 0 0)',
+      'primary-foreground': 'oklch(0.985 0 0)',
+      secondary: 'oklch(0.97 0 0)',
+      'secondary-foreground': 'oklch(0.205 0 0)',
+      muted: 'oklch(0.97 0 0)',
+      'muted-foreground': 'oklch(0.556 0 0)',
+      accent: 'oklch(0.97 0 0)',
+      'accent-foreground': 'oklch(0.205 0 0)',
+      destructive: 'oklch(0.577 0.245 27.325)',
+      border: 'oklch(0.922 0 0)',
+      input: 'oklch(0.922 0 0)',
+      ring: 'oklch(0.708 0 0)',
+      'chart-1': 'oklch(0.808 0.114 19.571)',
+      'chart-2': 'oklch(0.637 0.237 25.331)',
+      'chart-3': 'oklch(0.577 0.245 27.325)',
+      'chart-4': 'oklch(0.505 0.213 27.518)',
+      'chart-5': 'oklch(0.444 0.177 26.899)',
+      radius: '0.45rem',
+      sidebar: 'oklch(0.985 0 0)',
+      'sidebar-foreground': 'oklch(0.145 0 0)',
+      'sidebar-primary': 'oklch(0.205 0 0)',
+      'sidebar-primary-foreground': 'oklch(0.985 0 0)',
+      'sidebar-accent': 'oklch(0.97 0 0)',
+      'sidebar-accent-foreground': 'oklch(0.205 0 0)',
+      'sidebar-border': 'oklch(0.922 0 0)',
+      'sidebar-ring': 'oklch(0.708 0 0)',
+    },
+    dark: {
+      background: 'oklch(0.145 0 0)',
+      foreground: 'oklch(0.985 0 0)',
+      card: 'oklch(0.205 0 0)',
+      'card-foreground': 'oklch(0.985 0 0)',
+      popover: 'oklch(0.205 0 0)',
+      'popover-foreground': 'oklch(0.985 0 0)',
+      primary: 'oklch(0.922 0 0)',
+      'primary-foreground': 'oklch(0.205 0 0)',
+      secondary: 'oklch(0.269 0 0)',
+      'secondary-foreground': 'oklch(0.985 0 0)',
+      muted: 'oklch(0.269 0 0)',
+      'muted-foreground': 'oklch(0.708 0 0)',
+      accent: 'oklch(0.269 0 0)',
+      'accent-foreground': 'oklch(0.985 0 0)',
+      destructive: 'oklch(0.704 0.191 22.216)',
+      border: 'oklch(1 0 0 / 10%)',
+      input: 'oklch(1 0 0 / 15%)',
+      ring: 'oklch(0.556 0 0)',
+      'chart-1': 'oklch(0.808 0.114 19.571)',
+      'chart-2': 'oklch(0.637 0.237 25.331)',
+      'chart-3': 'oklch(0.577 0.245 27.325)',
+      'chart-4': 'oklch(0.505 0.213 27.518)',
+      'chart-5': 'oklch(0.444 0.177 26.899)',
+      sidebar: 'oklch(0.205 0 0)',
+      'sidebar-foreground': 'oklch(0.985 0 0)',
+      'sidebar-primary': 'oklch(0.488 0.243 264.376)',
+      'sidebar-primary-foreground': 'oklch(0.985 0 0)',
+      'sidebar-accent': 'oklch(0.269 0 0)',
+      'sidebar-accent-foreground': 'oklch(0.985 0 0)',
+      'sidebar-border': 'oklch(1 0 0 / 10%)',
+      'sidebar-ring': 'oklch(0.556 0 0)',
+    },
+  },
 };
 
 // Registry items for Marrow UI (shadcn / React / Next.js TSX). `name` is both
@@ -36,7 +118,7 @@ const REGISTRY_ITEMS = [
     title: 'Marrow Diagram Embed',
     description:
       'Component to embed interactive HTML diagrams compiled by Marrow with live theme synchronization, fullscreen, and kiosk modes.',
-    dependencies: ['lucide-react'],
+    dependencies: ['@phosphor-icons/react'],
   },
   {
     name: 'cable-badge',
@@ -52,6 +134,30 @@ const REGISTRY_ITEMS = [
     title: 'Device Link & Micro-Topology',
     description:
       'Compact, inline network link component for rendering peer-to-peer device interconnections without canvas or iframe overhead.',
+    dependencies: ['lucide-react'],
+  },
+  {
+    name: 'vlan-badge',
+    type: 'registry:ui',
+    title: 'VLAN Badge & Network Table',
+    description:
+      'Color-coded VLAN pill and multi-segment network subnet table aligned with Marrow declarative `networks:` blocks.',
+    dependencies: [],
+  },
+  {
+    name: 'device-card',
+    type: 'registry:ui',
+    title: 'Curated Device & Hypervisor Card',
+    description:
+      'Hardware, routing, and workload dossier card for documenting servers, hypervisors, switches, and routers in MDX or React apps.',
+    dependencies: ['lucide-react'],
+  },
+  {
+    name: 'port-strip',
+    type: 'registry:ui',
+    title: 'Switch & Patch Panel Port Strip',
+    description:
+      'Visual RJ45 and SFP+ switch faceplate strip with per-port VLAN colors, trunk indicators, PoE status, and neighbor labels.',
     dependencies: ['lucide-react'],
   },
 ];
@@ -101,7 +207,7 @@ export function buildRegistryItems(rootDir = DEFAULT_ROOT) {
       const sibling = /^\.\/([a-z0-9-]+)\.js$/.exec(spec);
       if (sibling) {
         siblings.push(sibling[1]);
-        return match;
+        return match.replace(spec, `./${sibling[1]}`);
       }
       if (!spec.startsWith('.') && !spec.startsWith('@marrow/')) {
         const pkg = packageName(spec);
@@ -118,7 +224,7 @@ export function buildRegistryItems(rootDir = DEFAULT_ROOT) {
     return { content, siblings, usesTypes };
   };
 
-  return REGISTRY_ITEMS.map((item) => {
+  const uiItems = REGISTRY_ITEMS.map((item) => {
     const allowedPackages = new Set(item.dependencies ?? []);
     const order = [];
     const loaded = new Map();
@@ -153,6 +259,8 @@ export function buildRegistryItems(rootDir = DEFAULT_ROOT) {
       files,
     };
   });
+
+  return [MARROW_THEME_ITEM, ...uiItems];
 }
 
 /** Write registry.json and the docs/public/r endpoints. */

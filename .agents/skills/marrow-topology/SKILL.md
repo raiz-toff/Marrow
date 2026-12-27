@@ -37,20 +37,19 @@ When updating an existing topology YAML file from new CLI outputs, discovery log
 - **Preserve human context**: Retain existing `tier`, `zone`, `ha_pair_with`, `hero`, `notes`, `config` snippets, custom labels, and visual accents (`style.accent`).
 - **Targeted edits**: Only append newly discovered devices/links, or update changed interface and IP mappings.
 
-## Authoring from Cisco IOS, Packet Tracer, or PCAP
+## Authoring from Cisco IOS, Homelabs, Proxmox, Docker, or Discovery Logs
 
-When the user provides Cisco `show running-config`, `show cdp neighbors detail`, Packet Tracer logs, or packet captures, follow:
-[references/cisco-cli-mapping.md](file:///home/coder/Production/Diagramming%20tool/Marrow/.agents/skills/marrow-topology/references/cisco-cli-mapping.md)
-
-It maps switchport modes, VLAN sets, Port-Channels (`lag:`/`lacp:`), point-to-point `/30` routed links, and VPN tunnels directly into Marrow schema keys.
+- **Cisco IOS / Packet Tracer / PCAP**: Read [`references/cisco-cli-mapping.md`](./references/cisco-cli-mapping.md) for switchport modes, VLAN sets, Port-Channels (`lag:`/`lacp:`), `/30` routed links, and VPN tunnels.
+- **Homelabs, Proxmox, Docker Compose, MikroTik, OPNsense/pfSense, Tailscale & Use-Case Profiles**: Read [`references/homelab-discovery-mapping.md`](./references/homelab-discovery-mapping.md) to pick `profile: homelab | wan-lab | campus | cloud`, declare `networks:` for automated per-VLAN cable colors, use `subtitle:` / `tags:` / `cidr:` cleanly without clutter, and apply `--redact` for safe Reddit/public sharing.
 
 ## Icon packs — match the pack to the domain
 
-Seven packs (~2,850 icons), all found via `icons search`: `cisco` (on-prem
-network gear — the default), `aws`, `azure`, `gcp` (cloud services; current
-GCP style lives under `gcp/current/…`), `k8s` (Kubernetes), `affinity`
-(vendor-neutral — `affinity/symbol/…` plain, `affinity/tile/…` blue tile),
-`generic` (fallback shapes). Cloud zones should use their vendor's icons
+Eight packs (~2,910 icons), all found via `icons search`: `homelab` (Proxmox,
+OPNsense, TrueNAS, UniFi, Tailscale, Traefik, Immich, Grafana, Home Assistant,
+GPU/NAS/UPS/switch glyphs), `cisco` (on-prem network gear — the default), `aws`,
+`azure`, `gcp` (cloud services; current GCP style lives under `gcp/current/…`),
+`k8s` (Kubernetes), `affinity` (vendor-neutral — `affinity/symbol/…` plain,
+`affinity/tile/…` blue tile), `generic` (fallback shapes). Cloud zones should use their vendor's icons
 (`aws/compute/amazon-ec2`, `azure/networking/virtual-networks`,
 `gcp/current/gke`), on-prem gear uses `cisco`, whitebox/mixed uses `affinity`.
 
@@ -89,6 +88,13 @@ and routing — network engineers need it.
 
 - `encap`: `ipsec | gre | vxlan | wireguard | dmvpn | mpls | l2tp | geneve | ssl`
 - `protocol`: `ospf | ebgp | ibgp | bgp | eigrp | isis | rip | static`
+- `kind` (physical medium): `copper | fiber | dac | wireless | virtual | wan | serial | power | console`
+  - `kind: power` draws warm amber UPS/PDU power lines (`⚡ UPS` chip).
+  - `kind: console` draws dash-dot KVM/serial/IPMI lines (`KVM` chip).
+  - `kind: wireless` (+ optional `ssid: "Home-5G"`) draws wireless links with a Wi-Fi signal glyph.
+- `poe`: `true | af | at | bt` adds a lightning glyph (`⚡ PoE`, `PoE+`, `PoE++`) to the link chip.
+- **Automated VLAN & Network Coloring (`networks:`)**: Declare `networks:` at the topology root (`{ id, vlan, name, cidr, color, description }`) and Marrow automatically colors matching `access` links (or any link setting `network: <id>` / `color: "#rrggbb"`), builds a clickable VLAN spotlight filter in the sidebar, stamps a `NETWORKS & VLANS` table onto exported PNG/SVGs, and warns on undeclared VLANs (`MRW-W108`) or duplicate IPs (`MRW-W107`).
+- **Use-Case Profiles & Node Cards**: Set optional `profile: homelab | wan-lab | campus | cloud`, zone `cidr:`, device `subtitle:`, and device `tags: [Plex, Immich, HAOS]` (measured deterministically by layout so cables route cleanly around them).
 - **Aggregation** is orthogonal: give members a shared `lag: po1` (+ optional
   `lacp: active|passive|on|static|pagp`) and they bundle onto one strand chipped
   with the lag id. A LAG can be a trunk, access, or routed port-channel.
