@@ -345,6 +345,7 @@ export function Pair({ children }: { children: ReactNode }) {
 // ─── studio ─────────────────────────────────────────────────────────────────
 
 const STUDIO: [file: string, label: string][] = [
+  ['homelab.yaml', '10G Homelab'],
   ['tiered.yaml', 'Campus backbone'],
   ['zoned.yaml', 'Two sites'],
   ['hub-spoke.yaml', 'WAN branches'],

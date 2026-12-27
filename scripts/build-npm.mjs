@@ -34,7 +34,7 @@ const VERSION = '0.1.0'; // the published marrow-cli version — bump per releas
 
 // committed, redistributable packs only. aws/azure/gcp are fetched per-clone
 // under vendor terms and must never be shipped.
-const PACKS = ['affinity', 'cisco', 'generic', 'k8s', 'LICENSES.md'];
+const PACKS = ['affinity', 'cisco', 'generic', 'homelab', 'k8s', 'LICENSES.md'];
 // npm deps kept external (declared in package.json), NOT bundled
 const EXTERNAL_DEPS = {
   elkjs: '^0.12.0',

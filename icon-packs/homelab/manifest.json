@@ -1,0 +1,540 @@
+{
+  "pack": "homelab",
+  "title": "Homelab",
+  "version": "1.0.0",
+  "icons": [
+    {
+      "id": "homelab/brands/adguard",
+      "title": "Adguard",
+      "category": "brands",
+      "keywords": [
+        "adguard",
+        "brands"
+      ],
+      "file": "svg/brands/adguard.svg"
+    },
+    {
+      "id": "homelab/brands/grafana",
+      "title": "Grafana",
+      "category": "brands",
+      "keywords": [
+        "grafana",
+        "brands"
+      ],
+      "file": "svg/brands/grafana.svg"
+    },
+    {
+      "id": "homelab/brands/home-assistant",
+      "title": "Home Assistant",
+      "category": "brands",
+      "keywords": [
+        "home",
+        "assistant",
+        "brands"
+      ],
+      "file": "svg/brands/home-assistant.svg"
+    },
+    {
+      "id": "homelab/brands/immich",
+      "title": "Immich",
+      "category": "brands",
+      "keywords": [
+        "immich",
+        "brands"
+      ],
+      "file": "svg/brands/immich.svg"
+    },
+    {
+      "id": "homelab/brands/jellyfin",
+      "title": "Jellyfin",
+      "category": "brands",
+      "keywords": [
+        "jellyfin",
+        "brands"
+      ],
+      "file": "svg/brands/jellyfin.svg"
+    },
+    {
+      "id": "homelab/brands/minio",
+      "title": "Minio",
+      "category": "brands",
+      "keywords": [
+        "minio",
+        "brands"
+      ],
+      "file": "svg/brands/minio.svg"
+    },
+    {
+      "id": "homelab/brands/nvidia",
+      "title": "Nvidia",
+      "category": "brands",
+      "keywords": [
+        "nvidia",
+        "brands"
+      ],
+      "file": "svg/brands/nvidia.svg"
+    },
+    {
+      "id": "homelab/brands/ollama",
+      "title": "Ollama",
+      "category": "brands",
+      "keywords": [
+        "ollama",
+        "brands"
+      ],
+      "file": "svg/brands/ollama.svg"
+    },
+    {
+      "id": "homelab/brands/opnsense",
+      "title": "Opnsense",
+      "category": "brands",
+      "keywords": [
+        "opnsense",
+        "brands"
+      ],
+      "file": "svg/brands/opnsense.svg"
+    },
+    {
+      "id": "homelab/brands/proxmox-light",
+      "title": "Proxmox Light",
+      "category": "brands",
+      "keywords": [
+        "proxmox",
+        "light",
+        "brands"
+      ],
+      "file": "svg/brands/proxmox-light.svg"
+    },
+    {
+      "id": "homelab/brands/proxmox",
+      "title": "Proxmox",
+      "category": "brands",
+      "keywords": [
+        "proxmox",
+        "brands"
+      ],
+      "file": "svg/brands/proxmox.svg"
+    },
+    {
+      "id": "homelab/brands/tailscale",
+      "title": "Tailscale",
+      "category": "brands",
+      "keywords": [
+        "tailscale",
+        "brands"
+      ],
+      "file": "svg/brands/tailscale.svg"
+    },
+    {
+      "id": "homelab/brands/traefik",
+      "title": "Traefik",
+      "category": "brands",
+      "keywords": [
+        "traefik",
+        "brands"
+      ],
+      "file": "svg/brands/traefik.svg"
+    },
+    {
+      "id": "homelab/brands/truenas",
+      "title": "Truenas",
+      "category": "brands",
+      "keywords": [
+        "truenas",
+        "brands"
+      ],
+      "file": "svg/brands/truenas.svg"
+    },
+    {
+      "id": "homelab/brands/unifi",
+      "title": "Unifi",
+      "category": "brands",
+      "keywords": [
+        "unifi",
+        "brands"
+      ],
+      "file": "svg/brands/unifi.svg"
+    },
+    {
+      "id": "homelab/brands/wireguard",
+      "title": "Wireguard",
+      "category": "brands",
+      "keywords": [
+        "wireguard",
+        "brands"
+      ],
+      "file": "svg/brands/wireguard.svg"
+    },
+    {
+      "id": "homelab/brands/zigbee2mqtt",
+      "title": "Zigbee2mqtt",
+      "category": "brands",
+      "keywords": [
+        "zigbee2mqtt",
+        "brands"
+      ],
+      "file": "svg/brands/zigbee2mqtt.svg"
+    },
+    {
+      "id": "homelab/glyphs/antenna",
+      "title": "Antenna",
+      "category": "glyphs",
+      "keywords": [
+        "antenna",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/antenna.svg"
+    },
+    {
+      "id": "homelab/glyphs/app",
+      "title": "App",
+      "category": "glyphs",
+      "keywords": [
+        "app",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/app.svg"
+    },
+    {
+      "id": "homelab/glyphs/area",
+      "title": "Area",
+      "category": "glyphs",
+      "keywords": [
+        "area",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/area.svg"
+    },
+    {
+      "id": "homelab/glyphs/block",
+      "title": "Block",
+      "category": "glyphs",
+      "keywords": [
+        "block",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/block.svg"
+    },
+    {
+      "id": "homelab/glyphs/card",
+      "title": "Card",
+      "category": "glyphs",
+      "keywords": [
+        "card",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/card.svg"
+    },
+    {
+      "id": "homelab/glyphs/cloud",
+      "title": "Cloud",
+      "category": "glyphs",
+      "keywords": [
+        "cloud",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/cloud.svg"
+    },
+    {
+      "id": "homelab/glyphs/cluster",
+      "title": "Cluster",
+      "category": "glyphs",
+      "keywords": [
+        "cluster",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/cluster.svg"
+    },
+    {
+      "id": "homelab/glyphs/container",
+      "title": "Container",
+      "category": "glyphs",
+      "keywords": [
+        "container",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/container.svg"
+    },
+    {
+      "id": "homelab/glyphs/cpu",
+      "title": "Cpu",
+      "category": "glyphs",
+      "keywords": [
+        "cpu",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/cpu.svg"
+    },
+    {
+      "id": "homelab/glyphs/desktop",
+      "title": "Desktop",
+      "category": "glyphs",
+      "keywords": [
+        "desktop",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/desktop.svg"
+    },
+    {
+      "id": "homelab/glyphs/dhcp",
+      "title": "Dhcp",
+      "category": "glyphs",
+      "keywords": [
+        "dhcp",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/dhcp.svg"
+    },
+    {
+      "id": "homelab/glyphs/docker",
+      "title": "Docker",
+      "category": "glyphs",
+      "keywords": [
+        "docker",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/docker.svg"
+    },
+    {
+      "id": "homelab/glyphs/folder",
+      "title": "Folder",
+      "category": "glyphs",
+      "keywords": [
+        "folder",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/folder.svg"
+    },
+    {
+      "id": "homelab/glyphs/gpu",
+      "title": "Gpu",
+      "category": "glyphs",
+      "keywords": [
+        "gpu",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/gpu.svg"
+    },
+    {
+      "id": "homelab/glyphs/hdd",
+      "title": "Hdd",
+      "category": "glyphs",
+      "keywords": [
+        "hdd",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/hdd.svg"
+    },
+    {
+      "id": "homelab/glyphs/homelab-diagram",
+      "title": "Homelab Diagram",
+      "category": "glyphs",
+      "keywords": [
+        "homelab",
+        "diagram",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/homelab-diagram.svg"
+    },
+    {
+      "id": "homelab/glyphs/legend",
+      "title": "Legend",
+      "category": "glyphs",
+      "keywords": [
+        "legend",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/legend.svg"
+    },
+    {
+      "id": "homelab/glyphs/nic",
+      "title": "Nic",
+      "category": "glyphs",
+      "keywords": [
+        "nic",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/nic.svg"
+    },
+    {
+      "id": "homelab/glyphs/note",
+      "title": "Note",
+      "category": "glyphs",
+      "keywords": [
+        "note",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/note.svg"
+    },
+    {
+      "id": "homelab/glyphs/pdu",
+      "title": "Pdu",
+      "category": "glyphs",
+      "keywords": [
+        "pdu",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/pdu.svg"
+    },
+    {
+      "id": "homelab/glyphs/phone",
+      "title": "Phone",
+      "category": "glyphs",
+      "keywords": [
+        "phone",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/phone.svg"
+    },
+    {
+      "id": "homelab/glyphs/plug",
+      "title": "Plug",
+      "category": "glyphs",
+      "keywords": [
+        "plug",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/plug.svg"
+    },
+    {
+      "id": "homelab/glyphs/pool",
+      "title": "Pool",
+      "category": "glyphs",
+      "keywords": [
+        "pool",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/pool.svg"
+    },
+    {
+      "id": "homelab/glyphs/rack",
+      "title": "Rack",
+      "category": "glyphs",
+      "keywords": [
+        "rack",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/rack.svg"
+    },
+    {
+      "id": "homelab/glyphs/ram",
+      "title": "Ram",
+      "category": "glyphs",
+      "keywords": [
+        "ram",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/ram.svg"
+    },
+    {
+      "id": "homelab/glyphs/router",
+      "title": "Router",
+      "category": "glyphs",
+      "keywords": [
+        "router",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/router.svg"
+    },
+    {
+      "id": "homelab/glyphs/sbc",
+      "title": "Sbc",
+      "category": "glyphs",
+      "keywords": [
+        "sbc",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/sbc.svg"
+    },
+    {
+      "id": "homelab/glyphs/server",
+      "title": "Server",
+      "category": "glyphs",
+      "keywords": [
+        "server",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/server.svg"
+    },
+    {
+      "id": "homelab/glyphs/shield",
+      "title": "Shield",
+      "category": "glyphs",
+      "keywords": [
+        "shield",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/shield.svg"
+    },
+    {
+      "id": "homelab/glyphs/site",
+      "title": "Site",
+      "category": "glyphs",
+      "keywords": [
+        "site",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/site.svg"
+    },
+    {
+      "id": "homelab/glyphs/ssd",
+      "title": "Ssd",
+      "category": "glyphs",
+      "keywords": [
+        "ssd",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/ssd.svg"
+    },
+    {
+      "id": "homelab/glyphs/switch",
+      "title": "Switch",
+      "category": "glyphs",
+      "keywords": [
+        "switch",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/switch.svg"
+    },
+    {
+      "id": "homelab/glyphs/table",
+      "title": "Table",
+      "category": "glyphs",
+      "keywords": [
+        "table",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/table.svg"
+    },
+    {
+      "id": "homelab/glyphs/title",
+      "title": "Title",
+      "category": "glyphs",
+      "keywords": [
+        "title",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/title.svg"
+    },
+    {
+      "id": "homelab/glyphs/ups",
+      "title": "Ups",
+      "category": "glyphs",
+      "keywords": [
+        "ups",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/ups.svg"
+    },
+    {
+      "id": "homelab/glyphs/zone",
+      "title": "Zone",
+      "category": "glyphs",
+      "keywords": [
+        "zone",
+        "glyphs"
+      ],
+      "file": "svg/glyphs/zone.svg"
+    }
+  ]
+}

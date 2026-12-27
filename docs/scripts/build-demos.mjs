@@ -30,7 +30,11 @@ if (yamls.length === 0) {
 
 /** One build: a demo, where it goes, and how. `site` writes a directory. */
 const builds = [
-  ...yamls.map((file) => ({ src: file, dest: file.replace(/\.yaml$/, '.html') })),
+  ...yamls.map((file) => ({
+    src: file,
+    dest: file.replace(/\.yaml$/, '.html'),
+    ...(file === 'homelab.yaml' ? { config: 'config/homelab.yaml' } : {}),
+  })),
   ...['compact', 'standard', 'spacious', 'themed'].map((v) => ({ src: 'zoned.yaml', dest: `zoned-${v}.html`, config: `config/${v}.yaml` })),
   { src: 'scale.yaml', dest: 'scale-site', site: true },
 ];

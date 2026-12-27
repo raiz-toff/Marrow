@@ -184,6 +184,7 @@ const LINK =
 
 export default function HomePage() {
   const examples = [
+    demo('homelab', '10G Homelab', 'homelab.yaml'),
     demo('tiered', 'Enterprise backbone', 'tiered.yaml'),
     demo('trunks', 'VLAN trunks', 'trunk-vlans.yaml'),
     demo('hub', 'WAN hub', 'hub-spoke.yaml'),

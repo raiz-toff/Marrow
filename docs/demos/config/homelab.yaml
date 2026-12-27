@@ -1,0 +1,65 @@
+brand:
+  note: "Compiled offline from declarative YAML with Marrow"
+  link: https://marrowdiagram.vercel.app
+  github: https://github.com/raiz-toff/Marrow
+
+theme:
+  dark:
+    bg: "#0b0f15"
+    bg_raise: "#111821"
+    panel: "#141c27"
+    sidebar: "#0e141c"
+    sidebar_fg: "#e6edf3"
+    sidebar_accent: "#19222e"
+    sidebar_border: "#253042"
+    line: "#222d3d"
+    line_strong: "#3a475a"
+    chip: "#17202c"
+    chip_line: "#2e3b4e"
+    grid_dot: "#182230"
+    ink: "#e6edf3"
+    ink_dim: "#8d9aab"
+    ink_faint: "#5d6a7c"
+    edge: "#6e7f96"
+    accent: "#58a6ff"
+    accent_ink: "#0b0f15"
+    ring: "#58a6ff"
+    up: "#3fb950"
+    degraded: "#e3b341"
+    down: "#f85149"
+    planned: "#bc8cff"
+  light:
+    bg: "#f6f8fa"
+    bg_raise: "#eef2f6"
+    panel: "#ffffff"
+    sidebar: "#f0f3f6"
+    sidebar_fg: "#1f2328"
+    sidebar_accent: "#e2e8f0"
+    sidebar_border: "#d0d7de"
+    line: "#d8dee4"
+    line_strong: "#8c959f"
+    chip: "#ffffff"
+    chip_line: "#d0d7de"
+    grid_dot: "#d0d7de"
+    ink: "#1f2328"
+    ink_dim: "#57606a"
+    ink_faint: "#6e7781"
+    edge: "#6e7781"
+    accent: "#0969da"
+    accent_ink: "#ffffff"
+    ring: "#0969da"
+    up: "#1a7f37"
+    degraded: "#9a6700"
+    down: "#cf222e"
+    planned: "#8250df"
+  links:
+    width_default: 2.2
+    width_trunk: 3.2
+    width_10g: 3.6
+    width_40g: 4.8
+
+watermark:
+  mode: subtle
+  opacity: 0.08
+  casing: uppercase
+  font: mono

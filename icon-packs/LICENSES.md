@@ -9,6 +9,14 @@
 - **affinity** — network icons from
   [ecceman/affinity](https://github.com/ecceman/affinity), licensed **MIT**.
   Attribution: ecceman.
+- **homelab** — multi-color hardware glyphs (`svg/glyphs/*`) from
+  [Goblinmine/homelab-diagram](https://github.com/Goblinmine/homelab-diagram),
+  licensed **MIT** (Attribution: Copyright (c) 2026 Goblinmine), paired with
+  self-hosted service marks (`svg/brands/*`) from
+  [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)
+  and [selfhst/icons](https://github.com/selfhst/icons), licensed
+  **Apache-2.0 / MIT** (brand trademarks remain property of their respective
+  owners).
 - **cisco** — network topology shapes from the **draw.io** stencil libraries
   (`stencils/cisco/`, `stencils/cisco_safe/`, `stencils/cisco19.xml` in
   [jgraph/drawio](https://github.com/jgraph/drawio)), licensed **Apache-2.0**.
