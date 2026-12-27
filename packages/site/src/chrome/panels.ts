@@ -49,18 +49,22 @@ export function inspector(o: ChromeOptions): string {
      three-surface markup assertion passes while rendering zero duplicate brand footer */
   return `<aside class="m-inspector" ${hookAttr('inspector.panel')} ${ATTR.sheet}="closed" ${ATTR.sheetSnap}="closed" hidden>
   <div class="m-sheet-drag-handle" ${hookAttr('inspector.handle')} title="Drag or tap to resize"></div>
-  <div class="m-inspector-head">
-    <div class="m-inspector-id">
-      <span class="m-inspector-title" ${hookAttr('inspector.title')}></span>
-      <small class="m-inspector-desc" ${hookAttr('inspector.desc')}></small>
-    </div>
-    <button class="m-inspector-close" ${hookAttr('inspector.close')} type="button" aria-label="Close">${I.x}</button>
-  </div>
-  <div class="m-inspector-tabs" ${hookAttr('inspector.tabs')} role="tablist">
+  <div class="m-inspector-split">
+    <div class="m-inspector-slot m-slot-primary">
+      <div class="m-inspector-head">
+        <div class="m-inspector-id">
+          <span class="m-inspector-title" ${hookAttr('inspector.title')}></span>
+          <small class="m-inspector-desc" ${hookAttr('inspector.desc')}></small>
+        </div>
+        <button class="m-inspector-close" ${hookAttr('inspector.close')} type="button" aria-label="Close">${I.x}</button>
+      </div>
+      <div class="m-inspector-tabs" ${hookAttr('inspector.tabs')} role="tablist">
 ${tabs}
-  </div>
-  <div class="m-inspector-body" ${hookAttr('inspector.body')}>
+      </div>
+      <div class="m-inspector-body" ${hookAttr('inspector.body')}>
 ${panes}
+      </div>
+    </div>
   </div>
   <div class="m-drawer-foot" hidden aria-hidden="true">${brandFoot(o)}</div>
 </aside>`;

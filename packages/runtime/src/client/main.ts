@@ -90,6 +90,7 @@ interface Ctx {
   /** canvas mode only */
   engine?: CanvasEngine;
   selected: string | undefined;
+  compared?: string | undefined;
 }
 
 export function boot(): void {
@@ -392,17 +393,25 @@ function linkWorldBox(ctx: Ctx, link: DataLink): { x: number; y: number; w: numb
 }
 
 function applyFocus(ctx: Ctx, id: string): void {
+  const focusIds = [id, ...(ctx.compared && ctx.compared !== id ? [ctx.compared] : [])];
   if (ctx.mode === 'canvas') {
-    const edges = new Set((ctx.linksByDevice.get(id) ?? []).map((l) => l.id));
-    ctx.engine!.setFocus({ focus: id, adjacent: ctx.neighborIds.get(id) ?? new Set(), edges });
+    const edges = new Set<string>();
+    const adjacent = new Set<string>();
+    for (const fid of focusIds) {
+      for (const l of ctx.linksByDevice.get(fid) ?? []) edges.add(l.id);
+      for (const nb of ctx.neighborIds.get(fid) ?? []) adjacent.add(nb);
+    }
+    ctx.engine!.setFocus({ focus: id, adjacent, edges });
     return;
   }
   clearFocus(ctx);
-  ctx.nodeEls.get(id)?.classList.add('is-focus');
-  for (const nb of ctx.neighborIds.get(id) ?? []) ctx.nodeEls.get(nb)?.classList.add('is-adj');
-  for (const l of ctx.linksByDevice.get(id) ?? []) {
-    ctx.edgeEls.get(l.id)?.classList.add('is-path');
-    setChipsHot(ctx, l.id, true);
+  for (const fid of focusIds) {
+    ctx.nodeEls.get(fid)?.classList.add('is-focus');
+    for (const nb of ctx.neighborIds.get(fid) ?? []) ctx.nodeEls.get(nb)?.classList.add('is-adj');
+    for (const l of ctx.linksByDevice.get(fid) ?? []) {
+      ctx.edgeEls.get(l.id)?.classList.add('is-path');
+      setChipsHot(ctx, l.id, true);
+    }
   }
 }
 
@@ -422,13 +431,14 @@ function clearFocus(ctx: Ctx): void {
   }
 }
 
-function markSelected(ctx: Ctx, id: string | undefined): void {
+function markSelected(ctx: Ctx, id: string | undefined, secondId?: string | undefined): void {
   if (ctx.mode === 'canvas') {
     ctx.engine!.setSelected(id);
     return;
   }
   for (const el of ctx.svg!.querySelectorAll('.is-selected')) el.classList.remove('is-selected');
   if (id !== undefined) ctx.nodeEls.get(id)?.classList.add('is-selected');
+  if (secondId !== undefined) ctx.nodeEls.get(secondId)?.classList.add('is-selected');
 }
 
 /** A device id, or the stack node standing in for it on this page. */
@@ -562,7 +572,7 @@ function setupSvgPointer(ctx: Ctx): void {
         go(rootPrefix() + href);
         return;
       }
-      selectDevice(ctx, nodeEl.getAttribute(STAGE_ATTR.node)!, window.innerWidth < 768);
+      selectDevice(ctx, nodeEl.getAttribute(STAGE_ATTR.node)!, window.innerWidth < 768, ev.shiftKey);
       return;
     }
     const edgeEl = (ev.target as Element).closest<SVGElement>(STAGE_HOOKS.edgeBound);
@@ -653,7 +663,7 @@ function setupCanvasPointer(ctx: Ctx): void {
         go(rootPrefix() + node.href);
         return;
       }
-      selectDevice(ctx, node.id, window.innerWidth < 768);
+      selectDevice(ctx, node.id, window.innerWidth < 768, ev.shiftKey);
       return;
     }
     const w = toWorld(ctx, ev);
@@ -701,8 +711,16 @@ let activeMaps: DeviceMaps | undefined;
 let activeGoto: ((id: string) => void) | undefined;
 const customTabsRegistry = new Map<string, InspectorTabDef>();
 let currentActiveCleanup: (() => void) | void = undefined;
+let secondaryActiveCleanup: (() => void) | void = undefined;
 let currentInspectedItem: { type: 'device' | 'edge'; item: DataDevice | DataLink } | null = null;
 let currentTabsList: TabInstance[] = [];
+let primaryPinned = false;
+let secondaryPinned = false;
+let splitDir: 'horizontal' | 'vertical' = 'vertical';
+let inspectorOuterResizer: HTMLElement | undefined;
+let syncSplitControls: (() => void) | undefined;
+let mountSecondarySlot: ((maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => void) => void) | undefined;
+let unmountSecondarySlot: (() => void) | undefined;
 const eventHooks: { [key: string]: Array<(...args: any[]) => void> } = {};
 
 function emitEvent(evt: string, ...args: any[]): void {
@@ -840,24 +858,142 @@ function exposePublicApi(ctx?: Ctx): void {
   };
 }
 
-function selectDevice(ctx: Ctx, id: string, fly = true): void {
-  activeCtx = ctx;
-  const device = ctx.deviceById.get(id);
-  if (!device || !hasNode(ctx, id)) return;
-  ctx.selected = id;
-  currentInspectedItem = { type: 'device', item: device };
-  markSelected(ctx, id);
+function openSecondaryDevice(ctx: Ctx, device: DataDevice): void {
+  ctx.compared = device.id;
+  markSelected(ctx, ctx.selected, ctx.compared);
   rootEl().classList.add('has-selection');
-  applyFocus(ctx, id);
+  if (ctx.selected) applyFocus(ctx, ctx.selected);
+  mountSecondarySlot?.(
+    { deviceById: ctx.deviceById, linksByDevice: ctx.linksByDevice, devicePages: devicePageIds(ctx.data) },
+    device,
+    (nextId) => {
+      const resolved = resolveNodeFor(ctx, nextId);
+      if (resolved !== undefined) selectDevice(ctx, resolved, false, false);
+    },
+  );
+  syncSplitControls?.();
+  emitEvent('select', { type: 'device', item: device });
+}
+
+function openPrimaryDevice(ctx: Ctx, device: DataDevice, fly: boolean): void {
+  ctx.selected = device.id;
+  currentInspectedItem = { type: 'device', item: device };
+  markSelected(ctx, device.id, ctx.compared);
+  rootEl().classList.add('has-selection');
+  applyFocus(ctx, device.id);
   renderInspector(ctx, device);
+  syncSplitControls?.();
   if (fly) {
-    const b = nodeWorldBox(ctx, id);
+    const b = nodeWorldBox(ctx, device.id);
     if (b) ctx.camera.flyTo(b);
   } else if (window.innerWidth >= 768) {
-    nudgeClearOfHudCard(ctx, nodeWorldBox(ctx, id));
+    nudgeClearOfHudCard(ctx, nodeWorldBox(ctx, device.id));
   }
   syncHash(ctx);
   emitEvent('select', currentInspectedItem);
+}
+
+/** Close ONLY the primary (Slot 1) pane — even if it was pinned — promoting Slot 2 if open. */
+function closePrimaryDevice(ctx: Ctx): void {
+  if (ctx.compared) {
+    const promotedId = ctx.compared;
+    const promotedPinned = secondaryPinned;
+    const promotedDev = ctx.deviceById.get(promotedId);
+    secondaryPinned = false;
+    clearSecondaryDevice(ctx);
+    primaryPinned = promotedPinned;
+    if (promotedDev) {
+      openPrimaryDevice(ctx, promotedDev, false);
+      return;
+    }
+  }
+  deselect(ctx);
+}
+
+function selectDevice(ctx: Ctx, id: string, fly = true, compare = false): void {
+  activeCtx = ctx;
+  const device = ctx.deviceById.get(id);
+  if (!device || !hasNode(ctx, id)) return;
+
+  const canSplit = window.innerWidth >= 768 && !inspectorOff();
+
+  // Clicking an already-open device: Shift+click removes that pane; normal click keeps it open
+  if (canSplit && ctx.selected === id) {
+    if (compare) {
+      closePrimaryDevice(ctx);
+      return;
+    }
+    openPrimaryDevice(ctx, device, fly);
+    return;
+  }
+  if (canSplit && ctx.compared === id) {
+    if (compare) {
+      clearSecondaryDevice(ctx);
+    }
+    return;
+  }
+
+  // 1 device currently open:
+  if (canSplit && ctx.selected && !ctx.compared) {
+    if (compare || primaryPinned) {
+      secondaryPinned = false;
+      openSecondaryDevice(ctx, device);
+      return;
+    }
+    primaryPinned = false;
+    openPrimaryDevice(ctx, device, fly);
+    return;
+  }
+
+  // 2 devices currently open ([selected, compared]):
+  if (canSplit && ctx.selected && ctx.compared) {
+    if (primaryPinned && !secondaryPinned) {
+      // Slot 1 is pinned, Slot 2 is free -> replace Slot 2
+      openSecondaryDevice(ctx, device);
+      return;
+    }
+    if (!primaryPinned && secondaryPinned) {
+      // Slot 2 is pinned, Slot 1 is free -> replace Slot 1 while keeping Slot 2!
+      openPrimaryDevice(ctx, device, fly);
+      return;
+    }
+    if (compare || (primaryPinned && secondaryPinned)) {
+      // Explicit Shift+click / Compare or both pinned -> replace Slot 2 (unpinning Slot 2)
+      secondaryPinned = false;
+      openSecondaryDevice(ctx, device);
+      return;
+    }
+    // Neither pane is pinned and normal click -> collapse split back to single device
+    clearSecondaryDevice(ctx);
+    primaryPinned = false;
+    openPrimaryDevice(ctx, device, fly);
+    return;
+  }
+
+  // No device open yet (or mobile < 768px):
+  primaryPinned = false;
+  secondaryPinned = false;
+  if (ctx.compared) clearSecondaryDevice(ctx);
+  openPrimaryDevice(ctx, device, fly);
+}
+
+function clearSecondaryDevice(ctx?: Ctx): void {
+  secondaryPinned = false;
+  if (secondaryActiveCleanup) {
+    try {
+      secondaryActiveCleanup();
+    } catch (e) {
+      console.error(e);
+    }
+    secondaryActiveCleanup = undefined;
+  }
+  if (ctx) {
+    ctx.compared = undefined;
+    markSelected(ctx, ctx.selected, undefined);
+    if (ctx.selected) applyFocus(ctx, ctx.selected);
+  }
+  unmountSecondarySlot?.();
+  syncSplitControls?.();
 }
 
 let activeDrawerClosingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -886,8 +1022,12 @@ function closeMobileDrawerAnimated(ctx?: Ctx): void {
 
 function deselect(ctx?: Ctx): void {
   clearTimeout(activeDrawerClosingTimer);
+  primaryPinned = false;
+  secondaryPinned = false;
+  clearSecondaryDevice(ctx);
   if (ctx) {
     ctx.selected = undefined;
+    ctx.compared = undefined;
     markSelected(ctx, undefined);
     clearFocus(ctx);
     syncHash(ctx);
@@ -916,6 +1056,9 @@ function deselect(ctx?: Ctx): void {
 
 function selectLink(ctx: Ctx, link: DataLink, fly = true): void {
   activeCtx = ctx;
+  primaryPinned = false;
+  secondaryPinned = false;
+  clearSecondaryDevice(ctx);
   currentInspectedItem = { type: 'edge', item: link };
   clearFocus(ctx);
   ctx.selected = undefined;
@@ -954,6 +1097,7 @@ function setupClickAway(ctx: Ctx): void {
     const target = ev.target as Element;
     if (
       ctx.stage.contains(target) ||
+      inspectorOuterResizer?.contains(target) ||
       target.closest('.m-ctx-item') ||
       document.querySelector('.m-menupop')?.contains(target) ||
       closestHook(
@@ -1104,14 +1248,17 @@ function activateInspectorTab(panel: HTMLElement, tabId: string): void {
     }
   }
 
-  if (window.innerWidth < 768 && (currentTab.id === 'interfaces' || currentTab.id === 'config')) {
+  if (
+    window.innerWidth < 768 &&
+    (currentTab.id === 'interfaces' || currentTab.id === 'metadata' || currentTab.id === 'config')
+  ) {
     setSheetSnap(panel, 'full');
   }
 
   emitEvent('tabchange', currentTab.id);
 }
 
-/** In Demo 2 (Floating Top-Right HUD Card), keep top:12px right:12px steady; only nudge camera if the clicked node sits directly underneath the card. */
+/** Docked right inspector on >= 768px: clear any inline coordinates; if opening the docked column covered a right-edge node, nudge camera left into the unobstructed stage. */
 function positionInspectorPopover(_ctx?: Ctx): void {
   const panel = maybe(document, 'inspector.panel');
   if (!panel) return;
@@ -1127,12 +1274,10 @@ function nudgeClearOfHudCard(ctx: Ctx, box: { x: number; y: number; w: number; h
   if (!stageRect.width || !stageRect.height) return;
   const cam = ctx.camera.get();
   const sx = box.x * cam.k + cam.x;
-  const sy = box.y * cam.k + cam.y;
   const sw = box.w * cam.k;
-  const cardLeft = stageRect.width - (panel.offsetWidth || 356) - 24;
-  const cardBottom = (panel.offsetHeight || 280) + 24;
-  if (sx + sw > cardLeft && sy < cardBottom) {
-    const shiftX = sx + sw - cardLeft + 32;
+  const safeRight = stageRect.width - 24;
+  if (sx + sw > safeRight) {
+    const shiftX = sx + sw - (stageRect.width - 32);
     ctx.camera.set({ x: cam.x - shiftX, y: cam.y }, true);
   }
 }
@@ -1161,6 +1306,283 @@ function setupInspector(ctx: Ctx): void {
   const handle = find(panel, 'inspector.handle');
   const bodyEl = find(panel, 'inspector.body');
   const headEl = closeBtn.parentElement;
+  const primarySlot = headEl?.parentElement;
+  const splitContainer = primarySlot?.parentElement;
+  panel.setAttribute('data-split-dir', splitDir);
+
+  // ── Outer left gutter resize handle (expands/narrows inspector card on >= 768px) ──
+  const outerResizer = document.createElement('div');
+  outerResizer.className = 'm-inspector-resizer';
+  outerResizer.setAttribute('role', 'separator');
+  outerResizer.setAttribute('aria-orientation', 'vertical');
+  outerResizer.setAttribute('aria-label', 'Resize inspector');
+  outerResizer.title = 'Drag to resize inspector';
+  const outerPill = document.createElement('div');
+  outerPill.className = 'm-inspector-resizer-pill';
+  outerResizer.appendChild(outerPill);
+  panel.parentElement?.insertBefore(outerResizer, panel);
+  inspectorOuterResizer = outerResizer;
+
+  let singleCustomW: number | undefined;
+  let dualCustomW: number | undefined;
+  const applyInspectorWidthVars = (): void => {
+    if (singleCustomW !== undefined) panel.style.setProperty('--inspector-w', `${singleCustomW}px`);
+    if (dualCustomW !== undefined) panel.style.setProperty('--inspector-dual-w', `${dualCustomW}px`);
+  };
+
+  let outerDrag: { ptr: number; startX: number; startW: number; dualHoriz: boolean } | undefined;
+  const onOuterMove = (ev: PointerEvent): void => {
+    if (!outerDrag || ev.pointerId !== outerDrag.ptr) return;
+    const maxW = Math.max(360, Math.round((window.innerWidth || 1400) * 0.64));
+    const minW = outerDrag.dualHoriz ? 460 : 280;
+    const nextW = Math.min(maxW, Math.max(minW, Math.round(outerDrag.startW + (outerDrag.startX - ev.clientX))));
+    if (outerDrag.dualHoriz) dualCustomW = nextW;
+    else singleCustomW = nextW;
+    applyInspectorWidthVars();
+  };
+  const endOuterDrag = (ev: PointerEvent): void => {
+    if (!outerDrag || ev.pointerId !== outerDrag.ptr) return;
+    outerDrag = undefined;
+    panel.classList.remove('is-resizing');
+    document.body.style.cursor = '';
+    window.removeEventListener('pointermove', onOuterMove);
+    window.removeEventListener('pointerup', endOuterDrag);
+    window.removeEventListener('pointercancel', endOuterDrag);
+  };
+  outerResizer.addEventListener('pointerdown', (ev) => {
+    if (window.innerWidth < 768 || panel.hidden) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const dualHoriz = panel.classList.contains('is-dual') && splitDir === 'horizontal';
+    outerDrag = {
+      ptr: ev.pointerId,
+      startX: ev.clientX,
+      startW: panel.getBoundingClientRect().width || (dualHoriz ? (dualCustomW ?? 660) : (singleCustomW ?? 340)),
+      dualHoriz,
+    };
+    panel.classList.add('is-resizing');
+    document.body.style.cursor = 'col-resize';
+    outerResizer.setPointerCapture?.(ev.pointerId);
+    window.addEventListener('pointermove', onOuterMove);
+    window.addEventListener('pointerup', endOuterDrag);
+    window.addEventListener('pointercancel', endOuterDrag);
+  });
+
+  // ── Header Pin & Split-Orientation controls + Resizable Secondary Device Slot ──
+  const actionsWrap = document.createElement('div');
+  actionsWrap.className = 'm-inspector-actions';
+
+  const pinSvgOutline =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>';
+  const pinSvgFilled =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>';
+
+  const pinBtn = document.createElement('button');
+  pinBtn.type = 'button';
+  pinBtn.className = 'm-insp-act';
+  pinBtn.setAttribute('aria-pressed', 'false');
+  pinBtn.setAttribute('aria-label', 'Pin device');
+  pinBtn.innerHTML = pinSvgOutline;
+
+  const splitDirBtn = document.createElement('button');
+  splitDirBtn.type = 'button';
+  splitDirBtn.className = 'm-insp-act';
+  splitDirBtn.hidden = true;
+  const rowsSvg =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="3" x2="21" y1="12" y2="12"/></svg>';
+  const colsSvg =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="12" x2="12" y1="3" y2="21"/></svg>';
+
+  actionsWrap.append(splitDirBtn, pinBtn);
+  headEl?.insertBefore(actionsWrap, closeBtn);
+
+  // Inner resizable split divider + secondary slot
+  const splitHandle = document.createElement('div');
+  splitHandle.className = 'm-inspector-split-handle';
+  splitHandle.hidden = true;
+  const splitGrip = document.createElement('div');
+  splitGrip.className = 'm-inspector-split-grip';
+  splitHandle.appendChild(splitGrip);
+
+  const secSlot = document.createElement('div');
+  secSlot.className = 'm-inspector-slot m-slot-secondary';
+  secSlot.hidden = true;
+  const secHead = document.createElement('div');
+  secHead.className = 'm-inspector-head';
+  const secId = document.createElement('div');
+  secId.className = 'm-inspector-id';
+  const secTitle = document.createElement('span');
+  secTitle.className = 'm-inspector-title';
+  const secDesc = document.createElement('small');
+  secDesc.className = 'm-inspector-desc';
+  secId.append(secTitle, secDesc);
+
+  const secActions = document.createElement('div');
+  secActions.className = 'm-inspector-actions';
+  const secPinBtn = document.createElement('button');
+  secPinBtn.type = 'button';
+  secPinBtn.className = 'm-insp-act';
+  secPinBtn.setAttribute('aria-pressed', 'false');
+  secPinBtn.setAttribute('aria-label', 'Pin second device');
+  secPinBtn.innerHTML = pinSvgOutline;
+  secActions.appendChild(secPinBtn);
+
+  const secClose = document.createElement('button');
+  secClose.type = 'button';
+  secClose.className = 'm-inspector-close';
+  secClose.setAttribute('aria-label', 'Close second device');
+  secClose.innerHTML = closeBtn.innerHTML;
+  secHead.append(secId, secActions, secClose);
+
+  const secTabsBar = document.createElement('div');
+  secTabsBar.className = 'm-inspector-tabs';
+  secTabsBar.setAttribute('role', 'tablist');
+  const secBody = document.createElement('div');
+  secBody.className = 'm-inspector-body';
+  secSlot.append(secHead, secTabsBar, secBody);
+
+  if (splitContainer && splitContainer.classList.contains('m-inspector-split')) {
+    splitContainer.append(splitHandle, secSlot);
+  }
+
+  let splitDragPtr: number | undefined;
+  const onSplitMove = (ev: PointerEvent): void => {
+    if (ev.pointerId !== splitDragPtr || !splitContainer) return;
+    const rect = splitContainer.getBoundingClientRect();
+    const ratio =
+      splitDir === 'horizontal'
+        ? ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100
+        : ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+    const clamped = Math.min(72, Math.max(28, ratio));
+    panel.style.setProperty('--split-ratio', `${clamped.toFixed(1)}%`);
+  };
+  const endSplitDrag = (ev: PointerEvent): void => {
+    if (ev.pointerId !== splitDragPtr) return;
+    splitDragPtr = undefined;
+    document.body.style.cursor = '';
+    window.removeEventListener('pointermove', onSplitMove);
+    window.removeEventListener('pointerup', endSplitDrag);
+    window.removeEventListener('pointercancel', endSplitDrag);
+  };
+  splitHandle.addEventListener('pointerdown', (ev) => {
+    if (!splitContainer) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    splitDragPtr = ev.pointerId;
+    document.body.style.cursor = splitDir === 'horizontal' ? 'col-resize' : 'row-resize';
+    splitHandle.setPointerCapture?.(ev.pointerId);
+    window.addEventListener('pointermove', onSplitMove);
+    window.addEventListener('pointerup', endSplitDrag);
+    window.addEventListener('pointercancel', endSplitDrag);
+  });
+
+  syncSplitControls = (): void => {
+    const dual = Boolean(ctx.compared && !secSlot.hidden);
+    const isEdge = currentInspectedItem?.type === 'edge';
+    panel.classList.toggle('is-dual', dual);
+    panel.setAttribute('data-split-dir', splitDir);
+    // Pin button stays visible on BOTH panes even while dual-split is open so either pane can be pinned/unpinned anytime
+    pinBtn.hidden = isEdge;
+    pinBtn.setAttribute('aria-pressed', String(primaryPinned));
+    pinBtn.innerHTML = primaryPinned ? pinSvgFilled : pinSvgOutline;
+    pinBtn.title = primaryPinned ? 'Unpin pane' : 'Pin pane (clicking another node opens beside it)';
+    secPinBtn.setAttribute('aria-pressed', String(secondaryPinned));
+    secPinBtn.innerHTML = secondaryPinned ? pinSvgFilled : pinSvgOutline;
+    secPinBtn.title = secondaryPinned ? 'Unpin pane' : 'Pin pane';
+    splitDirBtn.hidden = !dual;
+    splitDirBtn.innerHTML = splitDir === 'horizontal' ? rowsSvg : colsSvg;
+    splitDirBtn.title = splitDir === 'horizontal' ? 'Stack top / bottom' : 'Split side by side';
+    splitHandle.hidden = !dual;
+  };
+
+  pinBtn.addEventListener('click', () => {
+    primaryPinned = !primaryPinned;
+    syncSplitControls?.();
+  });
+
+  secPinBtn.addEventListener('click', () => {
+    secondaryPinned = !secondaryPinned;
+    syncSplitControls?.();
+  });
+
+  splitDirBtn.addEventListener('click', () => {
+    splitDir = splitDir === 'horizontal' ? 'vertical' : 'horizontal';
+    panel.style.setProperty('--split-ratio', '50%');
+    syncSplitControls?.();
+  });
+
+  secClose.addEventListener('click', () => {
+    clearSecondaryDevice(ctx);
+  });
+
+  let secWantedTab = 'overview';
+  mountSecondarySlot = (maps, d, onGoto): void => {
+    const zoneLabel = d.zone ? (ctx.data.zones.find((z) => z.id === d.zone)?.name ?? d.zone) : undefined;
+    secTitle.textContent = d.name;
+    secDesc.textContent = [d.role ?? d.tier, zoneLabel].filter(Boolean).join(' · ');
+
+    const tabs = buildDeviceTabsList(maps, d, onGoto);
+    secTabsBar.innerHTML = '';
+    secBody.innerHTML = '';
+    const tabBtns: Array<{ id: string; btn: HTMLButtonElement; pane: HTMLDivElement; render?: TabInstance['render'] }> = [];
+
+    const activateSec = (tabId: string): void => {
+      const target = tabBtns.find((x) => x.id === tabId) ?? tabBtns[0];
+      if (!target) return;
+      secWantedTab = target.id;
+      if (secondaryActiveCleanup) {
+        try {
+          secondaryActiveCleanup();
+        } catch (e) {
+          console.error(e);
+        }
+        secondaryActiveCleanup = undefined;
+      }
+      for (const entry of tabBtns) {
+        const active = entry.id === target.id;
+        entry.btn.classList.toggle('active', active);
+        entry.btn.classList.toggle('is-active', active);
+        entry.btn.setAttribute('aria-selected', String(active));
+        entry.pane.hidden = !active;
+        entry.pane.classList.toggle('active', active);
+      }
+      if (target.render) {
+        const cleanup = target.render(target.pane);
+        if (typeof cleanup === 'function') secondaryActiveCleanup = cleanup;
+      }
+    };
+
+    for (const t of tabs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'm-tab-btn';
+      btn.setAttribute('role', 'tab');
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => activateSec(t.id));
+      secTabsBar.appendChild(btn);
+
+      const pane = document.createElement('div');
+      pane.className = 'm-inspector-pane';
+      pane.setAttribute('role', 'tabpanel');
+      pane.hidden = true;
+      secBody.appendChild(pane);
+
+      tabBtns.push({ id: t.id, btn, pane, render: t.render });
+    }
+
+    secSlot.hidden = false;
+    splitHandle.hidden = false;
+    activateSec(tabs.some((t) => t.id === secWantedTab) ? secWantedTab : (tabs[0]?.id ?? 'overview'));
+    syncSplitControls?.();
+  };
+
+  unmountSecondarySlot = (): void => {
+    secSlot.hidden = true;
+    splitHandle.hidden = true;
+    secTabsBar.innerHTML = '';
+    secBody.innerHTML = '';
+    panel.style.removeProperty('--split-ratio');
+  };
 
   const footer = document.createElement('div');
   footer.className = 'm-drawer-footer';
@@ -1172,7 +1594,9 @@ function setupInspector(ctx: Ctx): void {
   footer.appendChild(footerClose);
   panel.appendChild(footer);
 
-  closeBtn.addEventListener('click', () => deselect(ctx));
+  closeBtn.addEventListener('click', () => {
+    closePrimaryDevice(ctx);
+  });
   bindInspectorTabs(panel);
 
   // In-card mobile Drawer (< 768px): opens on the bottom 50% of .m-stage-body
@@ -1191,11 +1615,12 @@ function setupInspector(ctx: Ctx): void {
   let fromHandle = false;
   let fromBody = false;
 
+  const tabsEl = find(panel, 'inspector.tabs');
   panel.addEventListener('pointerdown', (ev) => {
     if (window.innerWidth >= 768 || activePtr !== undefined) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     const target = ev.target as Node;
-    if (closeBtn.contains(target) || footer.contains(target)) return;
+    if (closeBtn.contains(target) || footer.contains(target) || tabsEl.contains(target)) return;
 
     const onHandle = handle.contains(target);
     const onHead = Boolean(headEl && headEl.contains(target));
@@ -1367,22 +1792,14 @@ function renderStatusBadge(status?: string): string {
   return `<span class="m-status-badge m-status-${safe}" title="Status: ${html(label)}"><span class="m-status-dot"></span><span class="m-status-text">${html(label)}</span></span>`;
 }
 
-function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => void): void {
-  if (inspectorOff()) return;
-  const panel = find(document, 'inspector.panel');
-  const title = find(panel, 'inspector.title');
-
-  activeMaps = maps;
-  activeGoto = onGoto;
-  currentInspectedItem = { type: 'device', item: d };
-
+function buildDeviceTabsList(
+  maps: DeviceMaps,
+  d: DataDevice,
+  onGoto: (id: string) => void,
+): TabInstance[] {
   const zoneLabel = d.zone
     ? (activeCtx?.data.zones.find((z) => z.id === d.zone)?.name ?? d.zone)
     : undefined;
-
-  title.textContent = d.name;
-  find(panel, 'inspector.desc').textContent = [d.role ?? d.tier, zoneLabel].filter(Boolean).join(' · ');
-
   const h = html;
 
   const identityExtras = [
@@ -1405,20 +1822,6 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
       ? `<a class="m-full-link" href="${rootPrefix()}devices/${encodeURIComponent(d.id)}.html#d=${encodeURIComponent(d.id)}">Open page<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
       : '';
 
-  const mobileNeighborsHtml =
-    links.length > 0
-      ? `<div class="m-drawer-mobile-extra"><div class="m-drawer-subhead">Connections (${links.length})</div><ul class="m-links">${links
-          .map((l) => {
-            const mine = l.from.device === d.id ? l.from : l.to;
-            const other = l.from.device === d.id ? l.to : l.from;
-            const otherName = maps.deviceById.get(other.device)?.name ?? other.device;
-            const words = [...linkSemanticsWords(l), l.kind, l.speed].filter(Boolean).join(' · ');
-            const meta = `<span class="m-link-meta">${linkSwatch(l)}${words ? `<span>${h(words)}</span>` : ''}</span>`;
-            return `<li><button type="button" data-goto="${h(other.device)}"><span class="m-link-other">${h(otherName)}</span><span class="m-link-ports">${h(mine.port ?? '—')} → ${h(other.port ?? '—')}</span>${meta}</button></li>`;
-          })
-          .join('')}</ul></div>`
-      : '';
-
   const tabsList: TabInstance[] = [
     {
       id: 'overview',
@@ -1436,10 +1839,17 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
                 .join('')}</ul>`
             : '',
           d.note ? `<div class="m-note">${renderInlineMd(d.note)}</div>` : '',
-          mobileNeighborsHtml,
         ].join('');
         for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
-          btn.addEventListener('click', () => onGoto(btn.dataset['goto']!));
+          btn.addEventListener('click', (ev) => {
+            const gid = btn.dataset['goto']!;
+            if ((ev as MouseEvent).shiftKey && activeCtx) {
+              const resolved = resolveNodeFor(activeCtx, gid);
+              if (resolved !== undefined) selectDevice(activeCtx, resolved, false, true);
+              return;
+            }
+            onGoto(gid);
+          });
         }
         for (const ipEl of container.querySelectorAll<HTMLElement>('.m-ip-chip')) {
           ipEl.addEventListener('click', () => {
@@ -1477,17 +1887,24 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
             const otherName = maps.deviceById.get(other.device)?.name ?? other.device;
             const words = [...linkSemanticsWords(l), l.kind, l.speed].filter(Boolean).join(' · ');
             const meta = `<span class="m-link-meta">${linkSwatch(l)}${words ? `<span>${h(words)}</span>` : ''}</span>`;
-            return `<li><button type="button" data-goto="${h(other.device)}"><span class="m-link-other">${h(otherName)}</span><span class="m-link-ports">${h(mine.port ?? '—')} → ${h(other.port ?? '—')}</span>${meta}</button></li>`;
+            return `<li><button type="button" data-goto="${h(other.device)}" title="Click to inspect · Shift+click to compare in split"><span class="m-link-other">${h(otherName)}</span><span class="m-link-ports">${h(mine.port ?? '—')} → ${h(other.port ?? '—')}</span>${meta}</button></li>`;
           })
           .join('')}</ul>`;
         for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
-          btn.addEventListener('click', () => onGoto(btn.dataset['goto']!));
+          btn.addEventListener('click', (ev) => {
+            const gid = btn.dataset['goto']!;
+            if ((ev as MouseEvent).shiftKey && activeCtx) {
+              const resolved = resolveNodeFor(activeCtx, gid);
+              if (resolved !== undefined) selectDevice(activeCtx, resolved, false, true);
+              return;
+            }
+            onGoto(gid);
+          });
         }
       },
     });
   }
 
-  // Custom registered tabs for devices
   const customTabs = Array.from(customTabsRegistry.values())
     .filter((t) => (!t.target || t.target === 'device' || t.target === 'both') && (!t.visible || t.visible(d, activeCtx)))
     .sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
@@ -1513,9 +1930,7 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
             ? renderCustomSection('Custom Fields', d.customFields)
             : '',
           ...(d.sections
-            ? Object.entries(d.sections).map(([title, content]) =>
-                renderCustomSection(title, content),
-              )
+            ? Object.entries(d.sections).map(([t, content]) => renderCustomSection(t, content))
             : []),
         ].join('');
       },
@@ -1531,6 +1946,27 @@ function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => 
       },
     });
   }
+
+  return tabsList;
+}
+
+function fillInspector(maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => void): void {
+  if (inspectorOff()) return;
+  const panel = find(document, 'inspector.panel');
+  const title = find(panel, 'inspector.title');
+
+  activeMaps = maps;
+  activeGoto = onGoto;
+  currentInspectedItem = { type: 'device', item: d };
+
+  const zoneLabel = d.zone
+    ? (activeCtx?.data.zones.find((z) => z.id === d.zone)?.name ?? d.zone)
+    : undefined;
+
+  title.textContent = d.name;
+  find(panel, 'inspector.desc').textContent = [d.role ?? d.tier, zoneLabel].filter(Boolean).join(' · ');
+
+  const tabsList = buildDeviceTabsList(maps, d, onGoto);
 
   renderInspectorTabsAndPanes(panel, tabsList);
 
@@ -2318,10 +2754,12 @@ function setupContextMenu(ctx: Ctx): void {
       const hasPage = devicePageIds(ctx.data).includes(d.id) && currentPage() !== `devices/${d.id}.html`;
       const nCount = (ctx.linksByDevice.get(d.id) ?? []).length;
       const statusCls = cssSafe(d.status || 'unknown');
+      const canCompare = Boolean(ctx.selected && ctx.selected !== d.id);
       menu.innerHTML =
         `<div class="m-ctx-title"><div class="m-ctx-title-row"><i class="m-ctx-dot m-status-${statusCls}"></i><span>${html(d.name)}</span></div><small>${html([d.mgmtIp, d.role ?? d.tier].filter(Boolean).join(' · ') || d.id)}</small></div>` +
         sep() +
         item('open', 'Inspect overview', { icon: IC.inspect, shortcut: '↵' }) +
+        (canCompare ? item('compare', 'Compare in split', { icon: IC.inspect, shortcut: '⇧Click' }) : '') +
         (nCount > 0 ? item('neighbors', `Inspect neighbors (${nCount})`, { icon: IC.neighbors }) : '') +
         item('fly', 'Center in view', { icon: IC.center }) +
         (hasPage ? item('page', 'Open device page', { icon: IC.ext }) : '') +
@@ -2338,6 +2776,7 @@ function setupContextMenu(ctx: Ctx): void {
         `<div class="m-ctx-title"><div class="m-ctx-title-row"><span>${html(fromName)} ↔ ${html(toName)}</span></div>${sub ? `<small>${html(sub)}</small>` : ''}</div>` +
         sep() +
         item('edge-open', 'Inspect link details', { icon: IC.inspect, shortcut: '↵' }) +
+        item('edge-compare', 'Compare both endpoints', { icon: IC.inspect }) +
         item('edge-from', `Select ${fromName}`, { icon: IC.arrow }) +
         item('edge-to', `Select ${toName}`, { icon: IC.arrow }) +
         (ports ? sep() + item('copy-ports', `Copy ports (${ports})`, { icon: IC.copy }) : '');
@@ -2425,6 +2864,16 @@ function setupContextMenu(ctx: Ctx): void {
     };
     switch (btn.dataset['act']) {
       case 'open': close(); if (id !== undefined) selectDevice(ctx, id, false); break;
+      case 'compare': close(); if (id !== undefined) selectDevice(ctx, id, false, true); break;
+      case 'edge-compare':
+        close();
+        if (edge !== undefined) {
+          const a = resolveNodeFor(ctx, edge.from.device);
+          const b = resolveNodeFor(ctx, edge.to.device);
+          if (a !== undefined) selectDevice(ctx, a, false, false);
+          if (b !== undefined && b !== a) selectDevice(ctx, b, false, true);
+        }
+        break;
       case 'neighbors':
         close();
         if (id !== undefined) {

@@ -1,13 +1,7 @@
 ---
 title: Switch Port Strip
-description: Interactive switch port matrix using pre-attentive status dots and progressive disclosure on hover or focus.
+description: Interactive switch port strip with status dots and 1-line port focus footer.
 ---
-
-The **Switch Port Strip** (`<PortStrip />`) documents RJ45 and SFP+ port assignments with progressive disclosure: each cell shows only its port ID and a single status/VLAN dot, revealing its connected neighbor, VLAN or trunk mode, line rate, and PoE state in the 1-line footer on hover, focus, or click.
-
----
-
-## Preview
 
 <ComponentPreview
   name="port-strip"
@@ -56,25 +50,13 @@ export function CoreSwitchStrip() {
   </div>
 </ComponentPreview>
 
----
-
 ## Installation
 
 ```bash
-# Direct URL
-npx shadcn@latest add https://marrowdiagram.vercel.app/r/port-strip.json
-
-# Or with the @marrow namespace configured in components.json
 npx shadcn@latest add @marrow/port-strip
 ```
 
-Copies `components/marrow/port-strip.tsx` and `components/marrow/topology-types.ts`, and installs `lucide-react`, `clsx`, and `tailwind-merge`.
-
----
-
 ## Props
-
-### `<PortStrip />`
 
 | Prop | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -82,16 +64,3 @@ Copies `components/marrow/port-strip.tsx` and `components/marrow/topology-types.
 | `model` | `string` | — | Hardware model SKU displayed top-right in monospace. |
 | `ports` | `SwitchPortItem[]` | — | Ordered list of faceplate ports. |
 | `className` | `string` | — | Classes merged onto the outer container. |
-
-### `SwitchPortItem`
-
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `port` | `string \| number` | — | Port identifier (`"1"`, `"SFP1"`, `"Te1/0/48"`). |
-| `peer` | `string` | — | Connected neighbor hostname shown in the footer (`"Unconnected"` when omitted). |
-| `vlan` | `number \| string` | — | Access VLAN ID shown in the footer when `mode !== 'trunk'`. |
-| `mode` | `'access' \| 'trunk' \| 'routed' \| 'tunnel' \| 'peering' \| 'stack'` | — | Link mode (`'trunk'` defaults the dot to `#f2af54`). |
-| `speed` | `string` | — | Negotiated port speed (`"1G"`, `"2.5G"`, `"10G"`, `"100G"`). |
-| `color` | `string` | — | Custom VLAN or status dot colour hex. |
-| `poe` | `boolean \| 'af' \| 'at' \| 'bt'` | — | Renders a PoE bolt icon and `PoE` / `PoE+` / `PoE++` label. |
-| `active` | `boolean` | `true` | Set `false` to dim unconnected or administratively disabled ports. |

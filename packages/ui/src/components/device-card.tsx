@@ -2,16 +2,16 @@
 
 import React from 'react';
 import {
-  Cloud,
-  Cpu,
-  HardDrive,
-  Laptop,
-  Network,
-  Router,
-  Server,
-  Shield,
-  type LucideIcon,
-} from 'lucide-react';
+  ArrowsSplitIcon,
+  CloudIcon,
+  CpuIcon,
+  HardDriveIcon,
+  HardDrivesIcon,
+  LaptopIcon,
+  ShareNetworkIcon,
+  ShieldCheckIcon,
+  type Icon,
+} from '@phosphor-icons/react';
 import { cn, type DeviceStatus } from '../lib/utils.js';
 
 export interface DeviceSpecItem {
@@ -38,14 +38,14 @@ export interface DeviceCardProps {
   className?: string;
 }
 
-const ROLE_ICON: Record<string, LucideIcon> = {
-  server: Server,
-  switch: Network,
-  router: Router,
-  firewall: Shield,
-  storage: HardDrive,
-  cloud: Cloud,
-  host: Laptop,
+const ROLE_ICON: Record<string, Icon> = {
+  server: HardDrivesIcon,
+  switch: ShareNetworkIcon,
+  router: ArrowsSplitIcon,
+  firewall: ShieldCheckIcon,
+  storage: HardDriveIcon,
+  cloud: CloudIcon,
+  host: LaptopIcon,
 };
 
 const STATUS_COLOR: Record<DeviceStatus, string> = {
@@ -67,7 +67,7 @@ export function DeviceCard({
   interfaces,
   className,
 }: DeviceCardProps) {
-  const Icon = ROLE_ICON[role] ?? Cpu;
+  const RoleIcon = ROLE_ICON[role] ?? CpuIcon;
   const specSummary =
     specs && specs.length > 0 ? specs.map((s) => s.value).join(' · ') : undefined;
   const secondaryLine = [subtitle, specSummary].filter(Boolean).join(' · ');
@@ -76,16 +76,15 @@ export function DeviceCard({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-card p-5 text-foreground font-sans',
+        'rounded-2xl border border-border bg-card p-5 text-foreground font-sans',
         className,
       )}
     >
       {/* Row 1: Primary identifier, status dot, and IP (max 3 scan points) */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Icon
+          <RoleIcon
             className="size-4 text-muted-foreground shrink-0"
-            strokeWidth={1.5}
             aria-hidden="true"
           />
           <span className="text-sm font-semibold text-foreground truncate">
@@ -114,13 +113,13 @@ export function DeviceCard({
         </p>
       )}
 
-      {/* Optional workload pills (proximity spacing, zero inner section boxes) */}
+      {/* Optional workload pills (base-rhea rounded-2xl bg-muted) */}
       {tokens && (
         <div className="mt-4 flex flex-wrap gap-1.5">
           {tokens.map((item) => (
             <span
               key={item}
-              className="inline-flex items-center rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground"
+              className="inline-flex h-6 items-center rounded-2xl bg-muted px-2.5 text-xs font-medium text-muted-foreground"
             >
               {item}
             </span>

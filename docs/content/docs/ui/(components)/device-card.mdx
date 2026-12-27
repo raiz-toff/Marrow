@@ -1,13 +1,7 @@
 ---
 title: Device Card
-description: Restrained neutral-first device summary card for hypervisors, servers, routers, and switches.
+description: Device summary card for servers, hypervisors, switches, and routers.
 ---
-
-The **Device Card** (`<DeviceCard />`) summarizes a host's status, management IP, hardware profile, active workloads, and VLAN interfaces in lab guides and architecture docs without nested boxes or `"Key:"` label clutter.
-
----
-
-## Preview
 
 <ComponentPreview
   name="device-card"
@@ -48,32 +42,22 @@ export function ProxmoxNodeCard() {
   </div>
 </ComponentPreview>
 
----
-
 ## Installation
 
 ```bash
-# Direct URL
-npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-card.json
-
-# Or with the @marrow namespace configured in components.json
 npx shadcn@latest add @marrow/device-card
 ```
-
-Copies `components/marrow/device-card.tsx` and `components/marrow/topology-types.ts`, and installs `lucide-react`, `clsx`, and `tailwind-merge`.
-
----
 
 ## Props
 
 | Prop | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `name` | `string` | — | Device hostname or primary display title. |
-| `role` | `'server' \| 'switch' \| 'router' \| 'firewall' \| 'storage' \| 'cloud' \| 'host' \| string` | `'server'` | Selects the leading Lucide hardware glyph. |
-| `ip` | `string` | — | Management IP rendered right-aligned in `tabular-nums` monospace. |
-| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Pre-attentive status dot colour. |
-| `subtitle` | `string` | — | Quiet secondary hardware or location summary line. |
-| `specs` | `{ label?: string; value: string }[]` | — | Hardware spec items joined inline with `subtitle`. |
-| `services` | `string[]` | — | Workload or container names rendered as `8px`-radius pills. |
-| `interfaces` | `{ name: string; ip?: string; vlan?: number \| string; color?: string }[]` | — | Tabular VLAN/IP interface rows separated by a `1px` hairline. |
+| `role` | `'server' \| 'switch' \| 'router' \| 'firewall' \| 'storage' \| 'cloud' \| 'host' \| string` | `'server'` | Leading hardware glyph. |
+| `ip` | `string` | — | Management IP in `tabular-nums` monospace. |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Status dot colour. |
+| `subtitle` | `string` | — | Secondary hardware or location line. |
+| `specs` | `{ label?: string; value: string }[]` | — | Spec items joined inline with `subtitle`. |
+| `services` | `string[]` | — | Workload or container pills. |
+| `interfaces` | `{ name: string; ip?: string; vlan?: number \| string; color?: string }[]` | — | Tabular VLAN/IP interface rows. |
 | `className` | `string` | — | Classes merged onto the outer container. |

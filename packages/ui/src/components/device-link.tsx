@@ -2,15 +2,15 @@
 
 import React from 'react';
 import {
-  Server,
-  Network,
-  Router,
-  Shield,
-  Laptop,
-  Cloud,
-  HardDrive,
-  type LucideIcon,
-} from 'lucide-react';
+  ArrowsSplitIcon,
+  CloudIcon,
+  HardDriveIcon,
+  HardDrivesIcon,
+  LaptopIcon,
+  ShareNetworkIcon,
+  ShieldCheckIcon,
+  type Icon,
+} from '@phosphor-icons/react';
 import { cn, type DeviceStatus } from '../lib/utils.js';
 import { CableBadge, type CableBadgeProps } from './cable-badge.js';
 
@@ -45,15 +45,15 @@ export interface DeviceLinkProps {
   className?: string;
 }
 
-const ROLE_ICONS: Record<string, LucideIcon> = {
-  host: Laptop,
-  endpoint: Laptop,
-  server: Server,
-  switch: Network,
-  router: Router,
-  firewall: Shield,
-  cloud: Cloud,
-  storage: HardDrive,
+const ROLE_ICONS: Record<string, Icon> = {
+  host: LaptopIcon,
+  endpoint: LaptopIcon,
+  server: HardDrivesIcon,
+  switch: ShareNetworkIcon,
+  router: ArrowsSplitIcon,
+  firewall: ShieldCheckIcon,
+  cloud: CloudIcon,
+  storage: HardDriveIcon,
 };
 
 const STATUS_LED: Record<DeviceStatus, string> = {
@@ -112,8 +112,8 @@ function renderDeviceIcon(
     }
   }
 
-  const RoleIcon = (role && ROLE_ICONS[role]) || Server;
-  return <RoleIcon className={cn('shrink-0 text-muted-foreground', className)} strokeWidth={1.5} />;
+  const RoleIcon = (role && ROLE_ICONS[role]) || HardDrivesIcon;
+  return <RoleIcon className={cn('shrink-0 text-muted-foreground', className)} />;
 }
 
 export function DeviceLink({
@@ -130,7 +130,7 @@ export function DeviceLink({
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-border bg-card text-xs font-sans text-foreground align-middle select-none',
+          'inline-flex items-center gap-2 px-2.5 py-1 rounded-2xl border border-border bg-card text-xs font-sans text-foreground align-middle select-none',
           className,
         )}
       >
@@ -172,17 +172,17 @@ export function DeviceLink({
     );
   }
 
-  // Variant: card (stand-alone micro topology block, concentric 12px -> 8px radii, 12px min font)
+  // Variant: card (stand-alone micro topology block, base-rhea rounded-2xl -> rounded-xl)
   return (
     <div
       className={cn(
-        'relative inline-flex items-center justify-between gap-4 px-4 py-3 rounded-xl border border-border bg-card text-foreground font-sans select-none overflow-hidden max-w-full',
+        'relative inline-flex items-center justify-between gap-4 px-4 py-3 rounded-2xl border border-border bg-card text-foreground font-sans select-none overflow-hidden max-w-full',
         className,
       )}
     >
       {/* Device A (max 3 scan points: icon+status, name, IP or role) */}
       <div className="flex items-center gap-3 shrink-0">
-        <div className="relative flex items-center justify-center size-10 rounded-lg border border-border bg-background text-foreground p-1.5">
+        <div className="relative flex items-center justify-center size-10 rounded-xl border border-border bg-muted/40 text-foreground p-1.5">
           {renderDeviceIcon(from.icon, from.role, 'size-5')}
           <span
             className={cn(
@@ -237,7 +237,7 @@ export function DeviceLink({
             </span>
           ) : null}
         </div>
-        <div className="relative flex items-center justify-center size-10 rounded-lg border border-border bg-background text-foreground p-1.5">
+        <div className="relative flex items-center justify-center size-10 rounded-xl border border-border bg-muted/40 text-foreground p-1.5">
           {renderDeviceIcon(to.icon, to.role, 'size-5')}
           <span
             className={cn(

@@ -163,6 +163,42 @@ describe('runtime boots against a compiled diagram page', () => {
     key('Escape');
     expect(panel.hidden).toBe(true);
 
+    // dual-device split & independent pin/unpin/close:
+    // 1. select node A and pin it -> clicking node B opens split
+    // 2. unpinning or clicking × on pinned node A closes node A immediately without needing to close node B first
+    const nodes = [...document.querySelectorAll<SVGGElement>(`${STAGE_HOOKS.node}:not([data-href])`)];
+    if (nodes.length >= 2) {
+      const [nodeA, nodeB] = [nodes[0]!, nodes[1]!];
+      click(q('rect', nodeA));
+      const titleA = hook('inspector.title').textContent;
+      expect(panel.hidden).toBe(false);
+      const pinBtns = () => [...panel.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
+      expect(pinBtns().length).toBeGreaterThanOrEqual(1);
+      click(pinBtns()[0]!); // pin A
+      expect(pinBtns()[0]!.getAttribute('aria-pressed')).toBe('true');
+
+      click(q('rect', nodeB)); // opens B in split beside pinned A
+      expect(panel.classList.contains('is-dual')).toBe(true);
+      // Pin button stays visible on BOTH panes so A can be unpinned or closed directly
+      expect(pinBtns()[0]!.hidden).toBe(false);
+      // Clicking × on pinned A closes A directly and promotes B into Slot 1!
+      click(hook('inspector.close'));
+      expect(panel.hidden).toBe(false);
+      expect(panel.classList.contains('is-dual')).toBe(false);
+      expect(hook('inspector.title').textContent).not.toBe(titleA);
+      // Dragging the outer resize handle resizes the inspector and NEVER triggers click-away close!
+      const resizer = q<HTMLElement>('[aria-label="Resize inspector"]');
+      pointer(resizer, 'pointerdown', 1000, 400);
+      expect(panel.hidden).toBe(false);
+      pointer(window as unknown as Element, 'pointermove', 880, 400);
+      pointer(window as unknown as Element, 'pointerup', 880, 400);
+      expect(panel.hidden).toBe(false);
+      expect(panel.style.getPropertyValue('--inspector-w')).toBe('460px');
+      // Now clicking × closes B cleanly
+      click(hook('inspector.close'));
+      expect(panel.hidden).toBe(true);
+    }
+
     expectContractHolds('stage');
   });
 });

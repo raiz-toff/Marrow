@@ -154,9 +154,9 @@ ${watermark}
 ${o.stage ? `<div class="m-minimap" ${hookAttr('minimap.root')} hidden></div>` : ''}
 ${o.stage ? cameraControls() : ''}
 </div>
+</div>
+</div>
 ${inspector(o)}
-</div>
-</div>
 </div>
 ${aboutDialog()}
 ${shortcutsDialog()}

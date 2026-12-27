@@ -35,7 +35,7 @@ export function VlanBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-sans select-none',
+        'inline-flex h-6 items-center gap-2 rounded-2xl border border-border bg-card px-2.5 text-xs font-sans select-none',
         className,
       )}
     >
@@ -62,7 +62,7 @@ export function NetworkTable({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-card text-foreground font-sans divide-y divide-border overflow-hidden',
+        'rounded-2xl border border-border bg-card text-foreground font-sans divide-y divide-border overflow-hidden',
         className,
       )}
     >

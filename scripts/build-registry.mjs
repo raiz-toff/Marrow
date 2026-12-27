@@ -126,7 +126,7 @@ const REGISTRY_ITEMS = [
     title: 'Cable & Link Badge',
     description:
       'Network cable and link mode visualizer (trunk, routed, tunnel, LAG) with media kind and optional traffic flow animation.',
-    dependencies: ['lucide-react'],
+    dependencies: [],
   },
   {
     name: 'device-link',
@@ -134,7 +134,7 @@ const REGISTRY_ITEMS = [
     title: 'Device Link & Micro-Topology',
     description:
       'Compact, inline network link component for rendering peer-to-peer device interconnections without canvas or iframe overhead.',
-    dependencies: ['lucide-react'],
+    dependencies: ['@phosphor-icons/react'],
   },
   {
     name: 'vlan-badge',
@@ -150,7 +150,7 @@ const REGISTRY_ITEMS = [
     title: 'Curated Device & Hypervisor Card',
     description:
       'Hardware, routing, and workload dossier card for documenting servers, hypervisors, switches, and routers in MDX or React apps.',
-    dependencies: ['lucide-react'],
+    dependencies: ['@phosphor-icons/react'],
   },
   {
     name: 'port-strip',
@@ -158,7 +158,7 @@ const REGISTRY_ITEMS = [
     title: 'Switch & Patch Panel Port Strip',
     description:
       'Visual RJ45 and SFP+ switch faceplate strip with per-port VLAN colors, trunk indicators, PoE status, and neighbor labels.',
-    dependencies: ['lucide-react'],
+    dependencies: ['@phosphor-icons/react'],
   },
 ];
 

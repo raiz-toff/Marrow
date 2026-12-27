@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Zap } from 'lucide-react';
+import { LightningIcon } from '@phosphor-icons/react';
 import { cn, type LinkMode } from '../lib/utils.js';
 
 export interface SwitchPortItem {
@@ -52,7 +52,7 @@ export function PortStrip({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-card p-5 text-foreground font-sans',
+        'rounded-2xl border border-border bg-card p-5 text-foreground font-sans',
         className,
       )}
     >
@@ -85,11 +85,11 @@ export function PortStrip({
               onClick={() => setSelectedIdx(idx)}
               aria-pressed={isCurrent}
               className={cn(
-                'flex flex-col items-center justify-between gap-2 min-w-12 min-h-11 rounded-lg border px-2.5 py-2 transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
+                'flex flex-col items-center justify-between gap-2 min-w-12 min-h-11 rounded-xl border px-2.5 py-2 transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
                 connected
                   ? 'bg-background text-foreground border-border hover:bg-muted/60'
                   : 'bg-transparent text-muted-foreground/50 border-border/60 hover:border-border',
-                isCurrent && 'border-foreground/45',
+                isCurrent && 'border-foreground/45 bg-muted/40',
               )}
             >
               <span className="font-mono text-xs font-medium tabular-nums leading-none">
@@ -110,9 +110,8 @@ export function PortStrip({
                   />
                 )}
                 {p.poe && (
-                  <Zap
+                  <LightningIcon
                     className="size-3 text-muted-foreground"
-                    strokeWidth={1.5}
                     aria-label="PoE"
                   />
                 )}

@@ -178,6 +178,14 @@ describe('chrome modes in the stylesheet', () => {
     expect(mainCol).toContain('border-radius: var(--radius-xl)');
     expect(mainCol).toContain('height: calc(100% - 16px)');
     expect(mainCol).toContain('margin: 8px 8px 8px 0');
+    const inspector = declsFor(css, '.m-inspector');
+    expect(inspector).toContain('position: relative');
+    expect(inspector).toContain('height: calc(100% - 16px)');
+    expect(inspector).toContain('border-radius: var(--radius-xl)');
+    expect(inspector).toContain('border: 1px solid var(--line)');
+    const phoneInspector = declsFor(media(css, '(max-width: 767px)'), '.m-inspector');
+    expect(phoneInspector).toContain('position: absolute');
+    expect(phoneInspector).toContain('background: var(--panel)');
     expect(declsFor(css, '.m-backdrop')).toContain('display: none');
     expect(declsFor(css, '.m-about-watermark')).toContain('display: none !important');
     expect(declsFor(css, '.m-drawer-foot')).toContain('display: none !important');

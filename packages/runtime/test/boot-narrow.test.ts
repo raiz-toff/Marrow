@@ -43,9 +43,11 @@ const touch = (el: Element, type: string, x: number, y: number): void =>
   void el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch' }));
 
 describe('phone chrome (< 768 px)', () => {
-  test('the stylesheet hides the floating zoom stack on phones only', () => {
-    const phoneBlocks = buildStylesheet().split('@media (max-width: 767px) {').slice(1);
+  test('the stylesheet hides the floating zoom stack on phones only and keeps inspector tabs visible for Custom Fields', () => {
+    const css = buildStylesheet();
+    const phoneBlocks = css.split('@media (max-width: 767px) {').slice(1);
     expect(phoneBlocks.some((b) => b.includes('.m-controls { display: none !important; }'))).toBe(true);
+    expect(phoneBlocks.some((b) => b.includes('.m-inspector-tabs {\n    display: none'))).toBe(false);
   });
 
   test('52px top mobile header bar, 100% stage-card fit, pop-out drawer, top-right menu popover, and title About modal', async () => {

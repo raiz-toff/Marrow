@@ -1,6 +1,8 @@
 # Marrow Design System
 
-Marrow's visual language and application shell derive from [`raiz-toff/PersonalDesignSystem`](https://github.com/raiz-toff/PersonalDesignSystem). Every surface in Marrow—compiled HTML diagrams (`@marrow/site`, `@marrow/visual`, `@marrow/runtime`), static PNG/SVG blueprints (`@marrow/render-svg`), and documentation components (`@marrow/ui`, `docs/`)—follows this specification so the product never drifts into noisy, generic UI.
+> **Canonical Active Preset (`b4iTlAlqi`)**: Marrow's live UI and compiler chrome run on `shadcn/ui` preset **`b4iTlAlqi`** (`style: base-rhea`, `@base-ui/react`, `neutral` OKLCH surfaces `#ffffff`/`#0a0a0a` & `#171717`, `--radius: 0.45rem` / `rounded-2xl` `13px`, `Inter` + `JetBrains Mono`, `@phosphor-icons/react`, and a separate sibling `rounded-2xl` resizable/split right inspector card). Whenever token numbers below (from the initial `PersonalDesignSystem` baseline) differ from `b4iTlAlqi`, follow **`AGENTS.md` → Design System & Progressive UI Rules (`b4iTlAlqi`)** as the active source of truth.
+
+Marrow's visual restraint and progressive disclosure principles derive from [`raiz-toff/PersonalDesignSystem`](https://github.com/raiz-toff/PersonalDesignSystem). Every surface in Marrow—compiled HTML diagrams (`@marrow/site`, `@marrow/visual`, `@marrow/runtime`), static PNG/SVG blueprints (`@marrow/render-svg`), and documentation components (`@marrow/ui`, `docs/`)—follows this specification so the product never drifts into noisy, generic UI.
 
 ## 1. Core Principles
 

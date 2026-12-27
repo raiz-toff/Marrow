@@ -46,7 +46,7 @@ export function ShellBlockViewer({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div className="hidden md:inline-flex items-center rounded-lg border border-border bg-background p-0.5">
+          <div className="hidden md:inline-flex h-7 items-center gap-0.5 rounded-2xl bg-muted p-[3px]">
             {(
               [
                 ['desktop', 'Desktop', DesktopIcon],
@@ -54,22 +54,26 @@ export function ShellBlockViewer({
                 ['mobile', 'Mobile', DeviceMobileIcon],
               ] as const
             ).map(([id, label, Icon]) => (
-              <Button
+              <button
                 key={id}
-                variant={viewport === id ? 'secondary' : 'ghost'}
-                size="icon-xs"
+                type="button"
                 aria-label={label}
                 aria-pressed={viewport === id}
                 onClick={() => setViewport(id)}
+                className={`inline-flex size-6 items-center justify-center rounded-2xl border transition-colors ${
+                  viewport === id
+                    ? 'border-transparent bg-background text-foreground shadow-2xs dark:border-input dark:bg-input/30'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <Icon />
-              </Button>
+                <Icon className="size-3.5" />
+              </button>
             ))}
           </div>
 
           <Button
             variant="outline"
-            size="icon-xs"
+            size="icon-sm"
             nativeButton={false}
             render={
               <a
@@ -86,7 +90,7 @@ export function ShellBlockViewer({
       </div>
 
       {/* Resizable iframe stage */}
-      <div className="overflow-hidden rounded-xl border border-border bg-muted/30 flex justify-center">
+      <div className="flex justify-center overflow-hidden rounded-2xl border border-border bg-muted/30">
         <iframe
           src={`/blocks/${name}`}
           title={`${name} — ${description}`}

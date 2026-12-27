@@ -58,8 +58,8 @@ export function CableBadge({
             'w-full transition-all',
             mode === 'trunk' && 'border-y border-emerald-500 h-2 bg-emerald-500/10',
             mode === 'tunnel' && 'border-b-2 border-dashed border-sky-500 h-0',
-            mode === 'peering' && 'border-b-2 border-dotted border-purple-500 h-0',
-            mode === 'stack' && 'h-1.5 rounded-full bg-indigo-500',
+            mode === 'peering' && 'border-b-2 border-dotted border-amber-500 h-0',
+            mode === 'stack' && 'h-1.5 rounded-full bg-sky-500',
             mode !== 'trunk' &&
               mode !== 'tunnel' &&
               mode !== 'peering' &&
@@ -69,7 +69,7 @@ export function CableBadge({
         />
 
         {/* Center badge chip */}
-        <div className="absolute flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-border bg-background shadow-xs text-xs font-mono font-semibold tabular-nums tracking-tight">
+        <div className="absolute flex h-6 items-center gap-1.5 rounded-2xl border border-border bg-background px-2.5 text-xs font-mono font-medium tabular-nums tracking-tight">
           {animated && (
             <span
               className={cn(
@@ -104,7 +104,7 @@ export function CableBadge({
             'w-8 transition-all',
             mode === 'trunk' && 'border-y border-emerald-500 h-1.5 bg-transparent',
             mode === 'tunnel' && 'border-b-2 border-dashed border-sky-500 h-0',
-            mode === 'peering' && 'border-b-2 border-dotted border-purple-500 h-0',
+            mode === 'peering' && 'border-b-2 border-dotted border-amber-500 h-0',
             mode !== 'trunk' &&
               mode !== 'tunnel' &&
               mode !== 'peering' &&
@@ -117,28 +117,28 @@ export function CableBadge({
           </span>
         )}
         {animated && (
-          <span className="absolute size-1.5 rounded-full bg-emerald-400 animate-ping" />
+          <span className="absolute size-1.5 rounded-full bg-emerald-400" />
         )}
       </span>
     );
   }
 
-  // Default: standalone badge
+  // Default: standalone base-rhea badge
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border border-border bg-card text-xs shadow-xs font-sans select-none',
+        'inline-flex h-7 items-center gap-2 rounded-2xl border border-border bg-card px-2.5 text-xs font-sans select-none',
         className,
       )}
     >
       {/* Cable line preview */}
-      <div className="relative flex items-center w-6 h-2 shrink-0">
+      <div className="relative flex items-center justify-center w-6 h-2 shrink-0">
         <span
           className={cn(
             'w-full h-0.5 rounded-full',
             mode === 'trunk' && 'border-y border-emerald-500 h-1.5 bg-transparent',
             mode === 'tunnel' && 'border-b border-dashed border-sky-500 h-0',
-            mode === 'peering' && 'border-b border-dotted border-purple-500 h-0',
+            mode === 'peering' && 'border-b border-dotted border-amber-500 h-0',
             mode !== 'trunk' &&
               mode !== 'tunnel' &&
               mode !== 'peering' &&
@@ -146,7 +146,10 @@ export function CableBadge({
           )}
         />
         {animated && (
-          <span className="absolute inset-0 animate-ping opacity-75 rounded-full bg-emerald-400" />
+          <span
+            className="absolute size-1.5 rounded-full"
+            style={{ backgroundColor: CABLE_STATUS_HEX[status] }}
+          />
         )}
       </div>
 
@@ -155,7 +158,7 @@ export function CableBadge({
       </span>
 
       {speed && (
-        <span className="font-mono text-xs tabular-nums px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold">
+        <span className="inline-flex h-5 items-center rounded-2xl bg-muted px-2 font-mono text-xs font-medium text-muted-foreground tabular-nums">
           {speed}
         </span>
       )}
