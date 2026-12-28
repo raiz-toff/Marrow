@@ -1,0 +1,270 @@
+---
+title: Switch
+description: Composable 1U network switch across 8 industry presets (24p/48p TOR, PoE+ LCM, 16x SFP+, 32x QSFP28 spine, 10-inch, desktop, DIN-rail), front/back faces, and NetBox device-type definitions.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="switch-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="48-Port High-Density PoE+ TOR + 4× 25G SFP28 Uplinks"
+    meta="preset='48x-rj45-4x-sfp28' · 1120u × 96u"
+    code={`<SwitchUnit
+  preset="48x-rj45-4x-sfp28"
+  ports={[
+    { port: 1, name: "Gi1/0/1", peer: "fw-01", peerPort: "ix0", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { port: 2, name: "Gi1/0/2", peer: "fw-02", peerPort: "ix0", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { port: 3, name: "Gi1/0/3", peer: "ap-floor-1", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+    { port: 4, name: "Gi1/0/4", peer: "ap-floor-2", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+    { port: 49, name: "SFP28-1", peer: "spine-01", peerPort: "et-0/0/1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "25G", transceiver: "25G-SR" },
+    { port: 50, name: "SFP28-2", peer: "spine-02", peerPort: "et-0/0/1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "25G", transceiver: "25G-SR" },
+  ]}
+/>`}
+  >
+    <SwitchUnit
+      preset="48x-rj45-4x-sfp28"
+      ports={[
+        { port: 1, name: "Gi1/0/1", peer: "fw-01", peerPort: "ix0", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { port: 2, name: "Gi1/0/2", peer: "fw-02", peerPort: "ix0", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { port: 3, name: "Gi1/0/3", peer: "ap-floor-1", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+        { port: 4, name: "Gi1/0/4", peer: "ap-floor-2", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+        { port: 13, name: "Gi1/0/13", peer: "pve-01", peerPort: "eno1", vlan: 20, color: "#19A9B8", speed: "1G" },
+        { port: 14, name: "Gi1/0/14", peer: "pve-02", peerPort: "eno1", vlan: 20, color: "#19A9B8", speed: "1G" },
+        { port: 49, name: "SFP28-1", peer: "spine-01", peerPort: "et-0/0/1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "25G", transceiver: "25G-SR" },
+        { port: 50, name: "SFP28-2", peer: "spine-02", peerPort: "et-0/0/1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "25G", transceiver: "25G-SR" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="16-Port PoE++ Switch with Left Flush OLED LCM Screen + 2× 10G SFP+"
+    meta="preset='16x-poe-lcm-2x-sfp+'"
+    code={`<SwitchUnit
+  preset="16x-poe-lcm-2x-sfp+"
+  telemetry={false}
+  ports={[
+    { port: 1, peer: "ap-living", vlan: 30, color: "#4cbc64", poe: "bt" },
+    { port: 2, peer: "ap-studio", vlan: 30, color: "#4cbc64", poe: "bt" },
+    { port: 3, peer: "cam-driveway", vlan: 50, color: "#fc7145", poe: "af" },
+    { port: 4, peer: "cam-garden", vlan: 50, color: "#fc7145", poe: "af" },
+    { port: "S1", peer: "agg-core", mode: "trunk", vlans: ["#58a9e9", "#4cbc64", "#fc7145"] },
+  ]}
+/>`}
+  >
+    <SwitchUnit
+      preset="16x-poe-lcm-2x-sfp+"
+      telemetry={false}
+      ports={[
+        { port: 1, peer: "ap-living", vlan: 30, color: "#4cbc64", poe: "bt" },
+        { port: 2, peer: "ap-studio", vlan: 30, color: "#4cbc64", poe: "bt" },
+        { port: 3, peer: "cam-driveway", vlan: 50, color: "#fc7145", poe: "af" },
+        { port: 4, peer: "cam-garden", vlan: 50, color: "#fc7145", poe: "af" },
+        { port: "S1", peer: "agg-core", mode: "trunk", vlans: ["#58a9e9", "#4cbc64", "#fc7145"] },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="32-Port 100G / 400G QSFP28 Data-Center Spine Switch (Front & Rear Redundant PSUs)"
+    meta="preset='32x-qsfp28-spine' · Front + Back"
+    code={`<div className="flex w-full flex-col gap-3">
+  <SwitchUnit
+    preset="32x-qsfp28-spine"
+    defaultConnected
+    telemetry={false}
+  />
+  <SwitchUnit
+    preset="32x-qsfp28-spine"
+    face="back"
+  />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <SwitchUnit
+        preset="32x-qsfp28-spine"
+        defaultConnected
+        telemetry={false}
+      />
+      <SwitchUnit
+        preset="32x-qsfp28-spine"
+        face="back"
+      />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="16-Port 10G/25G SFP+ Aggregation Switch + 2× 100G QSFP28 Uplinks"
+    meta="preset='16x-sfp+-spine'"
+    code={`<SwitchUnit
+  preset="16x-sfp+-spine"
+  telemetry={false}
+  ports={[
+    { port: 1, peer: "pve-01", color: "#19A9B8" },
+    { port: 2, peer: "pve-02", color: "#19A9B8" },
+    { port: 3, peer: "pve-03", color: "#19A9B8" },
+    { port: 4, peer: "truenas-nvme", color: "#58a9e9" },
+    { port: "Q1", peer: "spine-01", color: "#4cbc64" },
+    { port: "Q2", peer: "spine-02", color: "#4cbc64" },
+  ]}
+/>`}
+  >
+    <SwitchUnit
+      preset="16x-sfp+-spine"
+      telemetry={false}
+      ports={[
+        { port: 1, peer: "pve-01", color: "#19A9B8" },
+        { port: 2, peer: "pve-02", color: "#19A9B8" },
+        { port: 3, peer: "pve-03", color: "#19A9B8" },
+        { port: 4, peer: "truenas-nvme", color: "#58a9e9" },
+        { port: "Q1", peer: "spine-01", color: "#4cbc64" },
+        { port: "Q2", peer: "spine-02", color: "#4cbc64" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="10-Inch Homelab Mini-Rack 2.5G/10G Switch"
+    meta="preset='10in-8x-rj45-2x-sfp+' · 608u"
+    code={`<SwitchUnit
+  preset="10in-8x-rj45-2x-sfp+"
+  telemetry={false}
+  ports={[
+    { port: 1, peer: "router", color: "#58a9e9" },
+    { port: 2, peer: "pikvm", poe: "af", color: "#58a9e9" },
+    { port: 3, peer: "ap-mini", poe: "at", color: "#4cbc64" },
+    { port: "S1", peer: "nas-10g", color: "#19A9B8" },
+  ]}
+/>`}
+  >
+    <SwitchUnit
+      preset="10in-8x-rj45-2x-sfp+"
+      telemetry={false}
+      ports={[
+        { port: 1, peer: "router", color: "#58a9e9" },
+        { port: 2, peer: "pikvm", poe: "af", color: "#58a9e9" },
+        { port: 3, peer: "ap-mini", poe: "at", color: "#4cbc64" },
+        { port: "S1", peer: "nas-10g", color: "#19A9B8" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Fanless Finned Desktop 8-Port PoE+ Switch"
+    meta="preset='desktop-8x-poe'"
+    code={`<SwitchUnit
+  preset="desktop-8x-poe"
+  telemetry={false}
+  ports={[
+    { port: 1, peer: "workstation", color: "#58a9e9" },
+    { port: 2, peer: "voip-desk", poe: "af", color: "#4cbc64" },
+    { port: "S1", peer: "idf-uplink", color: "#19A9B8" },
+  ]}
+/>`}
+  >
+    <SwitchUnit
+      preset="desktop-8x-poe"
+      telemetry={false}
+      ports={[
+        { port: 1, peer: "workstation", color: "#58a9e9" },
+        { port: 2, peer: "voip-desk", poe: "af", color: "#4cbc64" },
+        { port: "S1", peer: "idf-uplink", color: "#19A9B8" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Industrial DIN-Rail Switch & NetBox devicetype-library Adapter"
+    meta="preset='din-rail-6x-industrial' + netboxDeviceType"
+    code={`<div className="flex flex-col items-center gap-6 md:flex-row">
+  <SwitchUnit
+    preset="din-rail-6x-industrial"
+    telemetry={false}
+    ports={[
+      { port: "S1", peer: "ring-west", color: "#19A9B8" },
+      { port: "S2", peer: "ring-east", color: "#19A9B8" },
+      { port: 1, peer: "plc-01", poe: "at", color: "#4cbc64" },
+      { port: 2, peer: "ptz-cam", poe: "at", color: "#fc7145" },
+    ]}
+  />
+  <div className="w-full flex-1">
+    <SwitchUnit
+      telemetry={false}
+      defaultConnected
+      netboxDeviceType={{
+        manufacturer: "Arista",
+        model: "DCS-7280SR",
+        u_height: 1,
+        "console-ports": [{ name: "con0", type: "rj-45" }],
+        interfaces: [
+          ...Array.from({ length: 12 }, (_, i) => ({
+            name: \`Ethernet\${i + 1}\`,
+            type: "25gbase-x-sfp28",
+          })),
+          ...Array.from({ length: 4 }, (_, i) => ({
+            name: \`Ethernet\${i + 13}\`,
+            type: "100gbase-x-qsfp28",
+          })),
+        ],
+      }}
+    />
+  </div>
+</div>`}
+  >
+    <div className="flex w-full flex-col items-center gap-6 md:flex-row">
+      <SwitchUnit
+        preset="din-rail-6x-industrial"
+        telemetry={false}
+        ports={[
+          { port: "S1", peer: "ring-west", color: "#19A9B8" },
+          { port: "S2", peer: "ring-east", color: "#19A9B8" },
+          { port: 1, peer: "plc-01", poe: "at", color: "#4cbc64" },
+          { port: 2, peer: "ptz-cam", poe: "at", color: "#fc7145" },
+        ]}
+      />
+      <div className="w-full flex-1">
+        <SwitchUnit
+          telemetry={false}
+          defaultConnected
+          netboxDeviceType={{
+            manufacturer: "Arista",
+            model: "DCS-7280SR",
+            u_height: 1,
+            "console-ports": [{ name: "con0", type: "rj-45" }],
+            interfaces: [
+              ...Array.from({ length: 12 }, (_, i) => ({
+                name: `Ethernet${i + 1}`,
+                type: "25gbase-x-sfp28",
+              })),
+              ...Array.from({ length: 4 }, (_, i) => ({
+                name: `Ethernet${i + 13}`,
+                type: "100gbase-x-qsfp28",
+              })),
+            ],
+          }}
+        />
+      </div>
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/switch-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `SwitchPreset` | `'24x-rj45-4x-sfp+'` | Turnkey industry switch SKU preset (`19"`, `10"`, `desktop`, `din-rail`). |
+| `face` | `'front' \| 'back'` | `'front'` | Front port/OLED faceplate or rear redundant PSU/fan/TS35 DIN view. |
+| `modules` | `readonly SwitchModuleSpec[]` | — | Custom declarative bay definitions (`ports`, `lcm`, `leds`, `console`, `psu`, `vent`). |
+| `netboxDeviceType` | `NetBoxDeviceTypeInput` | — | Direct NetBox `devicetype-library` YAML/JSON device definition. |
+| `ports` | `readonly SwitchPortAssignment[]` | `[]` | Sparse per-port peer, VLAN, trunk, PoE class, and optic SKU assignments. |
+| `defaultConnected` | `boolean` | `false` | Marks unassigned switch ports as active (`true`) or unpatched (`false`). |
+| `telemetry` | `boolean` | `true` | Shows 1-line monochrome active port telemetry strip on hover or pin. |

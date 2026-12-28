@@ -4,7 +4,8 @@ Marrow compiles declarative network topology YAML (`input/*.yaml`) into self-con
 
 ## Product Scope & Hard Boundaries
 - **100% Automated Compiler (Zero Drag-and-Drop / Zero Manual Editor)**: Marrow is strictly a declarative YAML-to-diagram compiler driven by YAML, CLI, and AI agents. Never build manual drag-and-drop node editors, manual cable-drawing UIs, or browser editing playgrounds.
-- **Pure Diagram Tool (No NSoT / IPAM Platform)**: Keep Marrow focused strictly on diagram compilation, visual semantics, and static/interactive artifacts.
+- **Pure Diagram Tool (No NSoT / IPAM / Live Monitoring Platform)**: Keep Marrow focused strictly on diagram compilation, physical/architectural visual semantics, and static/interactive artifacts.
+- **Static Architectural Facts Only (Zero Fake Live Telemetry Slop)**: Marrow renders declarative architecture and physical wiring data authored by the user (hostnames, models, IPs/CIDRs, VLANs, port assignments, `peer:port`, line rates, cable media, PoE class, rated PSU/UPS/drive capacity). **Never** add simulated live NOC/SNMP telemetry metrics (`°C` temps, `TX/RX dBm` optical readings, live wattage/load `%`, battery runtime countdowns, `ms` RTT, session uptimes, prefix counters, or connected client counts) to any UI component or diagram surface.
 
 ## Design System & Progressive UI Rules (`shadcn` Preset `b4iTlAlqi`)
 
@@ -39,9 +40,11 @@ All surfaces — compiled HTML diagrams (`@marrow/visual`, `@marrow/site`, `@mar
    - Never list upstream `shadcn/ui` or third-party primitives (`tabs`, `sidebar`, `resizable`, `dropdown-menu`, etc.) under `UI → Components` or `scripts/build-registry.mjs`, even when themed with `b4iTlAlqi`.
    - Never list non-reusable shell internals (such as the Inspector) as standalone components; keep them inside the App Shell.
    - Reserve `UI → Components` strictly for reusable, Marrow-engineered network domain components.
-3. **Step-by-Step Pacing**: Grow the design system progressively one piece at a time as directed by the user — never bulk-rewrite components ahead of the current step.
-4. **UI Docs Minimalism (`ui.shadcn.com` Standard)**: Keep `/docs/ui/**` pages razor-clean: 1-line description, live interactive preview, 1-line install command, and compact props table. No philosophy essays and no `fd-*` Fumadocs token leaks inside UI previews.
-5. **Fast Iteration (Defer `npm run demos`)**: During live UI/compiler work, only run `npm run compile` + targeted `vitest` + dev server reload (`127.0.0.1:5200` & `127.0.0.1:3000`). Run `npm run demos` once at the end when changes are finalized.
+3. **Step-by-Step Pacing & 4-Layer Hardware Grammar**: Grow `@marrow/ui` progressively (`Layer 0: @marrow/hardware-defs` `96u×U` linear CAD pitch → `Layer 1: ports/` `.portSpec` → `Layer 2: modules/` `<ChassisFrame />` & `<PortBank />` across 5 form factors → `Layer 3: racks/ & devices/` turnkey presets + NetBox adapter) following `docs/UI_STANDARD.md` and `.agents/skills/marrow-ui/SKILL.md`. Classify every new device request via the SOP Decision Matrix (Preset vs. New Atom/Bay vs. New Class vs. Logical Schematic) and deduplicate sibling primitives via `registryDependencies`.
+4. **Pure Precision Vector SVG Hardware (Zero Three.js / WebGL / Inner HTML)**: Craft physical hardware primitives directly as industrial-design inline `<svg>` components using exact `<circle>`, `<rect rx>`, `<path>`, `<pattern>`, colon-free `sanitizeSvgId()` `<linearGradient>` depth, and roving-`tabIndex` SVG `<g role="button">` keyboard navigation (zero HTML `<button>`/`<div>` inside `<svg>`). Never use Three.js polygon projection or runtime WebGL.
+5. **Recursive Rule & Taste Enforcement**: Whenever user feedback refines a design rule or catches a flaw, update `.agents/skills/marrow-ui/SKILL.md` and add an automated check in `packages/ui/test/ui-contract.test.ts` in the **same turn** so mistakes never repeat.
+6. **UI Docs Minimalism (`ui.shadcn.com` Standard)**: Keep `/docs/ui/**` pages razor-clean: 1-line description, live interactive preview, 1-line install command, and compact props table. No philosophy essays and no `fd-*` Fumadocs token leaks inside UI previews.
+7. **Fast Iteration (Defer `npm run demos`)**: During live UI/compiler work, only run `npm run compile` + targeted `vitest` + dev server reload (`127.0.0.1:5200` & `127.0.0.1:3000`). Run `npm run demos` once at the end when changes are finalized.
 
 ### 4. Known Gotchas (Check Proactively)
 - **RSC `"use client"` on Added `shadcn` Primitives**: After `npx shadcn@latest add`, verify generated `docs/components/ui/*.tsx` files importing `@base-ui/react/*` or `@phosphor-icons/react` carry `"use client"` at line 1.
@@ -55,7 +58,7 @@ All surfaces — compiled HTML diagrams (`@marrow/visual`, `@marrow/site`, `@mar
 | Mode | Trigger | Context to Load | Invariant / Boundary |
 | :--- | :--- | :--- | :--- |
 | **Mode 1: Network Diagrams** | Creating, importing, or editing network topologies | Load `.agents/skills/marrow-topology/SKILL.md` | Author in `input/`. Run `validate` & `snapshot`. **Do NOT read `packages/` source code.** |
-| **Mode 2: Compiler & UI Coding** | Modifying Marrow packages, shell, or `@marrow/ui` | Read `DESIGN.md`, `.agents/skills/shadcn/SKILL.md` (for UI), `contributing/packages.mdx` & `architecture.mdx` | Modify `packages/` or `docs/`. Run `npm run compile` & `vitest`. **Do NOT load `marrow-topology`.** |
+| **Mode 2: Compiler & UI Coding** | Modifying Marrow packages, shell, or `@marrow/ui` | Read `DESIGN.md`, `.agents/skills/marrow-ui/SKILL.md`, `.agents/skills/shadcn/SKILL.md` (for UI), `contributing/packages.mdx` & `architecture.mdx` | Modify `packages/` or `docs/`. Run `npm run compile` & `vitest`. **Do NOT load `marrow-topology`.** |
 | **Mode 3: Writing Docs / ADRs** | Writing technical docs, ADRs, or runbooks | Load `.agents/skills/technical-documentation/SKILL.md` | Follow Diátaxis framework standards. Use Nygard format for ADRs. |
 
 ## Quick Command Reference

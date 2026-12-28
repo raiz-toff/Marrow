@@ -391,9 +391,9 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
       )}
     >
       {floatingActions && (
-        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 pointer-events-auto">
+        <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1.5 pointer-events-auto">
           {presets && presets.length > 0 && (
-            <div className="inline-flex h-7 items-center gap-0.5 rounded-2xl bg-muted/95 p-[3px] text-muted-foreground">
+            <div className="inline-flex h-7 items-center gap-0.5 rounded-xl bg-muted/95 p-[3px] text-muted-foreground">
               {presets.map((p) => {
                 const isActive = activeSrc === p.src;
                 return (
@@ -403,7 +403,7 @@ export const MarrowEmbed = forwardRef<HTMLIFrameElement, MarrowEmbedProps>(funct
                     aria-pressed={isActive}
                     onClick={() => setActiveSrc(p.src)}
                     className={cn(
-                      'inline-flex h-full items-center justify-center rounded-2xl border border-transparent px-2.5 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                      'inline-flex h-full items-center justify-center rounded-lg border border-transparent px-2.5 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                       isActive
                         ? 'bg-background text-foreground shadow-2xs dark:border-input dark:bg-input/30'
                         : 'text-muted-foreground hover:text-foreground',

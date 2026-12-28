@@ -1,0 +1,140 @@
+---
+title: Drive Bay
+description: Dual-mode 3.5-inch LFF, 2.5-inch SFF, and EDSFF E1.S NVMe carrier sled cage mountable standalone or inside ChassisFrame.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="drive-bay">
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 16-Bay EDSFF E1.S NVMe All-Flash Array (Mounted Inside ChassisFrame)"
+    meta="media='nvme-e1s' · 19-Inch 1U"
+    code={`<ChassisFrame formFactor="rack-19in" u={1}>
+  <StatusLedCluster vendorLabel="MARROW" modelLabel="NVME-16E" />
+  <LcmScreenBay mode="system" primaryMetric="122TB" secondaryMetric="ZFS · ONLINE" />
+  <DriveBay
+    media="nvme-e1s"
+    bays={16}
+    defaultCapacity="7.68T"
+    drives={[
+      { bay: 1, state: "active" },
+      { bay: 2, state: "active" },
+      { bay: 15, state: "spare" },
+      { bay: 16, state: "empty" },
+    ]}
+  />
+  <PortBank rows={1} density="1u-compact" align="right">
+    <QsfpPort label="Q1" color="#19A9B8" />
+    <QsfpPort label="Q2" color="#19A9B8" />
+  </PortBank>
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="rack-19in" u={1}>
+      <StatusLedCluster vendorLabel="MARROW" modelLabel="NVME-16E" />
+      <LcmScreenBay mode="system" primaryMetric="122TB" secondaryMetric="ZFS · ONLINE" />
+      <DriveBay
+        media="nvme-e1s"
+        bays={16}
+        defaultCapacity="7.68T"
+        drives={[
+          { bay: 1, state: "active" },
+          { bay: 2, state: "active" },
+          { bay: 15, state: "rebuild" },
+          { bay: 16, state: "empty" },
+        ]}
+      />
+      <PortBank rows={1} density="1u-compact" align="right">
+        <QsfpPort label="Q1" color="#19A9B8" />
+        <QsfpPort label="Q2" color="#19A9B8" />
+      </PortBank>
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="2U 12-Bay 3.5-Inch LFF Enterprise NAS Storage Chassis"
+    meta="media='hdd-3.5' · u={2} (192u Linear Pitch)"
+    code={`<ChassisFrame formFactor="rack-19in" u={2}>
+  <StatusLedCluster vendorLabel="MARROW" modelLabel="NAS-12LFF" />
+  <DriveBay
+    media="hdd-3.5"
+    bays={12}
+    rows={3}
+    defaultCapacity="20TB"
+    drives={[
+      { bay: 1, state: "active" },
+      { bay: 2, state: "active" },
+      { bay: 8, state: "fault" },
+      { bay: 11, state: "empty" },
+      { bay: 12, state: "empty" },
+    ]}
+  />
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="rack-19in" u={2}>
+      <StatusLedCluster vendorLabel="MARROW" modelLabel="NAS-12LFF" />
+      <DriveBay
+        media="hdd-3.5"
+        bays={12}
+        rows={3}
+        defaultCapacity="20TB"
+        drives={[
+          { bay: 1, state: "active" },
+          { bay: 2, state: "active" },
+          { bay: 8, state: "fault" },
+          { bay: 11, state: "empty" },
+          { bay: 12, state: "empty" },
+        ]}
+      />
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Standalone 8-Bay 2.5-Inch SFF Enterprise SSD Cage"
+    meta="media='ssd-2.5' · Static Pool Assignment"
+    code={`<DriveBay
+  media="ssd-2.5"
+  bays={8}
+  defaultCapacity="3.84T"
+  drives={[
+    { bay: 1, pool: "CEPH-OSD-01", state: "active" },
+    { bay: 2, pool: "CEPH-OSD-02", state: "online" },
+    { bay: 7, pool: "CEPH-SPARE", state: "spare" },
+    { bay: 8, state: "empty" },
+  ]}
+/>`}
+  >
+    <div className="w-full max-w-xl">
+      <DriveBay
+        media="ssd-2.5"
+        bays={8}
+        defaultCapacity="3.84T"
+        drives={[
+          { bay: 1, pool: "CEPH-OSD-01", state: "active" },
+          { bay: 2, pool: "CEPH-OSD-02", state: "online" },
+          { bay: 7, pool: "CEPH-SPARE", state: "spare" },
+          { bay: 8, state: "empty" },
+        ]}
+      />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/drive-bay
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `media` | `'hdd-3.5' \| 'ssd-2.5' \| 'nvme-e1s'` | `'ssd-2.5'` | Physical hot-swap storage carrier standard. |
+| `bays` | `number` | `8` | Total carrier slots in the cage matrix. |
+| `rows` | `1 \| 2 \| 3 \| 4` | auto | Horizontal carrier row count (ignored for vertical `nvme-e1s`). |
+| `drives` | `readonly DriveSledAssignment[]` | `[]` | Sparse per-bay capacity, pool, and sled assignment states. |
+| `defaultCapacity` | `string` | auto | Default silkscreen capacity stamp (`'16TB'`, `'3.84T'`, `'7.68T'`). |
+| `unloaded` | `boolean` | `false` | Renders unassigned slots as blank filler caddies instead of online drives. |
+| `telemetry` | `boolean` | `true` | Shows 1-line active bay telemetry strip when rendered standalone. |

@@ -46,7 +46,7 @@ export function ShellBlockViewer({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div className="hidden md:inline-flex h-7 items-center gap-0.5 rounded-2xl bg-muted p-[3px]">
+          <div className="hidden md:inline-flex h-7 items-center gap-0.5 rounded-xl bg-muted p-[3px]">
             {(
               [
                 ['desktop', 'Desktop', DesktopIcon],
@@ -60,7 +60,7 @@ export function ShellBlockViewer({
                 aria-label={label}
                 aria-pressed={viewport === id}
                 onClick={() => setViewport(id)}
-                className={`inline-flex size-6 items-center justify-center rounded-2xl border transition-colors ${
+                className={`inline-flex size-full px-1.5 items-center justify-center rounded-lg border transition-colors ${
                   viewport === id
                     ? 'border-transparent bg-background text-foreground shadow-2xs dark:border-input dark:bg-input/30'
                     : 'border-transparent text-muted-foreground hover:text-foreground'

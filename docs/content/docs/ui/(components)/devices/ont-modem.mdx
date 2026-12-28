@@ -1,0 +1,63 @@
+---
+title: ONT / 5G Modem
+description: ISP demarcation XGS-PON / GPON Optical Network Terminal and 5G cellular CPE desktop enclosures with keyed green SC/APC fiber bore and WAN handoff.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="ont-modem">
+  <ShowcaseItem
+    colSpan={2}
+    title="10G XGS-PON Fiber Demarcation ONT (Keyed Green SC/APC + 10G Handoff)"
+    meta="preset='xgs-pon-10g'"
+    code={`<OntModem
+  name="ont-01"
+  preset="xgs-pon-10g"
+  carrier="XGS-PON · 10G"
+  handoffPeer="fw-01:WAN"
+/>`}
+  >
+    <OntModem
+      name="ont-01"
+      preset="xgs-pon-10g"
+      carrier="XGS-PON · 10G"
+      handoffPeer="fw-01:WAN"
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="4-Port GPON Bridge ONT"
+    meta="preset='gpon-4p-bridge'"
+    code={`<OntModem name="ont-branch" preset="gpon-4p-bridge" carrier="GPON · 2.5G" handoffPeer="fw-branch:igc0" />`}
+  >
+    <OntModem name="ont-branch" preset="gpon-4p-bridge" carrier="GPON · 2.5G" handoffPeer="fw-branch:igc0" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="5G Sub-6 WWAN Failover CPE (Dual RP-SMA MIMO)"
+    meta="preset='5g-wwan-cpe'"
+    code={`<OntModem name="cpe-5g-01" preset="5g-wwan-cpe" carrier="5G WWAN · Band n78" handoffPeer="fw-01:WAN2" />`}
+  >
+    <OntModem
+      name="cpe-5g-01"
+      preset="5g-wwan-cpe"
+      carrier="5G WWAN · Band n78"
+      handoffPeer="fw-01:WAN2"
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/ont-modem
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | `'ont-01'` | Demarcation device hostname. |
+| `preset` | `'xgs-pon-10g' \| 'gpon-4p-bridge' \| '5g-wwan-cpe'` | `'xgs-pon-10g'` | Demarcation hardware archetype. |
+| `carrier` | `string` | `'XGS-PON · 10G'` | Static ISP circuit or WAN media label. |
+| `handoffPeer` | `string` | — | Downstream firewall/router WAN port (`device:port`). |
+| `status` | `DeviceStatus` | `'up'` | Architectural link status LED. |

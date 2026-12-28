@@ -1,0 +1,100 @@
+---
+title: Device Node
+description: Tight hugging topology device chip with inset status LED, 1px hairline port trigger, and progressive-disclosure inline hardware port strip.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="device-node">
+  <ShowcaseItem
+    colSpan={2}
+    title="Expanded Device Node — Inline Port Strip with VLAN Pips & Peer Labels"
+    meta="defaultExpanded · 8× 2.5G PoE+ + 2× 10G SFP+"
+    code={`<DeviceNode
+  name="core-sw"
+  model="SG3210XHP-M2 · 8× 2.5G PoE+"
+  ip="10.20.10.2"
+  role="switch"
+  defaultExpanded
+  ports={[
+    { port: 1, peer: "pfsense", peerPort: "ix0", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+    { port: 2, peer: "pfsense", peerPort: "ix1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+    { port: 3, peer: "atlas", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { port: 4, peer: "work-dock", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { port: 5, peer: "pikvm", vlan: 10, color: "#f2af54", poe: "af", speed: "1G" },
+    { port: 6, peer: "slzb-06", vlan: 40, color: "#4cbc64", poe: "af", speed: "100M" },
+    { port: "S1", media: "sfp+", peer: "hydra", mode: "trunk", vlans: ["#58a9e9", "#19A9B8"], speed: "10G" },
+    { port: "S2", media: "sfp+", peer: "vault", vlan: 20, color: "#19A9B8", speed: "10G" },
+  ]}
+/>`}
+  >
+    <DeviceNode
+      name="core-sw"
+      model="SG3210XHP-M2 · 8× 2.5G PoE+"
+      ip="10.20.10.2"
+      role="switch"
+      defaultExpanded
+      ports={[
+        { port: 1, peer: "pfsense", peerPort: "ix0", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+        { port: 2, peer: "pfsense", peerPort: "ix1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+        { port: 3, peer: "atlas", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { port: 4, peer: "work-dock", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { port: 5, peer: "pikvm", vlan: 10, color: "#f2af54", poe: "af", speed: "1G" },
+        { port: 6, peer: "slzb-06", vlan: 40, color: "#4cbc64", poe: "af", speed: "100M" },
+        { port: "S1", media: "sfp+", peer: "hydra", mode: "trunk", vlans: ["#58a9e9", "#19A9B8"], speed: "10G" },
+        { port: "S2", media: "sfp+", peer: "vault", vlan: 20, color: "#19A9B8", speed: "10G" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Compact Resting Tier-1 Nodes (Click Node or Port Hairline to Expand)"
+    meta="w-fit Hugging Chips · Zero Dead Padding"
+    code={`<div className="flex flex-wrap items-start gap-3">
+  <DeviceNode
+    name="fw-edge-01"
+    ip="10.10.10.1"
+    role="firewall"
+    ports={[
+      { port: "WAN", media: "pon", peer: "ont-01", color: "#4cbc64", speed: "10G" },
+      { port: "S1", media: "sfp+", peer: "core-sw", mode: "trunk", vlans: ["#58a9e9", "#19A9B8"], speed: "10G" },
+    ]}
+  />
+  <DeviceNode name="pve-01" ip="10.10.10.11" role="server" status="up" />
+  <DeviceNode name="truenas-backup" ip="10.10.20.5" role="nas" status="degraded" />
+</div>`}
+  >
+    <div className="flex flex-wrap items-start justify-center gap-3">
+      <DeviceNode
+        name="fw-edge-01"
+        ip="10.10.10.1"
+        role="firewall"
+        ports={[
+          { port: "WAN", media: "pon", peer: "ont-01", color: "#4cbc64", speed: "10G" },
+          { port: "S1", media: "sfp+", peer: "core-sw", mode: "trunk", vlans: ["#58a9e9", "#19A9B8"], speed: "10G" },
+        ]}
+      />
+      <DeviceNode name="pve-01" ip="10.10.10.11" role="server" status="up" />
+      <DeviceNode name="truenas-backup" ip="10.10.20.5" role="nas" status="degraded" />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/device-node
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | required | Device hostname. |
+| `ip` | `string` | — | Monospace management IPv4/IPv6 or FQDN. |
+| `model` | `string` | — | Hardware model subtitle. |
+| `role` | `DeviceRole \| string` | `'switch'` | Role glyph (`switch`, `router`, `firewall`, `server`, `nas`, `ap`, `wan`). |
+| `status` | `DeviceStatus` | `'up'` | Inset status LED (`up`, `degraded`, `down`, `planned`). |
+| `ports` | `readonly DeviceNodePortSpec[]` | `[]` | Physical/logical ports disclosed when expanded. |
+| `defaultExpanded` | `boolean` | `false` | Initial port-strip expansion state. |
+| `surfaceColor` | `string` | — | Custom anodized chassis & port-deck finish color (or `--hw-surface`). |

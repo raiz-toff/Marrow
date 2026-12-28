@@ -1,0 +1,62 @@
+---
+title: USB-C
+description: Type-C out-of-band serial console and KVM receptacle cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="usb-c-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="Reversible Wafer · Type-C"
+    code={`<UsbCPort size="lg" label="USB" />\n<UsbCPort label="USB" />`}
+  >
+    <div className="flex items-end gap-4">
+      <UsbCPort size="lg" label="USB" />
+      <UsbCPort label="USB" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Console, KVM & Idle States"
+    meta="OOB Management"
+    code={`<UsbCPort label="CON" color="#19A9B8" />\n<UsbCPort label="KVM" color="#58a9e9" />\n<UsbCPort label="PWR" poe color="#f2af54" />\n<UsbCPort label="IDLE" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <UsbCPort label="CON" color="#19A9B8" />
+      <UsbCPort label="KVM" color="#58a9e9" />
+      <UsbCPort label="PWR" poe color="#f2af54" />
+      <UsbCPort label="IDLE" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="4-Port KVM Console Cluster Gang"
+    meta="PortGroup · USB-C Bank"
+    code={`<PortGroup label="KVM · U1-U4">\n  <UsbCPort label="U1" color="#58a9e9" />\n  <UsbCPort label="U2" color="#58a9e9" />\n  <UsbCPort label="U3" color="#4cbc64" />\n  <UsbCPort label="U4" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup label="KVM · U1-U4">
+      <UsbCPort label="U1" color="#58a9e9" />
+      <UsbCPort label="U2" color="#58a9e9" />
+      <UsbCPort label="U3" color="#4cbc64" />
+      <UsbCPort label="U4" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/usb-c-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Silkscreen USB port ID (`USB`, `CON`, `U1`). |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Link LED state. |
+| `poe` | `boolean \| 'af' \| 'at' \| 'bt'` | — | Lights USB-PD power delivery SMD LED. |
+| `color` | `string` | `'#58a9e9'` | Circuit color insert hex. |
+| `connected` | `boolean` | `true` | `false` renders unpatched USB-C port. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

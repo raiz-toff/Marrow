@@ -1,0 +1,64 @@
+---
+title: Console
+description: Glacier-collared out-of-band RJ45 rollover serial console cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="console-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="OOB · Glacier Identification Collar"
+    code={`<ConsolePort size="lg" label="CON" />\n<ConsolePort label="CON" />`}
+  >
+    <div className="flex items-end gap-4">
+      <ConsolePort size="lg" label="CON" />
+      <ConsolePort label="CON" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Active, Row-2 Flipped & Unpatched"
+    meta="115200 8N1"
+    code={`<ConsolePort label="CON" status="up" />\n<ConsolePort label="AUX" status="degraded" color="#f2af54" />\n<ConsolePort label="R2" labelPosition="bottom" />\n<ConsolePort label="IDLE" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <ConsolePort label="CON" status="up" />
+      <ConsolePort label="AUX" status="degraded" color="#f2af54" />
+      <ConsolePort label="R2" labelPosition="bottom" />
+      <ConsolePort label="IDLE" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="1×6 Out-of-Band Terminal Server Bank"
+    meta="PortGroup · Serial Console Concentrator"
+    code={`<PortGroup label="OOB TERMINAL · TTY1-TTY6">\n  <ConsolePort label="T1" />\n  <ConsolePort label="T2" />\n  <ConsolePort label="T3" />\n  <ConsolePort label="T4" />\n  <ConsolePort label="T5" connected={false} />\n  <ConsolePort label="T6" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup label="OOB TERMINAL · TTY1-TTY6">
+      <ConsolePort label="T1" />
+      <ConsolePort label="T2" />
+      <ConsolePort label="T3" />
+      <ConsolePort label="T4" />
+      <ConsolePort label="T5" connected={false} />
+      <ConsolePort label="T6" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/console-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Silkscreen console ID (`CON`, `AUX`, `T1`..`T48`). |
+| `labelPosition` | `'top' \| 'bottom' \| 'none'` | `'top'` | `'bottom'` flips 8P8C latch & silkscreen for row-2 concentrator banks. |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Session link LED state. |
+| `color` | `string` | `'#19A9B8'` | Identification insert bar colour hex. |
+| `connected` | `boolean` | `true` | `false` renders unpatched console port. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

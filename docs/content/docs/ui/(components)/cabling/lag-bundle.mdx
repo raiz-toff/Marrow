@@ -1,0 +1,87 @@
+---
+title: LAG Bundle
+description: Multi-strand 802.3ad LACP, MLAG, and Linux bond link aggregation schematic with midpoint aggregation collar ring and per-member health.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="lag-bundle">
+  <ShowcaseItem
+    colSpan={2}
+    title="4× 25G MLAG / vPC Storage Trunk (100G Aggregate)"
+    meta="4 Active Collecting/Distributing Strands"
+    code={`<LagBundle
+  name="Port-Channel10"
+  protocol="MLAG · LACP"
+  fromDevice="leaf-pair"
+  toDevice="nvme-san-01"
+  aggregateSpeed="100G"
+  members={[
+    { label: "leaf-a:et1 ↔ san:p0", speed: "25G", status: "up" },
+    { label: "leaf-a:et2 ↔ san:p1", speed: "25G", status: "up" },
+    { label: "leaf-b:et1 ↔ san:p2", speed: "25G", status: "up" },
+    { label: "leaf-b:et2 ↔ san:p3", speed: "25G", status: "up" },
+  ]}
+/>`}
+  >
+    <LagBundle
+      name="Port-Channel10"
+      protocol="MLAG · LACP"
+      fromDevice="leaf-pair"
+      toDevice="nvme-san-01"
+      aggregateSpeed="100G"
+      members={[
+        { label: "leaf-a:et1 ↔ san:p0", speed: "25G", status: "up" },
+        { label: "leaf-a:et2 ↔ san:p1", speed: "25G", status: "up" },
+        { label: "leaf-b:et1 ↔ san:p2", speed: "25G", status: "up" },
+        { label: "leaf-b:et2 ↔ san:p3", speed: "25G", status: "up" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Degraded LACP Bond — Single Failed Member Highlighted Inside Active Collar"
+    meta="2/3 Members Active · 1 Down"
+    code={`<LagBundle
+  name="bond0"
+  protocol="802.3ad LACP"
+  fromDevice="core-sw"
+  toDevice="pve-01"
+  aggregateSpeed="20G (Degraded)"
+  members={[
+    { label: "S1 ↔ enp1s0f0", speed: "10G", status: "up" },
+    { label: "S2 ↔ enp1s0f1", speed: "10G", status: "up" },
+    { label: "S3 ↔ enp2s0f0", speed: "10G", status: "down" },
+  ]}
+/>`}
+  >
+    <LagBundle
+      name="bond0"
+      protocol="802.3ad LACP"
+      fromDevice="core-sw"
+      toDevice="pve-01"
+      aggregateSpeed="20G (Degraded)"
+      members={[
+        { label: "S1 ↔ enp1s0f0", speed: "10G", status: "up" },
+        { label: "S2 ↔ enp1s0f1", speed: "10G", status: "up" },
+        { label: "S3 ↔ enp2s0f0", speed: "10G", status: "down" },
+      ]}
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/lag-bundle
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | `'po1'` | Logical port-channel / bond interface identifier. |
+| `protocol` | `string` | `'802.3ad LACP'` | Link aggregation control protocol label. |
+| `fromDevice` | `string` | `'core-sw-01'` | Left chassis hostname. |
+| `toDevice` | `string` | `'truenas-01'` | Right chassis hostname. |
+| `members` | `readonly LagMemberSpec[]` | 2× 25G | Individual physical member strands and link states. |

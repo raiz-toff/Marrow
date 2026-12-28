@@ -1,0 +1,50 @@
+---
+title: Subnet Bar
+description: Interactive proportional IPv4 and IPv6 CIDR block partition bar showing child subnet capacities, VLAN bindings, and unallocated space.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="subnet-bar">
+  <ShowcaseItem
+    colSpan={2}
+    title="/21 Enterprise Campus Supernet Partitioned Across /22, /23, /24 & /25 Blocks"
+    meta="2,046 Usable Hosts · Proportional Flex Segments"
+    code={`<SubnetBar
+  supernet="10.10.0.0/21"
+  title="VRF-CAMPUS"
+  subnets={[
+    { cidr: "10.10.0.0/22", name: "K8s & Hypervisors", vlan: 20, color: "#19A9B8" },
+    { cidr: "10.10.4.0/23", name: "Employee Wi-Fi", vlan: 30, color: "#4cbc64" },
+    { cidr: "10.10.6.0/24", name: "Core Management", vlan: 10, color: "#58a9e9" },
+    { cidr: "10.10.7.0/25", name: "Public DMZ", vlan: 40, color: "#f2af54" },
+    { cidr: "10.10.7.128/25", name: "Reserved / Free", free: true },
+  ]}
+/>`}
+  >
+    <SubnetBar
+      supernet="10.10.0.0/21"
+      title="VRF-CAMPUS"
+      subnets={[
+        { cidr: "10.10.0.0/22", name: "K8s & Hypervisors", vlan: 20, color: "#19A9B8" },
+        { cidr: "10.10.4.0/23", name: "Employee Wi-Fi", vlan: 30, color: "#4cbc64" },
+        { cidr: "10.10.6.0/24", name: "Core Management", vlan: 10, color: "#58a9e9" },
+        { cidr: "10.10.7.0/25", name: "Public DMZ", vlan: 40, color: "#f2af54" },
+        { cidr: "10.10.7.128/25", name: "Reserved / Free", free: true },
+      ]}
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/subnet-bar
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `supernet` | `string` | `'10.10.0.0/21'` | Parent CIDR block. |
+| `title` | `string` | — | Optional VRF or site title. |
+| `subnets` | `readonly SubnetSliceSpec[]` | required | Child subnet blocks (`cidr`, `name`, `vlan`, `color`, `free`). |

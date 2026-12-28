@@ -1,0 +1,92 @@
+---
+title: VLAN & Trunk
+description: IEEE 802.1Q VLAN tag chip and single-surface 802.1ad QinQ trunk bar separating Native PVID from Allowed Tagged VLANs.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="vlan-badge">
+  <ShowcaseItem
+    colSpan={2}
+    title="Standalone IEEE 802.1Q VLAN Badges"
+    meta="6px Pre-Attentive OKLCH Signal Dots"
+    code={`<div className="flex flex-wrap gap-2">
+  <VlanBadge vlan={1} name="Default" native color="#737373" />
+  <VlanBadge vlan={10} name="Infra Mgmt" cidr="10.10.10.0/24" color="#58a9e9" />
+  <VlanBadge vlan={20} name="ZFS Storage" cidr="10.10.20.0/24" color="#19A9B8" />
+  <VlanBadge vlan={30} name="Trusted Wi-Fi" cidr="10.10.30.0/24" color="#4cbc64" />
+  <VlanBadge vlan={50} name="CCTV Isolated" cidr="10.10.50.0/24" color="#fc7145" />
+</div>`}
+  >
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <VlanBadge vlan={1} name="Default" native color="#737373" />
+      <VlanBadge vlan={10} name="Infra Mgmt" cidr="10.10.10.0/24" color="#58a9e9" />
+      <VlanBadge vlan={20} name="ZFS Storage" cidr="10.10.20.0/24" color="#19A9B8" />
+      <VlanBadge vlan={30} name="Trusted Wi-Fi" cidr="10.10.30.0/24" color="#4cbc64" />
+      <VlanBadge vlan={50} name="CCTV Isolated" cidr="10.10.50.0/24" color="#fc7145" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="802.1Q Trunk Bar (1px Hairline Split: Interface · Native PVID · Tagged VLANs)"
+    meta="Zero Nested Boxes"
+    code={`<VlanTrunkBar
+  interfaceName="core-sw:S1 → fw-01:ix0"
+  nativeVlan={{ vlan: 99, name: "Transit" }}
+  taggedVlans={[
+    { vlan: 10, name: "Mgmt", color: "#58a9e9" },
+    { vlan: 20, name: "Storage", color: "#19A9B8" },
+    { vlan: 30, name: "Wi-Fi", color: "#4cbc64" },
+    { vlan: 40, name: "IoT", color: "#f2af54" },
+  ]}
+/>`}
+  >
+    <VlanTrunkBar
+      interfaceName="core-sw:S1 → fw-01:ix0"
+      nativeVlan={{ vlan: 99, name: "Transit" }}
+      taggedVlans={[
+        { vlan: 10, name: "Mgmt", color: "#58a9e9" },
+        { vlan: 20, name: "Storage", color: "#19A9B8" },
+        { vlan: 30, name: "Wi-Fi", color: "#4cbc64" },
+        { vlan: 40, name: "IoT", color: "#f2af54" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="802.1ad QinQ Double-Tagged Metro Carrier Trunk"
+    meta="sVlan={2100} · Dashed Outer Provider Wrapper"
+    code={`<VlanTrunkBar
+  interfaceName="metro-nid:et1"
+  sVlan={2100}
+  taggedVlans={[
+    { vlan: "100-120", name: "Customer C-VLANs", color: "#19A9B8" },
+  ]}
+/>`}
+  >
+    <VlanTrunkBar
+      interfaceName="metro-nid:et1"
+      sVlan={2100}
+      taggedVlans={[
+        { vlan: "100-120", name: "Customer C-VLANs", color: "#19A9B8" },
+      ]}
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/vlan-badge
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `vlan` | `number \| string` | required | IEEE 802.1Q VLAN ID or range. |
+| `name` | `string` | — | Broadcast domain label. |
+| `cidr` | `string` | — | Optional subnet CIDR. |
+| `color` | `string` | `'#58a9e9'` | Pre-attentive `6px` OKLCH dot color. |
+| `native` | `boolean` | `false` | Marks untagged `PVID` VLAN. |

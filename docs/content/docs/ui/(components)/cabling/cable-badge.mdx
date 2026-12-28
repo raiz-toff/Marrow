@@ -1,0 +1,71 @@
+---
+title: Cable Badge
+description: Inline L1 patch cord specification badge for Cat6A, OS2/OM4/OM5 fiber, DAC/AOC twinax, SC/APC PON, and PoE++ media.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="cable-badge">
+  <ShowcaseItem
+    title="Cat6A 2.5G / 10G PoE++ Copper Patch Cord"
+    meta="media='cat6a' · poe='bt'"
+    code={`<CableBadge media="cat6a" speed="2.5G" connector="RJ45" poe="bt" length="2m" />`}
+  >
+    <CableBadge media="cat6a" speed="2.5G" connector="RJ45" poe="bt" length="2m" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="OS2 Single-Mode 802.1Q Trunk Duplex Fiber"
+    meta="media='os2' · trunk"
+    code={`<CableBadge media="os2" speed="10G-LR" connector="LC-UPC" length="15m" trunk />`}
+  >
+    <CableBadge media="os2" speed="10G-LR" connector="LC-UPC" length="15m" trunk />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="OM4 Laser-Optimized Multimode 100G MPO"
+    meta="media='om4'"
+    code={`<CableBadge media="om4" speed="100G-SR4" connector="MPO-12" length="5m" trunk />`}
+  >
+    <CableBadge media="om4" speed="100G-SR4" connector="MPO-12" length="5m" trunk />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="FTTH XGS-PON Angled SC/APC Simplex Drop"
+    meta="media='pon'"
+    code={`<CableBadge media="pon" speed="10G" connector="SC-APC" />`}
+  >
+    <CableBadge media="pon" speed="10G" connector="SC-APC" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Passive Twinax Direct-Attach Copper (DAC)"
+    meta="media='dac'"
+    code={`<CableBadge media="dac" speed="25G" connector="SFP28" length="1m" />`}
+  >
+    <CableBadge media="dac" speed="25G" connector="SFP28" length="1m" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Redundant PDU AC Power Whip"
+    meta="media='power'"
+    code={`<CableBadge media="power" speed="208V · 14AWG" connector="C14→C13" length="1.2m" />`}
+  >
+    <CableBadge media="power" speed="208V · 14AWG" connector="C14→C13" length="1.2m" />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/cable-badge
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `media` | `CableMediaType` | `'cat6a'` | Physical L1 jacket standard (`cat6a`, `dac`, `os2`, `om4`, `om5`, `pon`, `console`, `power`). |
+| `speed` | `string` | — | Line rate or wire gauge (`'2.5G'`, `'100G'`, `'14AWG'`). |
+| `connector` | `string` | — | Termination plug (`'RJ45'`, `'LC-UPC'`, `'SC-APC'`, `'C14→C13'`). |
+| `poe` | `'af' \| 'at' \| 'bt'` | — | IEEE 802.3 PoE power delivery badge. |
+| `trunk` | `boolean` | `false` | Renders dual-rail 802.1Q trunk jacket glyph. |

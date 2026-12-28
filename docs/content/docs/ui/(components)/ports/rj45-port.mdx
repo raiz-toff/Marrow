@@ -1,0 +1,85 @@
+---
+title: RJ45
+description: 8P8C copper Ethernet keystone and switch MagJack cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="rj45-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="8P8C · 8 Gold Pins"
+    code={`<Rj45Port size="lg" label="01" poe="at" color="#58a9e9" />\n<Rj45Port label="01" poe="at" color="#58a9e9" />`}
+  >
+    <div className="flex items-end gap-4">
+      <Rj45Port size="lg" label="01" poe="at" color="#58a9e9" />
+      <Rj45Port label="01" poe="at" color="#58a9e9" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Link, PoE+, Trunk & Row-2 States"
+    meta="SMD Corner LEDs"
+    code={`<Rj45Port label="UP" status="up" color="#58a9e9" />\n<Rj45Port label="POE" poe="bt" color="#4cbc64" />\n<Rj45Port label="TRK" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64", "#f2af54"]} />\n<Rj45Port label="WRN" status="degraded" color="#f2af54" />\n<Rj45Port label="DWN" status="down" color="#fc7145" />\n<Rj45Port label="R2" labelPosition="bottom" color="#58a9e9" />\n<Rj45Port label="IDL" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <Rj45Port label="UP" status="up" color="#58a9e9" />
+      <Rj45Port label="POE" poe="bt" color="#4cbc64" />
+      <Rj45Port label="TRK" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64", "#f2af54"]} />
+      <Rj45Port label="WRN" status="degraded" color="#f2af54" />
+      <Rj45Port label="DWN" status="down" color="#fc7145" />
+      <Rj45Port label="R2" labelPosition="bottom" color="#58a9e9" />
+      <Rj45Port label="IDL" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="1×6 Keystone Patch-Panel Gang"
+    meta="PortGroup · rows={1}"
+    code={`<PortGroup label="PATCH · 01-06">\n  <Rj45Port label="01" color="#58a9e9" />\n  <Rj45Port label="02" color="#58a9e9" />\n  <Rj45Port label="03" color="#4cbc64" poe="at" />\n  <Rj45Port label="04" color="#4cbc64" poe="at" />\n  <Rj45Port label="05" color="#f2af54" status="degraded" />\n  <Rj45Port label="06" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup label="PATCH · 01-06">
+      <Rj45Port label="01" color="#58a9e9" />
+      <Rj45Port label="02" color="#58a9e9" />
+      <Rj45Port label="03" color="#4cbc64" poe="at" />
+      <Rj45Port label="04" color="#4cbc64" poe="at" />
+      <Rj45Port label="05" color="#f2af54" status="degraded" />
+      <Rj45Port label="06" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="2×4 Dual-Row Switch MagJack"
+    meta="PortGroup · rows={2}"
+    code={`<PortGroup rows={2} label="SWITCH · 01-08">\n  <Rj45Port label="01" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />\n  <Rj45Port label="02" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />\n  <Rj45Port label="03" color="#58a9e9" poe="at" />\n  <Rj45Port label="04" color="#58a9e9" poe="at" />\n  <Rj45Port label="05" color="#4cbc64" poe="af" />\n  <Rj45Port label="06" color="#f2af54" />\n  <Rj45Port label="07" connected={false} />\n  <Rj45Port label="08" reserved color="#58a9e9" />\n</PortGroup>`}
+  >
+    <PortGroup rows={2} label="SWITCH · 01-08">
+      <Rj45Port label="01" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+      <Rj45Port label="02" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+      <Rj45Port label="03" color="#58a9e9" poe="at" />
+      <Rj45Port label="04" color="#58a9e9" poe="at" />
+      <Rj45Port label="05" color="#4cbc64" poe="af" />
+      <Rj45Port label="06" color="#f2af54" />
+      <Rj45Port label="07" connected={false} />
+      <Rj45Port label="08" reserved color="#58a9e9" />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/rj45-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Integrated silkscreen ID (`01`..`48`). |
+| `labelPosition` | `'top' \| 'bottom' \| 'none'` | `'top'` | `'bottom'` flips 8P8C latch & silkscreen for row-2 ganged MagJacks. |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Left rectangular SMD link LED state. |
+| `poe` | `boolean \| 'af' \| 'at' \| 'bt'` | — | Lights right rectangular Saffron SMD LED. |
+| `color` | `string` | `'#58a9e9'` | Keystone circuit / VLAN color insert hex. |
+| `vlans` | `readonly (PortVlanPip \| string)[]` | — | Segmented 802.1Q trunk color insert strip. |
+| `connected` | `boolean` | `true` | `false` dims bore & turns off SMD LEDs. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

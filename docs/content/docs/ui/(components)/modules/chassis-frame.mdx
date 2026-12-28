@@ -1,0 +1,273 @@
+---
+title: Chassis Frame
+description: Linear 96u×U CAD hardware enclosure supporting 19-inch (full and half-rack), 10-inch mini-rack, desktop, DIN-rail (TS35), and modular-slot line cards with auto-flow SVG bays.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="chassis-frame">
+  <ShowcaseItem
+    colSpan={2}
+    title="19-Inch 1U Front Appliance — Auto-Flow LCM, PortBank & Uplinks"
+    meta="formFactor='rack-19in' · 1120u × 96u"
+    code={`<ChassisFrame formFactor="rack-19in" u={1} assetTag="RACK-A · U42">
+  <StatusLedCluster vendorLabel="MARROW" modelLabel="EDGE-10G" />
+  <LcmScreenBay mode="routing" primaryMetric="AS65010" secondaryMetric="BGP · 4 PEERS" />
+  <PortBank rows={2} density="1u-compact">
+    <Rj45Port label="1" color="#58a9e9" />
+    <Rj45Port label="2" color="#58a9e9" />
+    <Rj45Port label="3" color="#4cbc64" poe="at" />
+    <Rj45Port label="4" color="#4cbc64" poe="at" />
+    <Rj45Port label="5" color="#4cbc64" poe="at" />
+    <Rj45Port label="6" color="#4cbc64" poe="at" />
+    <Rj45Port label="7" connected={false} />
+    <Rj45Port label="8" connected={false} />
+  </PortBank>
+  <PortBank rows={1} density="1u-compact" align="right">
+    <QsfpPort label="Q1" color="#19A9B8" />
+    <QsfpPort label="Q2" color="#19A9B8" />
+  </PortBank>
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="rack-19in" u={1} assetTag="RACK-A · U42">
+      <StatusLedCluster vendorLabel="MARROW" modelLabel="EDGE-10G" />
+      <LcmScreenBay mode="routing" primaryMetric="AS65010" secondaryMetric="BGP · 4 PEERS" />
+      <PortBank rows={2} density="1u-compact">
+        <Rj45Port label="1" color="#58a9e9" />
+        <Rj45Port label="2" color="#58a9e9" />
+        <Rj45Port label="3" color="#4cbc64" poe="at" />
+        <Rj45Port label="4" color="#4cbc64" poe="at" />
+        <Rj45Port label="5" color="#4cbc64" poe="at" />
+        <Rj45Port label="6" color="#4cbc64" poe="at" />
+        <Rj45Port label="7" connected={false} />
+        <Rj45Port label="8" connected={false} />
+      </PortBank>
+      <PortBank rows={1} density="1u-compact" align="right">
+        <QsfpPort label="Q1" color="#19A9B8" />
+        <QsfpPort label="Q2" color="#19A9B8" />
+      </PortBank>
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="19-Inch 1U Rear Service Face — Hot-Swap Fan Trays, PCIe Risers & Redundant PSUs"
+    meta="face='back' · Dual C14 Hot-Swap PSUs"
+    code={`<ChassisFrame formFactor="rack-19in" u={1} face="back">
+  <VentGrilleBay width={360} fans={4} />
+  <PcieBracketBay slots={2} profile="lp" />
+  <PsuModuleBay index={2} watts="750W" inlet="c14" align="right" />
+  <PsuModuleBay index={1} watts="750W" inlet="c14" align="right" />
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="rack-19in" u={1} face="back">
+      <VentGrilleBay width={360} fans={4} />
+      <PcieBracketBay slots={2} profile="lp" />
+      <PsuModuleBay index={2} watts="750W" inlet="c14" align="right" />
+      <PsuModuleBay index={1} watts="750W" inlet="c14" align="right" />
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Twin Half-Rack 19-Inch Shelf (2 × 504u + 16u Joiner = 1024u)"
+    meta="<TwinHalfRackShelf />"
+    code={`<TwinHalfRackShelf
+  left={
+    <PortBank rows={1} density="1u-compact">
+      <PonPort label="WAN" color="#4cbc64" />
+      <Rj45Port label="1" color="#58a9e9" />
+      <Rj45Port label="2" color="#58a9e9" />
+      <Rj45Port label="3" color="#58a9e9" />
+      <Rj45Port label="4" color="#58a9e9" />
+      <SfpPort label="S1" color="#19A9B8" />
+    </PortBank>
+  }
+  right={
+    <PortBank rows={1} density="1u-compact">
+      <PonPort label="WAN" color="#4cbc64" />
+      <Rj45Port label="1" color="#58a9e9" />
+      <Rj45Port label="2" color="#58a9e9" />
+      <Rj45Port label="3" color="#58a9e9" />
+      <Rj45Port label="4" color="#58a9e9" />
+      <SfpPort label="S1" color="#19A9B8" />
+    </PortBank>
+  }
+/>`}
+  >
+    <TwinHalfRackShelf
+      left={
+        <PortBank rows={1} density="1u-compact">
+          <PonPort label="WAN" color="#4cbc64" />
+          <Rj45Port label="1" color="#58a9e9" />
+          <Rj45Port label="2" color="#58a9e9" />
+          <Rj45Port label="3" color="#58a9e9" />
+          <Rj45Port label="4" color="#58a9e9" />
+          <SfpPort label="S1" color="#19A9B8" />
+        </PortBank>
+      }
+      right={
+        <PortBank rows={1} density="1u-compact">
+          <PonPort label="WAN" color="#4cbc64" />
+          <Rj45Port label="1" color="#58a9e9" />
+          <Rj45Port label="2" color="#58a9e9" />
+          <Rj45Port label="3" color="#58a9e9" />
+          <Rj45Port label="4" color="#58a9e9" />
+          <SfpPort label="S1" color="#19A9B8" />
+        </PortBank>
+      }
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="10-Inch Mini-Rack (512u Binary-Half Body)"
+    meta="formFactor='rack-10in' · 608u × 96u"
+    code={`<ChassisFrame formFactor="rack-10in" u={1}>
+  <StatusLedCluster modelLabel="MINI-GW" width={58} />
+  <PortBank rows={1} density="1u-compact">
+    <PonPort label="PON" color="#4cbc64" />
+    <Rj45Port label="1" color="#58a9e9" />
+    <Rj45Port label="2" color="#58a9e9" />
+    <Rj45Port label="3" color="#58a9e9" />
+    <Rj45Port label="4" color="#58a9e9" />
+  </PortBank>
+  <PortBank rows={1} density="1u-compact" align="right">
+    <SfpPort label="S1" color="#19A9B8" />
+  </PortBank>
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="rack-10in" u={1}>
+      <StatusLedCluster modelLabel="MINI-GW" width={58} />
+      <PortBank rows={1} density="1u-compact">
+        <PonPort label="PON" color="#4cbc64" />
+        <Rj45Port label="1" color="#58a9e9" />
+        <Rj45Port label="2" color="#58a9e9" />
+        <Rj45Port label="3" color="#58a9e9" />
+        <Rj45Port label="4" color="#58a9e9" />
+      </PortBank>
+      <PortBank rows={1} density="1u-compact" align="right">
+        <SfpPort label="S1" color="#19A9B8" />
+      </PortBank>
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Fanless Finned Desktop Appliance"
+    meta="formFactor='desktop' · finned"
+    code={`<ChassisFrame formFactor="desktop" desktopSize="standard" finned>
+  <StatusLedCluster modelLabel="FW-6P" width={58} />
+  <PortBank rows={1} density="1u-compact">
+    <ConsolePort label="CON" connected={false} />
+    <Rj45Port label="WAN" color="#19A9B8" />
+    <Rj45Port label="1" color="#58a9e9" />
+    <Rj45Port label="2" color="#58a9e9" />
+    <Rj45Port label="3" color="#58a9e9" />
+    <Rj45Port label="4" color="#58a9e9" />
+  </PortBank>
+  <PortBank rows={1} density="1u-compact" align="right">
+    <WirelessPort label="ANT" color="#4cbc64" />
+  </PortBank>
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="desktop" desktopSize="standard" finned>
+      <StatusLedCluster modelLabel="FW-6P" width={58} />
+      <PortBank rows={1} density="1u-compact">
+        <ConsolePort label="CON" connected={false} />
+        <Rj45Port label="WAN" color="#19A9B8" />
+        <Rj45Port label="1" color="#58a9e9" />
+        <Rj45Port label="2" color="#58a9e9" />
+        <Rj45Port label="3" color="#58a9e9" />
+        <Rj45Port label="4" color="#58a9e9" />
+      </PortBank>
+      <PortBank rows={1} density="1u-compact" align="right">
+        <WirelessPort label="ANT" color="#4cbc64" />
+      </PortBank>
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Industrial DIN-Rail (Front & Rear TS35 Latch)"
+    meta="formFactor='din-rail' · IEC 60715"
+    code={`<div className="flex items-center gap-6">
+  <ChassisFrame formFactor="din-rail" modelLabel="IND-GW">
+    <PortBank rows={1} density="1u-compact">
+      <SfpPort label="S1" color="#19A9B8" />
+      <SfpPort label="S2" color="#19A9B8" />
+    </PortBank>
+    <PortBank rows={2} density="1u-compact">
+      <Rj45Port label="1" poe="at" color="#4cbc64" />
+      <Rj45Port label="2" poe="at" color="#4cbc64" />
+      <Rj45Port label="3" color="#58a9e9" />
+      <Rj45Port label="4" color="#58a9e9" />
+    </PortBank>
+  </ChassisFrame>
+  <ChassisFrame formFactor="din-rail" face="back" modelLabel="IND-GW" />
+</div>`}
+  >
+    <div className="flex items-center gap-6">
+      <ChassisFrame formFactor="din-rail" modelLabel="IND-GW">
+        <PortBank rows={1} density="1u-compact">
+          <SfpPort label="S1" color="#19A9B8" />
+          <SfpPort label="S2" color="#19A9B8" />
+        </PortBank>
+        <PortBank rows={2} density="1u-compact">
+          <Rj45Port label="1" poe="at" color="#4cbc64" />
+          <Rj45Port label="2" poe="at" color="#4cbc64" />
+          <Rj45Port label="3" color="#58a9e9" />
+          <Rj45Port label="4" color="#58a9e9" />
+        </PortBank>
+      </ChassisFrame>
+      <ChassisFrame formFactor="din-rail" face="back" modelLabel="IND-GW" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Hot-Swap Modular Line-Card Sled"
+    meta="formFactor='modular-slot' · Ejector Levers"
+    code={`<ChassisFrame formFactor="modular-slot" paddingX={22}>
+  <StatusLedCluster modelLabel="LC-8X100G" width={68} />
+  <PortBank rows={2} density="1u-compact">
+    <QsfpPort label="1" color="#19A9B8" />
+    <QsfpPort label="2" color="#19A9B8" />
+    <QsfpPort label="3" color="#19A9B8" />
+    <QsfpPort label="4" color="#19A9B8" />
+    <QsfpPort label="5" color="#19A9B8" />
+    <QsfpPort label="6" color="#19A9B8" />
+    <QsfpPort label="7" connected={false} />
+    <QsfpPort label="8" connected={false} />
+  </PortBank>
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="modular-slot" paddingX={22}>
+      <StatusLedCluster modelLabel="LC-8X100G" width={68} />
+      <PortBank rows={2} density="1u-compact">
+        <QsfpPort label="1" color="#19A9B8" />
+        <QsfpPort label="2" color="#19A9B8" />
+        <QsfpPort label="3" color="#19A9B8" />
+        <QsfpPort label="4" color="#19A9B8" />
+        <QsfpPort label="5" color="#19A9B8" />
+        <QsfpPort label="6" color="#19A9B8" />
+        <QsfpPort label="7" connected={false} />
+        <QsfpPort label="8" connected={false} />
+      </PortBank>
+    </ChassisFrame>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/chassis-frame
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `formFactor` | `'rack-19in' \| 'rack-10in' \| 'desktop' \| 'din-rail' \| 'modular-slot'` | `'rack-19in'` | Physical hardware enclosure standard. |
+| `span` | `'full' \| 'half'` | `'full'` | Full `1024u` `19"` body or `504u` half-rack body. |
+| `u` | `1 \| 2 \| 3 \| 4` | `1` | Linear `96u × U` rack slot height (`96u × U - 4u` bezel). |
+| `face` | `'front' \| 'back'` | `'front'` | Front I/O view or rear PSU/fan/TS35 DIN-latch view. |
+| `desktopSize` | `'compact' \| 'standard' \| 'wide'` | `'standard'` | Desktop chassis width (`384u \| 512u \| 680u`). |
+| `finned` | `boolean` | `false` | Adds extruded passive top heatsink fins on `desktop` enclosures. |
+| `mounted` | `boolean` | `true` | Renders `#10-32` Torx screws inside `[14, 48, 82]` EIA-310 ear holes. |
+| `gap` | `number` | `10` | Horizontal spacing between auto-flowed interior SVG bays. |

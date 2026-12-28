@@ -1,0 +1,11 @@
+{
+  "title": "Cabling",
+  "pages": [
+    "patch-cord",
+    "network-link",
+    "breakout-harness",
+    "lag-bundle",
+    "cable-badge",
+    "pinout-strip"
+  ]
+}

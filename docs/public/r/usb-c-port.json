@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "usb-c-port",
+  "type": "registry:ui",
+  "title": "USB-C Console Port",
+  "description": "Flush-ganging Type-C out-of-band serial console and KVM port cassette.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://marrowdiagram.vercel.app/r/hardware-defs.json",
+    "https://marrowdiagram.vercel.app/r/port-cassette.json"
+  ],
+  "files": [
+    {
+      "path": "ui/usb-c-port.tsx",
+      "type": "registry:ui",
+      "target": "components/marrow/usb-c-port.tsx",
+      "content": "'use client';\n\nimport React from 'react';\nimport { HW_STROKE } from './hardware-defs';\nimport {\n  PortCassette,\n  PortGroup,\n  type BasePortProps,\n  type PortGroupProps,\n  type PortSpecConfig,\n  type PortVlanPip,\n} from './port-cassette';\n\nexport type UsbCPortProps = BasePortProps;\nexport { PortGroup, type PortGroupProps, type PortVlanPip };\n\nconst USB_C_SPEC: PortSpecConfig = {\n  mediaKey: 'usb-c',\n  mediaLabel: 'USB-C',\n  viewWidth: 58,\n  viewHeight: 44,\n  cassetteWidth: 'w-[34px]',\n  cassetteWidthLg: 'w-[54px]',\n  defaultSignal: '#58a9e9',\n  renderSvg: ({ uid }) => (\n    <g>\n      {/* Anodized mounting bezel */}\n      <rect\n        x=\"2.5\"\n        y=\"3\"\n        width=\"53\"\n        height=\"38\"\n        rx=\"3\"\n        fill={`url(#${uid}-metal)`}\n        stroke={HW_STROKE}\n        strokeWidth=\"1.15\"\n      />\n\n      {/* Seamless drawn gunmetal Type-C stadium shell */}\n      <rect\n        x=\"6.5\"\n        y=\"12\"\n        width=\"45\"\n        height=\"20\"\n        rx=\"10\"\n        fill=\"color-mix(in srgb, var(--foreground) 14%, var(--muted))\"\n        stroke={HW_STROKE}\n        strokeWidth=\"1.1\"\n      />\n      <rect\n        x=\"9\"\n        y=\"14.4\"\n        width=\"40\"\n        height=\"15.2\"\n        rx=\"7.6\"\n        fill={`url(#${uid}-bore)`}\n        stroke=\"#09090b\"\n        strokeWidth=\"0.9\"\n      />\n\n      {/* Centered reversible 24-pin Type-C tongue wafer + top/bottom gold micro-contacts */}\n      <rect\n        x=\"15\"\n        y=\"20.2\"\n        width=\"28\"\n        height=\"3.6\"\n        rx=\"1.4\"\n        fill=\"#d4d4d8\"\n        stroke=\"#3f3f46\"\n        strokeWidth=\"0.6\"\n      />\n      {[17.5, 20.7, 23.9, 27.1, 30.3, 33.5, 36.7, 39.9].map((px) => (\n        <g key={px}>\n          <rect\n            x={px}\n            y=\"19.1\"\n            width=\"1.5\"\n            height=\"1.2\"\n            rx=\"0.3\"\n            fill={`url(#${uid}-gold)`}\n          />\n          <rect\n            x={px}\n            y=\"23.7\"\n            width=\"1.5\"\n            height=\"1.2\"\n            rx=\"0.3\"\n            fill={`url(#${uid}-gold)`}\n          />\n        </g>\n      ))}\n    </g>\n  ),\n};\n\nfunction UsbCPortBase({ className, ...props }: UsbCPortProps) {\n  return <PortCassette spec={USB_C_SPEC} className={className} {...props} />;\n}\n\nexport const USB_C_PORT_SPEC = USB_C_SPEC;\n\nexport const UsbCPort = Object.assign(UsbCPortBase, {\n  Group: PortGroup,\n  portSpec: USB_C_SPEC,\n});\n"
+    }
+  ]
+}

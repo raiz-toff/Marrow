@@ -1,0 +1,162 @@
+---
+title: Ports
+description: Modular flush-ganging physical and logical port cassettes.
+full: true
+---
+
+<ShowcaseGrid columns={3}>
+  <ShowcaseItem
+    title="RJ45"
+    meta="8P8C · PoE+"
+    name="rj45-port"
+    href="/docs/ui/ports/rj45-port"
+    code={`<Rj45Port size="lg" label="01" poe="at" color="#58a9e9" />`}
+  >
+    <div className="flex items-end gap-3">
+      <Rj45Port size="lg" label="01" poe="at" color="#58a9e9" />
+      <Rj45Port label="01" poe="at" color="#58a9e9" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="SFP+"
+    meta="10G / 25G · Duplex LC"
+    name="sfp-port"
+    href="/docs/ui/ports/sfp-port"
+    code={`<SfpPort size="lg" label="S1" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />`}
+  >
+    <div className="flex items-end gap-3">
+      <SfpPort size="lg" label="S1" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+      <SfpPort label="S1" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="QSFP28"
+    meta="100G / 400G · MPO-4"
+    name="qsfp-port"
+    href="/docs/ui/ports/qsfp-port"
+    code={`<QsfpPort size="lg" label="Q1" color="#19A9B8" />`}
+  >
+    <div className="flex items-end gap-3">
+      <QsfpPort size="lg" label="Q1" color="#19A9B8" />
+      <QsfpPort label="Q1" color="#19A9B8" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="PON Fiber"
+    meta="SC/APC · XGS-PON"
+    name="pon-port"
+    href="/docs/ui/ports/pon-port"
+    code={`<PonPort size="lg" label="PON" color="#4cbc64" />`}
+  >
+    <div className="flex items-end gap-3">
+      <PonPort size="lg" label="PON" color="#4cbc64" />
+      <PonPort label="PON" color="#4cbc64" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Console"
+    meta="OOB · Rollover"
+    name="console-port"
+    href="/docs/ui/ports/console-port"
+    code={`<ConsolePort size="lg" label="CON" />`}
+  >
+    <div className="flex items-end gap-3">
+      <ConsolePort size="lg" label="CON" />
+      <ConsolePort label="CON" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="USB-C"
+    meta="Type-C · OOB KVM"
+    name="usb-c-port"
+    href="/docs/ui/ports/usb-c-port"
+    code={`<UsbCPort size="lg" label="USB" />`}
+  >
+    <div className="flex items-end gap-3">
+      <UsbCPort size="lg" label="USB" />
+      <UsbCPort label="USB" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="RS-232 DB9"
+    meta="D-Sub · 9-Pin"
+    name="serial-port"
+    href="/docs/ui/ports/serial-port"
+    code={`<SerialPort size="lg" label="DB9" />`}
+  >
+    <div className="flex items-end gap-3">
+      <SerialPort size="lg" label="DB9" />
+      <SerialPort label="DB9" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="IEC Power"
+    meta="C13 / C14 · PSU"
+    name="power-port"
+    href="/docs/ui/ports/power-port"
+    code={`<PowerPort size="lg" label="PSU" />`}
+  >
+    <div className="flex items-end gap-3">
+      <PowerPort size="lg" label="PSU" />
+      <PowerPort label="PSU" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="RF Coax"
+    meta="RP-SMA · Wi-Fi / 5G"
+    name="wireless-port"
+    href="/docs/ui/ports/wireless-port"
+    code={`<WirelessPort size="lg" label="RF" />`}
+  >
+    <div className="flex items-end gap-3">
+      <WirelessPort size="lg" label="RF" />
+      <WirelessPort label="RF" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Virtual"
+    meta="Tunnel · Loopback"
+    name="virtual-port"
+    href="/docs/ui/ports/virtual-port"
+    code={`<VirtualPort size="lg" label="WG0" mode="tunnel" />`}
+  >
+    <div className="flex items-end gap-3">
+      <VirtualPort size="lg" label="WG0" mode="tunnel" />
+      <VirtualPort label="WG0" mode="tunnel" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Mixed-Media Flush Bundling"
+    meta="PortGroup · Shared 18px Cavity Plane"
+    code={`<PortGroup label="APPLIANCE I/O">
+  <ConsolePort label="CON" />
+  <UsbCPort label="USB" />
+  <Rj45Port label="01" color="#58a9e9" poe="at" />
+  <Rj45Port label="02" color="#58a9e9" poe="at" />
+  <SfpPort label="S1" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+  <QsfpPort label="Q1" color="#19A9B8" />
+  <PowerPort label="PSU" />
+</PortGroup>`}
+  >
+    <PortGroup label="APPLIANCE I/O">
+      <ConsolePort label="CON" />
+      <UsbCPort label="USB" />
+      <Rj45Port label="01" color="#58a9e9" poe="at" />
+      <Rj45Port label="02" color="#58a9e9" poe="at" />
+      <SfpPort label="S1" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+      <QsfpPort label="Q1" color="#19A9B8" />
+      <PowerPort label="PSU" />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>

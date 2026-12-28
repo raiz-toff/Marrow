@@ -1,0 +1,96 @@
+---
+title: Patch Cord
+description: Terminated physical copper, optical fiber, DAC/AOC twinax, OOB console, serial, IEC power, and RF coax patch cables.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="patch-cord">
+  <ShowcaseItem
+    title="Cat6A S/FTP & PoE++ RJ45 Copper"
+    meta="8P8C · Snagless Boot · S/FTP Shield"
+    code={`<PatchCord media="cat6a" speed="10G" label="PP1:01 ↔ SW1:01" />\n<PatchCord media="cat6a" poe="bt" label="AP-CEILING" />`}
+  >
+    <div className="flex w-full flex-col gap-2">
+      <PatchCord media="cat6a" speed="10G" label="PP1:01 ↔ SW1:01" />
+      <PatchCord media="cat6a" poe="bt" label="AP-CEILING" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="OM4 Multimode & OS2 Single-Mode Duplex LC"
+    meta="Zirconia Ferrules · A-B Crossover & Straight"
+    code={`<PatchCord media="mmf-om4" polarity="A-B" speed="25G" />\n<PatchCord media="smf-os2" polarity="A-A" speed="100G" />`}
+  >
+    <div className="flex w-full flex-col gap-2">
+      <PatchCord media="mmf-om4" polarity="A-B" speed="25G" />
+      <PatchCord media="smf-os2" polarity="A-A" speed="100G" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="SC/APC XGS-PON & MTP/MPO-12 Ribbon"
+    meta="8° APC Keyed Boot · 12-Fiber Parallel Trunk"
+    code={`<PatchCord media="pon-apc" label="OLT → ONT" speed="10G" />\n<PatchCord media="mpo-12" polarity="type-b" speed="100G" />`}
+  >
+    <div className="flex w-full flex-col gap-2">
+      <PatchCord media="pon-apc" label="OLT → ONT" speed="10G" />
+      <PatchCord media="mpo-12" polarity="type-b" speed="100G" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="SFP28 Passive DAC & QSFP28 Active Optical (AOC)"
+    meta="Die-Cast MSA Shell · Pull-Tab Bail Latch"
+    code={`<PatchCord media="dac-twinax" lengthLabel="1.5m" speed="25G" />\n<PatchCord media="aoc" lengthLabel="10m" speed="100G" />`}
+  >
+    <div className="flex w-full flex-col gap-2">
+      <PatchCord media="dac-twinax" lengthLabel="1.5m" speed="25G" />
+      <PatchCord media="aoc" lengthLabel="10m" speed="100G" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Rollover Console, USB-C OOB & RS-232 DB9"
+    meta="RJ45→DB9 · Type-C KVM · Industrial Serial"
+    code={`<PatchCord media="console-rollover" label="OOB-CON0" />\n<PatchCord media="usb-c-oob" label="USB-KVM" />\n<PatchCord media="serial-rs232" label="MODBUS-RTU" />`}
+  >
+    <div className="flex w-full flex-col gap-1.5">
+      <PatchCord media="console-rollover" label="OOB-CON0" />
+      <PatchCord media="usb-c-oob" label="USB-KVM" />
+      <PatchCord media="serial-rs232" label="MODBUS-RTU" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Redundant IEC C13/C14 Power & Coax RF"
+    meta="PDU Feed A / Feed B · Knurled RP-SMA Coax"
+    code={`<PatchCord media="power-iec" feed="A" label="PSU1" />\n<PatchCord media="power-iec" feed="B" label="PSU2" />\n<PatchCord media="coax-rf" label="DOCSIS / RF" />`}
+  >
+    <div className="flex w-full flex-col gap-1.5">
+      <PatchCord media="power-iec" feed="A" label="PSU1" />
+      <PatchCord media="power-iec" feed="B" label="PSU2" />
+      <PatchCord media="coax-rf" label="DOCSIS / RF" />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/patch-cord
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `media` | `CableMedia \| string` | `'cat6a'` | Cable medium slug (`cat6`, `cat6a`, `cat8`, `mmf-om4`, `smf-os2`, `pon-apc`, `mpo-12`, `mpo-24`, `dac-twinax`, `aoc`, `console-rollover`, `usb-c-oob`, `serial-rs232`, `power-iec`, `coax-rf`). |
+| `connectorA` | `PatchConnectorType` | auto | Left connector termination override. |
+| `connectorB` | `PatchConnectorType` | auto | Right connector termination override. |
+| `polarity` | `'A-B' \| 'A-A' \| 'type-a' \| 'type-b' \| 'type-c'` | — | Optical duplex Tx/Rx crossover weave or MPO trunk polarity. |
+| `poe` | `boolean \| 'af' \| 'at' \| 'bt'` | — | PoE power tier collar (`PoE`, `PoE+`, `PoE++`). |
+| `feed` | `'A' \| 'B'` | — | Redundant power feed color coding (`A` Saffron, `B` Night). |
+| `label` | `string` | — | Heat-shrink identification sleeve label. |
+| `speed` | `string` | — | Line rate or AWG rating (`10G`, `100G`, `14AWG`). |
+| `fromAnchor` | `{ x: number; y: number }` | — | Source CAD `PortAnchor` coordinate for catenary rack routing. |
+| `toAnchor` | `{ x: number; y: number }` | — | Destination CAD `PortAnchor` coordinate for catenary rack routing. |

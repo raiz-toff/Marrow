@@ -1,0 +1,8 @@
+{
+  "title": "Devices",
+  "pages": [
+    "device-node",
+    "access-point",
+    "ont-modem"
+  ]
+}

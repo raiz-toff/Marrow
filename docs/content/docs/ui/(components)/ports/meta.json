@@ -1,0 +1,15 @@
+{
+  "title": "Ports",
+  "pages": [
+    "rj45-port",
+    "sfp-port",
+    "qsfp-port",
+    "pon-port",
+    "console-port",
+    "usb-c-port",
+    "serial-port",
+    "power-port",
+    "wireless-port",
+    "virtual-port"
+  ]
+}

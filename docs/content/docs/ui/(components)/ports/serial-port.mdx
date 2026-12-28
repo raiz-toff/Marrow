@@ -1,0 +1,61 @@
+---
+title: Serial DB9
+description: D-subminiature DB9 9-pin serial port cassette with hexagonal jackscrews.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="serial-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="DB9 · 5+4 Pins · Hex Standoffs"
+    code={`<SerialPort size="lg" label="COM1" />\n<SerialPort label="COM1" />`}
+  >
+    <div className="flex items-end gap-4">
+      <SerialPort size="lg" label="COM1" />
+      <SerialPort label="COM1" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="UPS, Industrial & Idle States"
+    meta="RS-232 / RS-485"
+    code={`<SerialPort label="NUT" status="up" />\n<SerialPort label="MOD" color="#19A9B8" />\n<SerialPort label="BATT" status="degraded" />\n<SerialPort label="COM2" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <SerialPort label="NUT" status="up" />
+      <SerialPort label="MOD" color="#19A9B8" />
+      <SerialPort label="BATT" status="degraded" />
+      <SerialPort label="COM2" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="4-Port Industrial Serial Gateway Bank"
+    meta="PortGroup · RS-232 / Modbus"
+    code={`<PortGroup label="SERIAL · COM1-COM4">\n  <SerialPort label="C1" />\n  <SerialPort label="C2" />\n  <SerialPort label="C3" color="#19A9B8" />\n  <SerialPort label="C4" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup label="SERIAL · COM1-COM4">
+      <SerialPort label="C1" />
+      <SerialPort label="C2" />
+      <SerialPort label="C3" color="#19A9B8" />
+      <SerialPort label="C4" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/serial-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Silkscreen serial ID (`COM1`, `DB9`, `NUT`). |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | DTR/DSR status LED state. |
+| `color` | `string` | `'#f2af54'` | Circuit designation bar colour hex. |
+| `connected` | `boolean` | `true` | `false` renders unpatched DB9 header. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

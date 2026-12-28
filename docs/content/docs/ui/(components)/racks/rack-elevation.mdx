@@ -1,0 +1,199 @@
+---
+title: Rack Elevation
+description: Unified single-SVG 19-inch and 10-inch EIA-310 rack cabinet assembly (4U–48U) with Front/Back plane switching, twin half-rack U shelves, blank/brush panels, and orthogonal raceway cable routing.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="rack-elevation">
+  <ShowcaseItem
+    colSpan={2}
+    title="12U 19-Inch Full-Stack Core Cabinet — Toggle Front ⇄ Back & Data | Power Planes"
+    meta="units={12} · Twin Half-Rack HA Shelves · Finger-Duct Cable Router"
+    code={`<RackElevation
+  name="RK-01 · 12U MDF CORE"
+  units={12}
+  cables={[
+    { from: "pp-01:02", to: "sw-01:4", kind: "copper", speed: "2.5G", vlan: 10 },
+    { from: "pp-01:05", to: "sw-01:8", kind: "copper", speed: "2.5G", vlan: 30 },
+    { from: "sw-01:S1", to: "fw-01:S1", kind: "dac", speed: "10G", vlan: "10,20,30" },
+    { from: "sw-01:S2", to: "fw-02:S1", kind: "dac", speed: "10G", vlan: "10,20,30" },
+    { from: "pdu-01:4", to: "nas-01:10", kind: "power", face: "back", speed: "208V" },
+    { from: "ups-01:8", to: "pdu-01:12", kind: "power", face: "back", speed: "1500VA" },
+  ]}
+>
+  <RackSlot id="pp-01" u={12} mountFace="front"><PatchPanel name="PP-01" slots={24} /></RackSlot>
+  <RackSlot id="sw-01" u={11}><SwitchUnit preset="24x-rj45-4x-sfp+" defaultConnected /></RackSlot>
+  <RackSlot u={10} mountFace="front"><BlankPanel variant="brush" label="BRUSH PASS" /></RackSlot>
+  <RackSlot id="pdu-01" u={10} mountFace="back"><PduUnit preset="1u-switched-12x-c13" /></RackSlot>
+  <RackSlot id="fw-01" u={9} slot="left"><FirewallUnit preset="half-rack-6p" model="FW-01" defaultConnected /></RackSlot>
+  <RackSlot id="fw-02" u={9} slot="right"><FirewallUnit preset="half-rack-6p" model="FW-02" haState="standby" defaultConnected /></RackSlot>
+  <RackSlot id="pve-01" u={7} slot="left"><ServerUnit preset="half-rack-minipc" hostname="pve-01" /></RackSlot>
+  <RackSlot id="pve-02" u={7} slot="right"><ServerUnit preset="half-rack-minipc" hostname="pve-02" /></RackSlot>
+  <RackSlot id="nas-01" u={4} height={2}><NasUnit preset="rack-2u-12lff" /></RackSlot>
+  <RackSlot id="ups-01" u={1} height={2}><UpsUnit preset="2u-smart-1500va" /></RackSlot>
+</RackElevation>`}
+  >
+    <RackElevation
+      name="RK-01 · 12U MDF CORE"
+      units={12}
+      cables={[
+        { from: "pp-01:02", to: "sw-01:4", kind: "copper", speed: "2.5G", vlan: 10 },
+        { from: "pp-01:05", to: "sw-01:8", kind: "copper", speed: "2.5G", vlan: 30 },
+        { from: "sw-01:S1", to: "fw-01:S1", kind: "dac", speed: "10G", vlan: "10,20,30" },
+        { from: "sw-01:S2", to: "fw-02:S1", kind: "dac", speed: "10G", vlan: "10,20,30" },
+        { from: "sw-01:21", to: "pve-01:5", kind: "fiber", speed: "10G", vlan: 20 },
+        { from: "pdu-01:4", to: "nas-01:10", kind: "power", face: "back", speed: "208V" },
+        { from: "ups-01:8", to: "pdu-01:12", kind: "power", face: "back", speed: "1500VA" },
+      ]}
+    >
+      <RackSlot id="pp-01" u={12} mountFace="front">
+        <PatchPanel
+          name="PP-01"
+          slots={24}
+          ports={[
+            { slot: 1, peer: "isp-ont", media: "pon", color: "#4cbc64" },
+            { slot: 2, peer: "ap-living", poe: "at", color: "#58a9e9" },
+            { slot: 5, peer: "ap-office", poe: "at", color: "#4cbc64" },
+            { slot: 19, peer: "core-uplink", media: "sfp+", color: "#19A9B8" },
+          ]}
+        />
+      </RackSlot>
+      <RackSlot id="sw-01" u={11}>
+        <SwitchUnit preset="24x-rj45-4x-sfp+" defaultConnected />
+      </RackSlot>
+      <RackSlot u={10} mountFace="front">
+        <BlankPanel variant="brush" label="BRUSH PASS-THROUGH" />
+      </RackSlot>
+      <RackSlot id="pdu-01" u={10} mountFace="back">
+        <PduUnit preset="1u-switched-12x-c13" />
+      </RackSlot>
+      <RackSlot id="fw-01" u={9} slot="left">
+        <FirewallUnit preset="half-rack-6p" model="FW-01" defaultConnected />
+      </RackSlot>
+      <RackSlot id="fw-02" u={9} slot="right">
+        <FirewallUnit preset="half-rack-6p" model="FW-02" haState="standby" defaultConnected />
+      </RackSlot>
+      <RackSlot u={8} mountFace="front">
+        <BlankPanel variant="vented" label="AIRFLOW SEAL" />
+      </RackSlot>
+      <RackSlot id="pve-01" u={7} slot="left">
+        <ServerUnit preset="half-rack-minipc" hostname="pve-01" />
+      </RackSlot>
+      <RackSlot id="pve-02" u={7} slot="right">
+        <ServerUnit preset="half-rack-minipc" hostname="pve-02" />
+      </RackSlot>
+      <RackSlot u={6} mountFace="front">
+        <BlankPanel variant="solid" />
+      </RackSlot>
+      <RackSlot id="nas-01" u={4} height={2}>
+        <NasUnit preset="rack-2u-12lff" />
+      </RackSlot>
+      <RackSlot u={3} mountFace="front">
+        <BlankPanel variant="vented" />
+      </RackSlot>
+      <RackSlot id="ups-01" u={1} height={2}>
+        <UpsUnit preset="2u-smart-1500va" />
+      </RackSlot>
+    </RackElevation>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="8U 10-Inch Homelab Mini-Rack Cabinet (512u Binary-Half Standard)"
+    meta="formFactor='rack-10in' · units={8}"
+    code={`<RackElevation name="MINI-8U · HOMELAB" units={8} formFactor="rack-10in">
+  <RackSlot u={8} mountFace="front">
+    <PatchPanel name="PP-10" slots={12} ports={[{ slot: 1, media: "pon", peer: "ont" }, { slot: 2, peer: "ap" }]} />
+  </RackSlot>
+  <RackSlot u={7}><FirewallUnit preset="10in-gateway-6p" defaultConnected /></RackSlot>
+  <RackSlot u={6}><SwitchUnit preset="10in-8x-rj45-2x-sfp+" defaultConnected /></RackSlot>
+  <RackSlot u={5}><RouterUnit preset="10in-micro-core" defaultConnected /></RackSlot>
+  <RackSlot u={4} mountFace="front"><BlankPanel formFactor="rack-10in" variant="brush" /></RackSlot>
+  <RackSlot u={3}><NasUnit preset="10in-6sff-nas" /></RackSlot>
+  <RackSlot u={2}><PduUnit preset="10in-switched-6x-c13" /></RackSlot>
+  <RackSlot u={1}><UpsUnit preset="10in-1u-lifepo4" /></RackSlot>
+</RackElevation>`}
+  >
+    <div className="flex w-full justify-center">
+      <RackElevation
+        name="MINI-8U · HOMELAB"
+        units={8}
+        formFactor="rack-10in"
+        cables={[
+          { fromU: 8, fromPort: 1, fromTotalPorts: 12, fromLabel: "PP-10:01", toU: 7, toPort: 2, toTotalPorts: 12, toLabel: "GW-10:PON", kind: "fiber", speed: "XGS-PON" },
+          { fromU: 7, fromPort: 11, fromTotalPorts: 12, fromLabel: "GW-10:S1", toU: 6, toPort: 11, toTotalPorts: 12, toLabel: "SW-10:S1", kind: "dac", speed: "10G" },
+          { fromU: 6, fromPort: 12, fromTotalPorts: 12, fromLabel: "SW-10:S2", toU: 3, toPort: 12, toTotalPorts: 12, toLabel: "NAS-10:10G", kind: "dac", speed: "10G" },
+        ]}
+      >
+        <RackSlot u={8} mountFace="front">
+          <PatchPanel
+            name="PP-10"
+            slots={12}
+            ports={[
+              { slot: 1, media: "pon", peer: "ont", color: "#4cbc64" },
+              { slot: 2, peer: "ap", poe: "at", color: "#58a9e9" },
+              { slot: 3, peer: "desk", color: "#58a9e9" },
+            ]}
+          />
+        </RackSlot>
+        <RackSlot u={7}>
+          <FirewallUnit preset="10in-gateway-6p" defaultConnected />
+        </RackSlot>
+        <RackSlot u={6}>
+          <SwitchUnit preset="10in-8x-rj45-2x-sfp+" defaultConnected />
+        </RackSlot>
+        <RackSlot u={5}>
+          <RouterUnit preset="10in-micro-core" defaultConnected />
+        </RackSlot>
+        <RackSlot u={4} mountFace="front">
+          <BlankPanel formFactor="rack-10in" variant="brush" />
+        </RackSlot>
+        <RackSlot u={3}>
+          <NasUnit preset="10in-6sff-nas" />
+        </RackSlot>
+        <RackSlot u={2}>
+          <PduUnit preset="10in-switched-6x-c13" />
+        </RackSlot>
+        <RackSlot u={1}>
+          <UpsUnit preset="10in-1u-lifepo4" />
+        </RackSlot>
+      </RackElevation>
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="1U Blank Filler, Perforated Airflow & Brush Pass-Through Panels"
+    meta="<BlankPanel variant='solid' | 'vented' | 'brush' />"
+    code={`<div className="flex w-full flex-col gap-3">
+  <BlankPanel variant="solid" label="SOLID AIRFLOW SEAL" />
+  <BlankPanel variant="vented" label="HEX VENTILATION" />
+  <BlankPanel variant="brush" label="NYLON BRUSH PASS-THROUGH" />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <BlankPanel variant="solid" label="SOLID AIRFLOW SEAL" />
+      <BlankPanel variant="vented" label="HEX VENTILATION" />
+      <BlankPanel variant="brush" label="NYLON BRUSH PASS-THROUGH" />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/rack-elevation
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | `'RK-01 · MDF CABINET'` | Architectural cabinet identifier etched into top crown. |
+| `units` | `number` | `12` | Vertical rack capacity in linear `96u` EIA-310 U slots (`4..48`). |
+| `formFactor` | `'rack-19in' \| 'rack-10in'` | `'rack-19in'` | Standard `19"` (`1120u`) cabinet or `10"` (`608u`) homelab mini-rack. |
+| `numbering` | `'bottom-up' \| 'top-down'` | `'bottom-up'` | U-ruler numbering direction (`U01` at bottom by EIA-310 default). |
+| `face` | `'front' \| 'back'` | — | Controlled elevation face (flips every mounted unit simultaneously). |
+| `cables` | `readonly RackCableRun[]` | `[]` | Orthogonal finger-duct patch cords and rear power whips. |
+| `ducts` | `boolean` | `true` | Renders left and right vertical cable-management finger ducts. |
+| `controls` | `boolean` | `true` | Renders `Front ⇄ Back` and `All \| Data \| Power` header bar. |

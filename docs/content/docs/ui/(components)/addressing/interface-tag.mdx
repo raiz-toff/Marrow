@@ -1,0 +1,56 @@
+---
+title: Interface Tag
+description: Monospace tabular chip for physical, sub-interface, and dashed virtual tunnel endpoints with link-state dot and IP CIDR.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="interface-tag">
+  <ShowcaseItem
+    title="Routed Sub-Interface with IPv4 CIDR"
+    meta="10G Optical"
+    code={`<InterfaceTag device="fw-01" name="ix0.20" ip="10.10.20.1/24" speed="10G" />`}
+  >
+    <InterfaceTag device="fw-01" name="ix0.20" ip="10.10.20.1/24" speed="10G" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="PoE++ Access Switch Interface"
+    meta="poe='bt'"
+    code={`<InterfaceTag device="poe-sw" name="Gi1/0/5" speed="2.5G" poe="bt" />`}
+  >
+    <InterfaceTag device="poe-sw" name="Gi1/0/5" speed="2.5G" poe="bt" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Dashed Virtual / WireGuard Tunnel Endpoint"
+    meta="virtual"
+    code={`<InterfaceTag device="edge-01" name="wg0" ip="100.64.0.1/32" virtual />`}
+  >
+    <InterfaceTag device="edge-01" name="wg0" ip="100.64.0.1/32" virtual />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Down / Admin-Shut Link Alert"
+    meta="status='down'"
+    code={`<InterfaceTag device="spine-02" name="et-0/0/31" speed="100G" status="down" />`}
+  >
+    <InterfaceTag device="spine-02" name="et-0/0/31" speed="100G" status="down" />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/interface-tag
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | required | OS / router interface identifier (`Gi1/0/1`, `wg0`). |
+| `device` | `string` | — | Optional parent device prefix. |
+| `ip` | `string` | — | Bound IPv4/IPv6 CIDR. |
+| `speed` | `string` | — | Negotiated line rate. |
+| `virtual` | `boolean` | `false` | Renders dashed logical interface border. |
+| `status` | `DeviceStatus` | `'up'` | Link health indicator dot. |

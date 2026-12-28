@@ -1,0 +1,89 @@
+---
+title: Firewall
+description: Enterprise 1U HA NGFW, half-rack Protectli/OPNsense gateway, 10-inch mini-rack gateway, and fanless desktop security appliance.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="firewall-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="1U Enterprise High-Availability NGFW (Front & Rear Redundant PSUs)"
+    meta="preset='enterprise-1u-ha' · HA Active"
+    code={`<div className="flex w-full flex-col gap-3">
+  <FirewallUnit
+    preset="enterprise-1u-ha"
+    haState="active"
+    haLabel="VIP 10.10.0.1"
+    ports={[
+      { port: "MGMT", zone: "OOB-MGMT", peer: "oob-sw", vlan: 99, color: "#f2af54" },
+      { port: "HA1", zone: "HA-CTRL", peer: "ngfw-02", color: "#f2af54" },
+      { port: "1", zone: "TRUST", peer: "core-sw", vlan: 10, color: "#58a9e9" },
+      { port: "S1", zone: "UNTRUST", peer: "isp-edge-a", color: "#fc7145" },
+      { port: "S2", zone: "UNTRUST", peer: "isp-edge-b", color: "#fc7145" },
+      { port: "HA2", zone: "HA-STATE", peer: "ngfw-02", speed: "40G", color: "#4cbc64" },
+    ]}
+  />
+  <FirewallUnit preset="enterprise-1u-ha" face="back" />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <FirewallUnit
+        preset="enterprise-1u-ha"
+        haState="active"
+        haLabel="VIP 10.10.0.1"
+        ports={[
+          { port: "MGMT", zone: "OOB-MGMT", peer: "oob-sw", vlan: 99, color: "#f2af54" },
+          { port: "HA1", zone: "HA-CTRL", peer: "ngfw-02", color: "#f2af54" },
+          { port: "1", zone: "TRUST", peer: "core-sw", vlan: 10, color: "#58a9e9" },
+          { port: "S1", zone: "UNTRUST", peer: "isp-edge-a", color: "#fc7145" },
+          { port: "S2", zone: "UNTRUST", peer: "isp-edge-b", color: "#fc7145" },
+          { port: "HA2", zone: "HA-STATE", peer: "ngfw-02", speed: "40G", color: "#4cbc64" },
+        ]}
+      />
+      <FirewallUnit preset="enterprise-1u-ha" face="back" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Half-Rack 6-Port OPNsense / Protectli Gateway"
+    meta="preset='half-rack-6p' · 504u Half-Span"
+    code={`<FirewallUnit preset="half-rack-6p" defaultConnected telemetry={false} />`}
+  >
+    <FirewallUnit preset="half-rack-6p" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="10-Inch Mini-Rack XGS-PON Security Gateway"
+    meta="preset='10in-gateway-6p' · 608u"
+    code={`<FirewallUnit preset="10in-gateway-6p" defaultConnected telemetry={false} />`}
+  >
+    <FirewallUnit preset="10in-gateway-6p" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Fanless Finned Desktop Branch Firewall with 5G WWAN Failover"
+    meta="preset='desktop-fanless-6p' · Extruded Heatsink Crown"
+    code={`<FirewallUnit preset="desktop-fanless-6p" defaultConnected telemetry={false} />`}
+  >
+    <div className="w-full max-w-xl">
+      <FirewallUnit preset="desktop-fanless-6p" defaultConnected telemetry={false} />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/firewall-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `FirewallPreset` | `'enterprise-1u-ha'` | Security hardware SKU (`19"` full/half, `10"`, or `desktop`). |
+| `haState` | `'active' \| 'standby' \| 'standalone'` | `'active'` | HA cluster role reflected on status LEDs and LCM display. |
+| `haLabel` | `string` | `'HA · VRRP'` | Static VIP or HA cluster stamp shown on the front LCM screen. |
+| `face` | `'front' \| 'back'` | `'front'` | Front security interfaces or rear PSU/airflow elevation. |
+| `ports` | `readonly FirewallPortAssignment[]` | `[]` | Sparse per-port security zone, peer, VLAN, and speed metadata. |

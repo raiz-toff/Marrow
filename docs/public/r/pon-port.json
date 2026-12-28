@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pon-port",
+  "type": "registry:ui",
+  "title": "PON Fiber Port",
+  "description": "Flush-ganging keyed SC/APC FTTH XGS-PON and GPON simplex optical bulkhead cassette.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://marrowdiagram.vercel.app/r/hardware-defs.json",
+    "https://marrowdiagram.vercel.app/r/port-cassette.json"
+  ],
+  "files": [
+    {
+      "path": "ui/pon-port.tsx",
+      "type": "registry:ui",
+      "target": "components/marrow/pon-port.tsx",
+      "content": "'use client';\n\nimport React from 'react';\nimport { HW_STROKE } from './hardware-defs';\nimport {\n  PortCassette,\n  PortGroup,\n  type BasePortProps,\n  type PortGroupProps,\n  type PortSpecConfig,\n  type PortVlanPip,\n} from './port-cassette';\n\nexport type PonPortProps = BasePortProps;\nexport { PortGroup, type PortGroupProps, type PortVlanPip };\n\nconst PON_SPEC: PortSpecConfig = {\n  mediaKey: 'pon',\n  mediaLabel: 'PON Fiber',\n  viewWidth: 64,\n  viewHeight: 44,\n  cassetteWidth: 'w-[36px]',\n  cassetteWidthLg: 'w-[58px]',\n  rightLedKind: 'optical',\n  defaultSignal: '#4cbc64',\n  renderSvg: ({ uid, connected }) => (\n    <g>\n      {/* Outer bulkhead adapter frame */}\n      <rect\n        x=\"4\"\n        y=\"2.5\"\n        width=\"56\"\n        height=\"39\"\n        rx=\"3\"\n        fill={`url(#${uid}-metal)`}\n        stroke={HW_STROKE}\n        strokeWidth=\"1.15\"\n      />\n\n      {/* Signature SC/APC angled-polish Leaf-Green keyed inner shroud */}\n      <path\n        d=\"M26 4.5H38V8.5H50.5V37.5H13.5V8.5H26V4.5Z\"\n        fill={`url(#${uid}-bore)`}\n        stroke=\"#4cbc64\"\n        strokeOpacity={connected ? 0.85 : 0.45}\n        strokeWidth=\"1.35\"\n        strokeLinejoin=\"round\"\n      />\n\n      {/* Cylindrical SC alignment sleeve */}\n      <circle\n        cx=\"32\"\n        cy=\"23.2\"\n        r=\"11.2\"\n        fill=\"#111613\"\n        stroke=\"#273a2d\"\n        strokeWidth=\"1.1\"\n      />\n      <circle\n        cx=\"32\"\n        cy=\"23.2\"\n        r=\"8.2\"\n        fill=\"#060807\"\n        stroke=\"#1e2b22\"\n        strokeWidth=\"0.8\"\n      />\n\n      {/* Precision circular 2.5mm zirconia ceramic SC ferrule + 8° APC green laser core */}\n      <circle\n        cx=\"32\"\n        cy=\"23.2\"\n        r=\"5.2\"\n        fill={`url(#${uid}-ceramic)`}\n        stroke=\"#3f3f46\"\n        strokeWidth=\"0.7\"\n      />\n      <circle\n        cx=\"32\"\n        cy=\"23.2\"\n        r=\"2.0\"\n        fill={connected ? '#4cbc64' : '#18181b'}\n      />\n      <circle\n        cx=\"30.8\"\n        cy=\"21.9\"\n        r=\"0.75\"\n        fill=\"#ffffff\"\n        fillOpacity=\"0.7\"\n      />\n    </g>\n  ),\n};\n\nfunction PonPortBase({ className, ...props }: PonPortProps) {\n  return <PortCassette spec={PON_SPEC} className={className} {...props} />;\n}\n\nexport const PON_PORT_SPEC = PON_SPEC;\n\nexport const PonPort = Object.assign(PonPortBase, {\n  Group: PortGroup,\n  portSpec: PON_SPEC,\n});\n"
+    }
+  ]
+}

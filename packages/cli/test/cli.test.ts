@@ -258,18 +258,33 @@ describe('marrow add registry scaffolding', () => {
     expect(res.stderr).toContain('unknown component');
   });
 
-  test('marrow add copies an item with every file it needs from the root registry.json', () => {
-    const out = join(tmp, 'device-link');
-    const res = run(['add', 'device-link', '--out', out]);
+  test('marrow add copies an item and its transitive registryDependencies from root registry.json', () => {
+    const out = join(tmp, 'rj45-port');
+    const res = run(['add', 'rj45-port', '--out', out]);
     expect(res.status).toBe(0);
-    expect(readdirSync(out).sort()).toEqual(['cable-badge.tsx', 'device-link.tsx', 'topology-types.ts']);
-    const deviceLinkSource = readFileSync(join(out, 'device-link.tsx'), 'utf8');
-    expect(deviceLinkSource).toContain("from './topology-types'");
-    expect(deviceLinkSource).toContain("from './cable-badge'");
+    expect(readdirSync(out).sort()).toEqual([
+      'hardware-defs.tsx',
+      'port-cassette.tsx',
+      'rj45-port.tsx',
+      'topology-types.ts',
+    ]);
+    const portSource = readFileSync(join(out, 'rj45-port.tsx'), 'utf8');
+    expect(portSource).toContain("from './port-cassette'");
+  });
+
+  test('marrow add deduplicates shared substrates when installing composite Layer 3 units', () => {
+    const out = join(tmp, 'switch-bundle');
+    const res = run(['add', 'rj45-port', 'switch-unit', '--out', out]);
+    expect(res.status).toBe(0);
+    const files = readdirSync(out).sort();
+    expect(files).toContain('switch-unit.tsx');
+    expect(files).toContain('chassis-frame.tsx');
+    expect(files).toContain('hardware-defs.tsx');
+    expect(files).toContain('rj45-port.tsx');
   });
 
   test('marrow add outside a registry checkout exits with code 2', () => {
-    const res = run(['add', 'cable-badge', '--out', join(tmp, 'x')], tmp);
+    const res = run(['add', 'rj45-port', '--out', join(tmp, 'x')], tmp);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain('registry catalog not found');
   });

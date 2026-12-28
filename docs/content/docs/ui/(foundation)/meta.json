@@ -4,7 +4,7 @@
   "icon": "Layers",
   "root": "ui-section",
   "pages": [
-    "index",
+    "overview",
     "app-shell",
     "theming",
     "topology-canvas"

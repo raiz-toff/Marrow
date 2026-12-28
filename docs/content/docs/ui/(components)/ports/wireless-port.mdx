@@ -1,0 +1,61 @@
+---
+title: RF Coax
+description: RP-SMA threaded coaxial Wi-Fi, 5G WWAN, and GNSS antenna bulkhead cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="wireless-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="RP-SMA · Hex Bulkhead · PTFE Core"
+    code={`<WirelessPort size="lg" label="ANT1" />\n<WirelessPort label="ANT1" />`}
+  >
+    <div className="flex items-end gap-4">
+      <WirelessPort size="lg" label="ANT1" />
+      <WirelessPort label="ANT1" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Band & Signal States"
+    meta="Wi-Fi 7 / 5G NR / Zigbee"
+    code={`<WirelessPort label="6G" color="#19A9B8" />\n<WirelessPort label="5G" color="#58a9e9" />\n<WirelessPort label="ZIG" color="#f2af54" />\n<WirelessPort label="NC" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <WirelessPort label="6G" color="#19A9B8" />
+      <WirelessPort label="5G" color="#58a9e9" />
+      <WirelessPort label="ZIG" color="#f2af54" />
+      <WirelessPort label="NC" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="4×4 MIMO Cellular / Wi-Fi Antenna Array"
+    meta="PortGroup · MIMO RF Bulkhead"
+    code={`<PortGroup label="5G MIMO · M0-M3">\n  <WirelessPort label="M0" color="#19A9B8" />\n  <WirelessPort label="M1" color="#19A9B8" />\n  <WirelessPort label="M2" color="#58a9e9" />\n  <WirelessPort label="M3" color="#58a9e9" />\n</PortGroup>`}
+  >
+    <PortGroup label="5G MIMO · M0-M3">
+      <WirelessPort label="M0" color="#19A9B8" />
+      <WirelessPort label="M1" color="#19A9B8" />
+      <WirelessPort label="M2" color="#58a9e9" />
+      <WirelessPort label="M3" color="#58a9e9" />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/wireless-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Silkscreen RF lead ID (`ANT1`, `M0`, `WWAN`). |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Carrier lock LED state. |
+| `color` | `string` | `'#19A9B8'` | Band color insert hex. |
+| `connected` | `boolean` | `true` | `false` renders unpopulated antenna bulkhead. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

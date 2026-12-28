@@ -1,0 +1,96 @@
+---
+title: Cabling
+description: Terminated L1 patch cords, semantic network links, cable media badges, 1-to-N optical/DAC breakout harnesses, 802.3ad LACP bundles, and 8P8C pinout schematics.
+full: true
+---
+
+<ShowcaseGrid columns={2}>
+  <ShowcaseItem
+    colSpan={2}
+    title="Terminated Patch Cord"
+    meta="Cat6A · OM4/OS2 LC · SC/APC PON · MPO-12 · DAC/AOC"
+    name="patch-cord"
+    href="/docs/ui/cabling/patch-cord"
+    code={`<div className="flex w-full flex-col gap-2">
+  <PatchCord media="cat6a" speed="10G" label="PP1:01 ↔ SW1:01" />
+  <PatchCord media="mmf-om4" polarity="A-B" speed="25G" />
+  <PatchCord media="pon-apc" label="OLT → ONT" speed="10G" />
+</div>`}
+  >
+    <div className="flex w-full max-w-md flex-col gap-2">
+      <PatchCord media="cat6a" speed="10G" label="PP1:01 ↔ SW1:01" />
+      <PatchCord media="mmf-om4" polarity="A-B" speed="25G" />
+      <PatchCord media="pon-apc" label="OLT → ONT" speed="10G" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Network Diagram Link & Cable Legend"
+    meta="Access · Double-Rail 802.1Q Trunk · Tunnel · BGP Peering"
+    name="network-link"
+    href="/docs/ui/cabling/network-link"
+    code={`<CableLegend columns={2} />`}
+  >
+    <CableLegend columns={2} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Optical & DAC Breakout Harness"
+    meta="100G QSFP28 → 4×25G · 400G → 4×100G · MPO-12 → 6×LC"
+    name="breakout-harness"
+    href="/docs/ui/cabling/breakout-harness"
+    code={`<BreakoutHarness preset="qsfp28-to-4x-sfp28" trunkPort="spine-01:et32" media="om4" />`}
+  >
+    <BreakoutHarness preset="qsfp28-to-4x-sfp28" trunkPort="spine-01:et32" media="om4" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="802.3ad LACP Link Bundle"
+    meta="Port-Channel · MLAG · Per-Strand Health"
+    name="lag-bundle"
+    href="/docs/ui/cabling/lag-bundle"
+    code={`<LagBundle name="bond0" protocol="802.3ad LACP" fromDevice="core-sw-01" toDevice="truenas-01" />`}
+  >
+    <LagBundle
+      name="bond0"
+      protocol="802.3ad LACP"
+      fromDevice="core-sw-01"
+      toDevice="truenas-01"
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="RJ45 8P8C Pinout Strip"
+    meta="T568B · T568A · Crossover · Cisco Rollover"
+    name="pinout-strip"
+    href="/docs/ui/cabling/pinout-strip"
+    code={`<PinoutStrip standard="T568B" />`}
+  >
+    <PinoutStrip standard="T568B" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Physical Cable Badge"
+    meta="Cat6A · OS2/OM4 · SC/APC · DAC · PoE++"
+    name="cable-badge"
+    href="/docs/ui/cabling/cable-badge"
+    code={`<div className="flex flex-wrap gap-2">
+  <CableBadge media="cat6a" speed="2.5G" poe="bt" length="3m" />
+  <CableBadge media="os2" speed="10G-LR" connector="LC-UPC" trunk />
+  <CableBadge media="pon" speed="XGS-PON" connector="SC-APC" />
+  <CableBadge media="dac" speed="100G" connector="QSFP28" length="1.5m" />
+</div>`}
+  >
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <CableBadge media="cat6a" speed="2.5G" poe="bt" length="3m" />
+      <CableBadge media="os2" speed="10G-LR" connector="LC-UPC" trunk />
+      <CableBadge media="pon" speed="XGS-PON" connector="SC-APC" />
+      <CableBadge media="dac" speed="100G" connector="QSFP28" length="1.5m" />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>

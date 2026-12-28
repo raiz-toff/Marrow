@@ -1,0 +1,54 @@
+---
+title: Smart-UPS
+description: 2U 1500VA Smart-UPS, 1U 1000VA Lithium UPS, and 10-inch 1U LiFePO4 mini-rack battery backup with static rated capacity and rear IEC C13 outlets.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="ups-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="2U 1500VA Smart-UPS (Front Battery Bezel + Rear 8× IEC C13 Backup Outlets & NMC)"
+    meta="preset='2u-smart-1500va' · Front + Back"
+    code={`<div className="flex w-full flex-col gap-3">
+  <UpsUnit preset="2u-smart-1500va" capacity="1500VA / 1000W" inputCircuit="120V · 15A" />
+  <UpsUnit preset="2u-smart-1500va" face="back" telemetry={false} />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <UpsUnit preset="2u-smart-1500va" capacity="1500VA / 1000W" inputCircuit="120V · 15A" />
+      <UpsUnit preset="2u-smart-1500va" face="back" telemetry={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="1U 1000VA Short-Depth Lithium-Ion UPS"
+    meta="preset='1u-lithium-1000va' · Li-Ion"
+    code={`<UpsUnit preset="1u-lithium-1000va" />`}
+  >
+    <UpsUnit preset="1u-lithium-1000va" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="10-Inch Mini-Rack 1U LiFePO4 UPS"
+    meta="preset='10in-1u-lifepo4' · 608u"
+    code={`<UpsUnit preset="10in-1u-lifepo4" />`}
+  >
+    <UpsUnit preset="10in-1u-lifepo4" />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/ups-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `UpsPreset` | `'2u-smart-1500va'` | Rack UPS hardware preset (`2U` 1500VA, `1U` 1000VA Lithium, or `10"` LiFePO4). |
+| `capacity` | `string` | auto | Rated apparent and real capacity (`'1500VA / 1000W'`). |
+| `inputCircuit` | `string` | `'120V · 15A'` | Upstream AC input circuit rating. |
+| `chemistry` | `string` | auto | Battery cell chemistry stamp (`'AGM · VRLA'`, `'Li-Ion'`, `'LiFePO4'`). |
+| `face` | `'front' \| 'back'` | `'front'` | Front battery cartridge bezel or rear NMC + IEC C13 outlet face. |

@@ -1,0 +1,103 @@
+---
+title: Diagram Link
+description: Semantic network diagram edges covering every physical medium, logical mode, tunnel encapsulation, routing protocol, and operational state.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="network-link">
+  <ShowcaseItem
+    title="Access, PoE+, PoE++ & Routed L3"
+    meta="Copper & Optical Solid Edges"
+    code={`<NetworkLink kind="copper" mode="access" vlans={10} fromPort="Gi1/0/1" toPort="eth0" />\n<NetworkLink kind="copper" mode="access" vlans={20} poe="bt" fromPort="Gi1/0/2" toPort="ap0" />\n<NetworkLink kind="fiber" mode="routed" protocol="ospf" speed="25G" fromPort="Et1" toPort="Et1" />`}
+  >
+    <div className="flex w-full max-w-[360px] flex-col gap-2.5">
+      <NetworkLink kind="copper" mode="access" vlans={10} fromPort="Gi1/0/1" toPort="eth0" />
+      <NetworkLink kind="copper" mode="access" vlans={20} poe="bt" fromPort="Gi1/0/2" toPort="ap0" />
+      <NetworkLink kind="fiber" mode="routed" protocol="ospf" speed="25G" fromPort="Et1" toPort="Et1" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="802.1Q Trunk, LACP Bundle & Stack"
+    meta="Double-Rail · Bundle · Backplane"
+    code={`<NetworkLink kind="fiber" mode="trunk" vlans="10,20,30" fromPort="SFP1" toPort="SFP1" />\n<NetworkLink kind="dac" mode="trunk" lag="po1" speed="100G" fromPort="Po1" toPort="Po1" />\n<NetworkLink mode="stack" fromPort="Stack1" toPort="Stack2" />`}
+  >
+    <div className="flex w-full max-w-[360px] flex-col gap-2.5">
+      <NetworkLink kind="fiber" mode="trunk" vlans="10,20,30" fromPort="SFP1" toPort="SFP1" />
+      <NetworkLink kind="dac" mode="trunk" lag="po1" speed="100G" fromPort="Po1" toPort="Po1" />
+      <NetworkLink mode="stack" fromPort="Stack1" toPort="Stack2" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Overlay Tunnels & Control Peering"
+    meta="WireGuard · IPsec · VXLAN · eBGP"
+    code={`<NetworkLink mode="tunnel" encap="wireguard" fromPort="wg0" toPort="wg0" />\n<NetworkLink mode="tunnel" encap="vxlan" fromPort="vtep1" toPort="vtep2" />\n<NetworkLink mode="peering" protocol="ebgp" fromPort="AS65001" toPort="AS65002" />`}
+  >
+    <div className="flex w-full max-w-[360px] flex-col gap-2.5">
+      <NetworkLink mode="tunnel" encap="wireguard" fromPort="wg0" toPort="wg0" />
+      <NetworkLink mode="tunnel" encap="vxlan" fromPort="vtep1" toPort="vtep2" />
+      <NetworkLink mode="peering" protocol="ebgp" fromPort="AS65001" toPort="AS65002" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Wireless, Console, Power, PON & Virtual"
+    meta="RF · OOB · IEC UPS · FTTH · veth"
+    code={`<NetworkLink kind="wireless" ssid="Corp-WiFi7" fromPort="wlan0" toPort="6GHz" />\n<NetworkLink kind="console" label="OOB" fromPort="ttyS0" toPort="CON" />\n<NetworkLink kind="power" label="PDU-A" fromPort="C13" toPort="PSU1" />\n<NetworkLink kind="pon" label="XGS-PON" fromPort="OLT" toPort="ONT" />\n<NetworkLink kind="virtual" label="vmbr0" fromPort="tap0" toPort="br0" />`}
+  >
+    <div className="flex w-full max-w-[360px] flex-col gap-2">
+      <NetworkLink kind="wireless" ssid="Corp-WiFi7" fromPort="wlan0" toPort="6GHz" />
+      <NetworkLink kind="console" label="OOB" fromPort="ttyS0" toPort="CON" />
+      <NetworkLink kind="power" label="PDU-A" fromPort="C13" toPort="PSU1" />
+      <NetworkLink kind="pon" label="XGS-PON" fromPort="OLT" toPort="ONT" />
+      <NetworkLink kind="virtual" label="vmbr0" fromPort="tap0" toPort="br0" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Operational Link States & Speed Gauges"
+    meta="Up · Degraded · Down · Planned · 1G → 400G"
+    code={`<NetworkLink kind="fiber" speed="400G" label="400G-DR4" status="up" />\n<NetworkLink kind="fiber" mode="trunk" vlans="10,20" status="degraded" />\n<NetworkLink kind="copper" status="down" fromPort="Gi0/8" toPort="eth0" />\n<NetworkLink kind="fiber" mode="routed" protocol="isis" status="planned" />`}
+  >
+    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+      <NetworkLink kind="fiber" speed="400G" label="400G-DR4" status="up" fromPort="Q1" toPort="Q1" />
+      <NetworkLink kind="fiber" mode="trunk" vlans="10,20" status="degraded" fromPort="S1" toPort="S1" />
+      <NetworkLink kind="copper" status="down" fromPort="Gi0/8" toPort="eth0" />
+      <NetworkLink kind="fiber" mode="routed" protocol="isis" status="planned" fromPort="Et8" toPort="Et8" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Canonical Diagram Cable Legend"
+    meta="CableLegend · 2-Column Hairline Key"
+    code={`<CableLegend columns={2} />`}
+  >
+    <CableLegend columns={2} />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/network-link
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `kind` | `'copper' \| 'fiber' \| 'dac' \| 'pon' \| 'coax' \| 'wireless' \| 'virtual' \| 'wan' \| 'serial' \| 'power' \| 'console'` | — | Physical or RF medium driving stroke dash and base signal hex. |
+| `mode` | `'access' \| 'trunk' \| 'routed' \| 'tunnel' \| 'peering' \| 'stack'` | — | Logical L2/L3 function (`trunk` renders double-rail, `tunnel` dashed, `peering` dotted, `stack` thick). |
+| `speed` | `'10M'..'400G'` | — | Line rate scaling edge stroke width (`1.8px` → `3px` → `4.5px`). |
+| `vlans` | `string \| number` | — | Access VLAN ID (`v20`) or trunk VLAN range (`10,20,30`). |
+| `encap` | `'wireguard' \| 'ipsec' \| 'vxlan' \| 'gre' \| 'mpls' \| 'geneve' \| 'dmvpn' \| 'l2tp' \| 'ssl'` | — | Tunnel encapsulation (auto-derives `mode="tunnel"` with lock glyph). |
+| `protocol` | `'ospf' \| 'ebgp' \| 'ibgp' \| 'bgp' \| 'eigrp' \| 'isis' \| 'rip' \| 'static'` | — | Routing or peering protocol midpoint chip. |
+| `lag` | `string` | — | Port-channel / bond ID (`Po1`, `ae0`) rendered with bundle collar glyph. |
+| `poe` | `boolean \| 'af' \| 'at' \| 'bt'` | — | Power over Ethernet bolt badge (`PoE`, `PoE+`, `PoE++`). |
+| `ssid` | `string` | — | Wireless SSID label on `kind="wireless"`. |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Operational link health state. |
+| `fromPort` | `string` | — | Left endpoint interface chip (`Gi1/0/1`, `eth0`). |
+| `toPort` | `string` | — | Right endpoint interface chip (`et-0/0/48`, `wg0`). |

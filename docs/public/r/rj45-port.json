@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "rj45-port",
+  "type": "registry:ui",
+  "title": "RJ45 Port",
+  "description": "Flush-ganging 8P8C copper Ethernet keystone and switch MagJack cassette with PoE LEDs and row-2 latch flip.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://marrowdiagram.vercel.app/r/hardware-defs.json",
+    "https://marrowdiagram.vercel.app/r/port-cassette.json"
+  ],
+  "files": [
+    {
+      "path": "ui/rj45-port.tsx",
+      "type": "registry:ui",
+      "target": "components/marrow/rj45-port.tsx",
+      "content": "'use client';\n\nimport React from 'react';\nimport { HW_BEVEL, HW_STROKE } from './hardware-defs';\nimport {\n  PortCassette,\n  PortGroup,\n  SmdLedSvg,\n  type BasePortProps,\n  type PortGroupProps,\n  type PortSpecConfig,\n  type PortVlanPip,\n} from './port-cassette';\n\nexport type Rj45PortProps = BasePortProps;\nexport { PortGroup, type PortGroupProps, type PortVlanPip };\n\nconst RJ45_SPEC: PortSpecConfig = {\n  mediaKey: 'rj45',\n  mediaLabel: 'RJ45',\n  viewWidth: 64,\n  viewHeight: 44,\n  cassetteWidth: 'w-[36px]',\n  cassetteWidthLg: 'w-[58px]',\n  rightLedKind: 'poe',\n  defaultSignal: '#58a9e9',\n  flippable: true,\n  integratedLeds: true,\n  renderSvg: ({ uid, leftLed, rightLed }) => (\n    <g>\n      {/* Stealth gunmetal MagJack EMI shield outer housing */}\n      <rect\n        x=\"2\"\n        y=\"2\"\n        width=\"60\"\n        height=\"40\"\n        rx=\"3\"\n        fill={`url(#${uid}-metal)`}\n        stroke={HW_STROKE}\n        strokeWidth=\"1.15\"\n      />\n      {/* Top inner specular catch-light */}\n      <line\n        x1=\"4.5\"\n        y1=\"3.4\"\n        x2=\"59.5\"\n        y2=\"3.4\"\n        stroke={HW_BEVEL}\n        strokeWidth=\"0.9\"\n      />\n\n      {/* Integrated corner SMD LED prisms flanking the 8P8C T-latch */}\n      <SmdLedSvg x={6} y={5.2} w={9.5} h={4.6} color={leftLed} />\n      <SmdLedSvg x={48.5} y={5.2} w={9.5} h={4.6} color={rightLed} />\n\n      {/* Stepped 8P8C T-latch recessed bore */}\n      <path\n        d=\"M25 5.2H39V9.8H44.5V14.2H54.5V38.5H9.5V14.2H19.5V9.8H25V5.2Z\"\n        fill={`url(#${uid}-bore)`}\n        stroke=\"#09090b\"\n        strokeWidth=\"1.1\"\n        strokeLinejoin=\"round\"\n      />\n\n      {/* Inner 1-point perspective cavity side bevels & backplane */}\n      <path\n        d=\"M9.5 38.5L14.5 33.2H49.5L54.5 38.5Z\"\n        fill={`url(#${uid}-wall)`}\n      />\n      <rect\n        x=\"14.5\"\n        y=\"17.5\"\n        width=\"35\"\n        height=\"15.7\"\n        rx=\"1\"\n        fill=\"#070709\"\n        stroke=\"#27272f\"\n        strokeWidth=\"0.6\"\n      />\n\n      {/* Side EMI spring-grounding fingers */}\n      <rect\n        x=\"9.8\"\n        y=\"20\"\n        width=\"2.2\"\n        height=\"10\"\n        rx=\"0.7\"\n        fill={`url(#${uid}-metal)`}\n      />\n      <rect\n        x=\"52\"\n        y=\"20\"\n        width=\"2.2\"\n        height=\"10\"\n        rx=\"0.7\"\n        fill={`url(#${uid}-metal)`}\n      />\n\n      {/* All 8 precision gold 8P8C spring-wire contacts + dark comb guide slots */}\n      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {\n        const px = 17.1 + i * 4.1;\n        return (\n          <g key={i}>\n            <rect\n              x={px - 0.35}\n              y={24.2}\n              width={2.1}\n              height={13.8}\n              rx=\"0.6\"\n              fill=\"#050506\"\n            />\n            <rect\n              x={px}\n              y={24.8}\n              width={1.45}\n              height={12.8}\n              rx=\"0.65\"\n              fill={`url(#${uid}-gold)`}\n            />\n          </g>\n        );\n      })}\n    </g>\n  ),\n};\n\nfunction Rj45PortBase({ className, ...props }: Rj45PortProps) {\n  return <PortCassette spec={RJ45_SPEC} className={className} {...props} />;\n}\n\nexport const RJ45_PORT_SPEC = RJ45_SPEC;\n\nexport const Rj45Port = Object.assign(Rj45PortBase, {\n  Group: PortGroup,\n  portSpec: RJ45_SPEC,\n});\n"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "virtual-port",
+  "type": "registry:ui",
+  "title": "Virtual Port",
+  "description": "Flush-ganging dashed logical tunnel, bridge, and loopback bus terminal cassette.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://marrowdiagram.vercel.app/r/port-cassette.json"
+  ],
+  "files": [
+    {
+      "path": "ui/virtual-port.tsx",
+      "type": "registry:ui",
+      "target": "components/marrow/virtual-port.tsx",
+      "content": "'use client';\n\nimport React from 'react';\nimport {\n  PortCassette,\n  PortGroup,\n  type BasePortProps,\n  type PortGroupProps,\n  type PortSpecConfig,\n  type PortVlanPip,\n} from './port-cassette';\n\nexport type VirtualPortProps = BasePortProps;\nexport { PortGroup, type PortGroupProps, type PortVlanPip };\n\nconst VIRTUAL_SPEC: PortSpecConfig = {\n  mediaKey: 'virtual',\n  mediaLabel: 'Virtual',\n  viewWidth: 64,\n  viewHeight: 44,\n  cassetteWidth: 'w-[36px]',\n  cassetteWidthLg: 'w-[58px]',\n  defaultSignal: '#19A9B8',\n  dashedBorder: true,\n  renderSvg: ({ uid, connected, signalColor }) => {\n    const strokeHex = connected ? (signalColor ?? '#19A9B8') : '#737373';\n    return (\n      <g>\n        {/* Dashed logical CAD bus bay */}\n        <rect\n          x=\"3.5\"\n          y=\"3.5\"\n          width=\"57\"\n          height=\"37\"\n          rx=\"3\"\n          fill={`url(#${uid}-bore)`}\n          stroke={strokeHex}\n          strokeOpacity={connected ? 0.7 : 0.35}\n          strokeWidth=\"1.2\"\n          strokeDasharray=\"3.5 2.5\"\n        />\n\n        {/* Parallel encrypted tunnel rails */}\n        <line\n          x1=\"21\"\n          y1=\"19.5\"\n          x2=\"43\"\n          y2=\"19.5\"\n          stroke={strokeHex}\n          strokeOpacity={connected ? 0.85 : 0.4}\n          strokeWidth=\"1.35\"\n          strokeDasharray=\"2.5 2\"\n        />\n        <line\n          x1=\"21\"\n          y1=\"24.5\"\n          x2=\"43\"\n          y2=\"24.5\"\n          stroke={strokeHex}\n          strokeOpacity={connected ? 0.85 : 0.4}\n          strokeWidth=\"1.35\"\n          strokeDasharray=\"2.5 2\"\n        />\n\n        {/* Left & right logical VTEP / WireGuard endpoint nodes */}\n        {[15.5, 48.5].map((cx) => (\n          <g key={cx}>\n            <circle\n              cx={cx}\n              cy={22}\n              r={5.8}\n              fill=\"#12161b\"\n              stroke={strokeHex}\n              strokeOpacity={connected ? 0.9 : 0.45}\n              strokeWidth=\"1.35\"\n            />\n            <circle\n              cx={cx}\n              cy={22}\n              r={2.2}\n              fill={strokeHex}\n              fillOpacity={connected ? 0.95 : 0.4}\n            />\n          </g>\n        ))}\n      </g>\n    );\n  },\n};\n\nfunction VirtualPortBase({ className, ...props }: VirtualPortProps) {\n  return <PortCassette spec={VIRTUAL_SPEC} className={className} {...props} />;\n}\n\nexport const VIRTUAL_PORT_SPEC = VIRTUAL_SPEC;\n\nexport const VirtualPort = Object.assign(VirtualPortBase, {\n  Group: PortGroup,\n  portSpec: VIRTUAL_SPEC,\n});\n"
+    }
+  ]
+}

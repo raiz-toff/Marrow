@@ -1,0 +1,77 @@
+---
+title: QSFP28
+description: 40G/100G/400G finned QSFP+, QSFP28, and QSFP-DD spine cage cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="qsfp-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="7-Fin Heatsink · 4-Lane MPO"
+    code={`<QsfpPort size="lg" label="Q1" color="#19A9B8" />\n<QsfpPort label="Q1" color="#19A9B8" />`}
+  >
+    <div className="flex items-end gap-4">
+      <QsfpPort size="lg" label="Q1" color="#19A9B8" />
+      <QsfpPort label="Q1" color="#19A9B8" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Fabric Spine States"
+    meta="100G / 400G"
+    code={`<QsfpPort label="Q1" color="#19A9B8" />\n<QsfpPort label="Q2" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64", "#f2af54"]} />\n<QsfpPort label="Q3" status="degraded" color="#f2af54" />\n<QsfpPort label="Q4" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <QsfpPort label="Q1" color="#19A9B8" />
+      <QsfpPort label="Q2" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64", "#f2af54"]} />
+      <QsfpPort label="Q3" status="degraded" color="#f2af54" />
+      <QsfpPort label="Q4" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="1×4 100G Spine Uplink Bank"
+    meta="PortGroup · rows={1}"
+    code={`<PortGroup label="100G SPINE · Q1-Q4">\n  <QsfpPort label="Q1" color="#19A9B8" />\n  <QsfpPort label="Q2" color="#19A9B8" />\n  <QsfpPort label="Q3" color="#4cbc64" />\n  <QsfpPort label="Q4" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup label="100G SPINE · Q1-Q4">
+      <QsfpPort label="Q1" color="#19A9B8" />
+      <QsfpPort label="Q2" color="#19A9B8" />
+      <QsfpPort label="Q3" color="#4cbc64" />
+      <QsfpPort label="Q4" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="2×3 High-Density Spine Matrix"
+    meta="PortGroup · rows={2}"
+    code={`<PortGroup rows={2} label="400G FABRIC · Q1-Q6">\n  <QsfpPort label="Q1" color="#19A9B8" />\n  <QsfpPort label="Q2" color="#19A9B8" />\n  <QsfpPort label="Q3" color="#58a9e9" />\n  <QsfpPort label="Q4" color="#58a9e9" />\n  <QsfpPort label="Q5" connected={false} />\n  <QsfpPort label="Q6" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup rows={2} label="400G FABRIC · Q1-Q6">
+      <QsfpPort label="Q1" color="#19A9B8" />
+      <QsfpPort label="Q2" color="#19A9B8" />
+      <QsfpPort label="Q3" color="#58a9e9" />
+      <QsfpPort label="Q4" color="#58a9e9" />
+      <QsfpPort label="Q5" connected={false} />
+      <QsfpPort label="Q6" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/qsfp-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Integrated silkscreen spine cage ID (`Q1`..`Q32`). |
+| `labelPosition` | `'top' \| 'bottom' \| 'none'` | `'top'` | Silkscreen strip placement. |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Left rectangular SMD link LED state. |
+| `color` | `string` | `'#19A9B8'` | Circuit / fabric lane color insert hex. |
+| `vlans` | `readonly (PortVlanPip \| string)[]` | — | Segmented multi-VLAN color insert strip. |
+| `connected` | `boolean` | `true` | `false` dims MPO bore & turns off optical LED. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

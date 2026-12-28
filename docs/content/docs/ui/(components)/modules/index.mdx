@@ -1,0 +1,75 @@
+---
+title: Modules & Bays
+description: Universal enclosures and composable interior SVG bays across 19-inch, 10-inch, desktop, DIN-rail, and modular-slot hardware.
+full: true
+---
+
+<ShowcaseGrid columns={2}>
+  <ShowcaseItem
+    colSpan={2}
+    title="Universal Chassis Frame"
+    meta="19-Inch · 10-Inch · Desktop · DIN-Rail · Modular-Slot"
+    name="chassis-frame"
+    href="/docs/ui/modules/chassis-frame"
+    code={`<ChassisFrame formFactor="rack-19in" u={1} modelLabel="APP-1U">
+  <LcmScreenBay mode="ha" primaryMetric="ACTIVE" secondaryMetric="VRRP · SYNC" />
+  <PortBank rows={2} density="1u-compact">
+    <Rj45Port label="1" color="#58a9e9" />
+    <Rj45Port label="2" color="#58a9e9" />
+    <Rj45Port label="3" color="#4cbc64" poe="at" />
+    <Rj45Port label="4" color="#4cbc64" poe="at" />
+    <Rj45Port label="5" connected={false} />
+    <Rj45Port label="6" connected={false} />
+    <Rj45Port label="7" connected={false} />
+    <Rj45Port label="8" connected={false} />
+  </PortBank>
+  <VentGrilleBay width={220} fans={2} align="right" />
+  <PsuModuleBay index={1} watts="550W" align="right" />
+</ChassisFrame>`}
+  >
+    <ChassisFrame formFactor="rack-19in" u={1} modelLabel="APP-1U">
+      <LcmScreenBay mode="ha" primaryMetric="ACTIVE" secondaryMetric="VRRP · SYNC" />
+      <PortBank rows={2} density="1u-compact">
+        <Rj45Port label="1" color="#58a9e9" />
+        <Rj45Port label="2" color="#58a9e9" />
+        <Rj45Port label="3" color="#4cbc64" poe="at" />
+        <Rj45Port label="4" color="#4cbc64" poe="at" />
+        <Rj45Port label="5" connected={false} />
+        <Rj45Port label="6" connected={false} />
+        <Rj45Port label="7" connected={false} />
+        <Rj45Port label="8" connected={false} />
+      </PortBank>
+      <VentGrilleBay width={220} fans={2} align="right" />
+      <PsuModuleBay index={1} watts="550W" align="right" />
+    </ChassisFrame>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Hot-Swap Drive Bay"
+    meta="3.5-Inch LFF · 2.5-Inch SFF · EDSFF E1.S NVMe"
+    name="drive-bay"
+    href="/docs/ui/modules/drive-bay"
+    code={`<DriveBay
+  media="nvme-e1s"
+  bays={16}
+  defaultCapacity="7.68T"
+  drives={[
+    { bay: 1, pool: "ZFS-NVME-01", state: "active" },
+    { bay: 2, pool: "ZFS-NVME-01", state: "active" },
+    { bay: 14, pool: "ZFS-NVME-01", state: "online" },
+  ]}
+/>`}
+  >
+    <DriveBay
+      media="nvme-e1s"
+      bays={16}
+      defaultCapacity="7.68T"
+      drives={[
+        { bay: 1, pool: "ZFS-NVME-01", state: "active" },
+        { bay: 2, pool: "ZFS-NVME-01", state: "active" },
+        { bay: 14, pool: "ZFS-NVME-01", state: "online" },
+      ]}
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>

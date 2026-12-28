@@ -1,0 +1,76 @@
+---
+title: Router
+description: 1U 25G/100G BGP peering edge router, XGS-PON border router, 2U MPLS carrier router, and 10-inch micro core router.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="router-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 12× 25G SFP28 + 2× 100G QSFP28 BGP Peering Edge Router"
+    meta="preset='edge-1u-12x-sfp28-2x-qsfp28'"
+    code={`<RouterUnit
+  preset="edge-1u-12x-sfp28-2x-qsfp28"
+  asn="AS64512"
+  ports={[
+    { port: "MGMT", protocol: "VRF-MGMT", cidr: "10.10.99.1/24", peer: "oob-sw" },
+    { port: "S1", protocol: "iBGP · CORE", cidr: "10.0.0.0/31", peer: "spine-01" },
+    { port: "S2", protocol: "iBGP · CORE", cidr: "10.0.0.2/31", peer: "spine-02" },
+    { port: "Q1", protocol: "eBGP · IXP", cidr: "198.51.100.14/23", peer: "torix-rs1" },
+    { port: "Q2", protocol: "eBGP · TRANSIT", cidr: "203.0.113.8/31", peer: "cogent-pe1" },
+  ]}
+/>`}
+  >
+    <RouterUnit
+      preset="edge-1u-12x-sfp28-2x-qsfp28"
+      asn="AS64512"
+      ports={[
+        { port: "MGMT", protocol: "VRF-MGMT", cidr: "10.10.99.1/24", peer: "oob-sw" },
+        { port: "S1", protocol: "iBGP · CORE", cidr: "10.0.0.0/31", peer: "spine-01" },
+        { port: "S2", protocol: "iBGP · CORE", cidr: "10.0.0.2/31", peer: "spine-02" },
+        { port: "Q1", protocol: "eBGP · IXP", cidr: "198.51.100.14/23", peer: "torix-rs1" },
+        { port: "Q2", protocol: "eBGP · TRANSIT", cidr: "203.0.113.8/31", peer: "cogent-pe1" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="2U High-Density 400G MPLS / Carrier Core Router (192u Linear Pitch)"
+    meta="preset='core-2u-carrier' · u={2}"
+    code={`<RouterUnit preset="core-2u-carrier" asn="AS65001" defaultConnected telemetry={false} />`}
+  >
+    <RouterUnit preset="core-2u-carrier" asn="AS65001" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="1U XGS-PON Fiber Border Router"
+    meta="preset='isp-1u-pon-border'"
+    code={`<RouterUnit preset="isp-1u-pon-border" defaultConnected telemetry={false} />`}
+  >
+    <RouterUnit preset="isp-1u-pon-border" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="10-Inch Mini-Rack 10G Micro Core Router"
+    meta="preset='10in-micro-core' · 608u"
+    code={`<RouterUnit preset="10in-micro-core" defaultConnected telemetry={false} />`}
+  >
+    <RouterUnit preset="10in-micro-core" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/router-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `RouterPreset` | `'edge-1u-12x-sfp28-2x-qsfp28'` | Turnkey WAN/BGP/carrier router configuration. |
+| `asn` | `string` | `'AS65010'` | Autonomous System Number displayed on the front LCM and telemetry bar. |
+| `face` | `'front' \| 'back'` | `'front'` | Front optical/copper ports or rear redundant PSUs and fan trays. |
+| `ports` | `readonly RouterPortAssignment[]` | `[]` | Sparse per-port BGP/OSPF protocol, CIDR, and peer assignments. |

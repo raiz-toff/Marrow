@@ -1,0 +1,94 @@
+---
+title: Access Point
+description: Orthographic Front and Rear Bay CAD blueprints for Wi-Fi 7 ceiling discs, outdoor IP67 sector radomes, and hospitality wall plates with PoE+/PoE++ RJ45 backhaul.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="access-point">
+  <ShowcaseItem
+    title="Ceiling-Mount Wi-Fi 7 Disc AP (10G PoE++)"
+    meta="variant='ceiling-disc'"
+    code={`<AccessPoint
+  name="ap-living"
+  radioSpec="Wi-Fi 7 · BE11000"
+  variant="ceiling-disc"
+  uplinkPeer="poe-sw:03"
+  uplinkSpeed="10G"
+  poe="bt"
+/>`}
+  >
+    <AccessPoint
+      name="ap-living"
+      radioSpec="Wi-Fi 7 · BE11000"
+      variant="ceiling-disc"
+      uplinkPeer="poe-sw:03"
+      uplinkSpeed="10G"
+      poe="bt"
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Outdoor IP67 Dual-Whip Sector AP"
+    meta="variant='outdoor-sector'"
+    code={`<AccessPoint
+  name="ap-courtyard"
+  radioSpec="Wi-Fi 6E · IP67"
+  variant="outdoor-sector"
+  uplinkPeer="idf-sw:12"
+  uplinkSpeed="2.5G"
+  poe="at"
+/>`}
+  >
+    <AccessPoint
+      name="ap-courtyard"
+      radioSpec="Wi-Fi 6E · IP67"
+      variant="outdoor-sector"
+      uplinkPeer="idf-sw:12"
+      uplinkSpeed="2.5G"
+      poe="at"
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="In-Wall Hospitality AP + 4-Port Gigabit Switch Pass-Through"
+    meta="variant='wall-plate'"
+    code={`<AccessPoint
+  name="ap-suite-204"
+  radioSpec="Wi-Fi 7 · In-Wall"
+  variant="wall-plate"
+  uplinkPeer="pp-01:14"
+  uplinkSpeed="2.5G"
+  poe="at"
+/>`}
+  >
+    <AccessPoint
+      name="ap-suite-204"
+      radioSpec="Wi-Fi 7 · In-Wall"
+      variant="wall-plate"
+      uplinkPeer="pp-01:14"
+      uplinkSpeed="2.5G"
+      poe="at"
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/access-point
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | `'ap-living'` | Access point hostname. |
+| `variant` | `'ceiling-disc' \| 'outdoor-sector' \| 'wall-plate'` | `'ceiling-disc'` | Physical AP enclosure form factor. |
+| `radioSpec` | `string` | `'Wi-Fi 7 · 6 GHz'` | Static Wi-Fi generation and hardware spec etched on rear plate. |
+| `bands` | `string` | `'2.4 / 5 / 6 GHz'` | Supported radio frequency bands. |
+| `uplinkSpeed` | `string` | `'2.5G'` | Backhaul Ethernet interface speed. |
+| `poe` | `'af' \| 'at' \| 'bt'` | `'at'` | IEEE 802.3 PoE power class. |
+| `uplinkPeer` | `string` | — | Connected PoE switch port (`device:port`). |
+| `telemetry` | `boolean` | `true` | Show sibling flat `shadcn` identity & uplink strip below SVG. |
+| `surfaceColor` | `string` | — | Custom anodized radome/chassis finish color (or `--hw-surface`). |

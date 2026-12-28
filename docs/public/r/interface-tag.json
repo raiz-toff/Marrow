@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "interface-tag",
+  "type": "registry:ui",
+  "title": "Network Interface Tag",
+  "description": "Monospace tabular chip for physical, sub-interface, and dashed virtual tunnel endpoints with link-state dot and IP CIDR.",
+  "dependencies": [
+    "@phosphor-icons/react"
+  ],
+  "registryDependencies": [
+    "https://marrowdiagram.vercel.app/r/topology-types.json",
+    "https://marrowdiagram.vercel.app/r/hardware-defs.json"
+  ],
+  "files": [
+    {
+      "path": "ui/interface-tag.tsx",
+      "type": "registry:ui",
+      "target": "components/marrow/interface-tag.tsx",
+      "content": "'use client';\n\nimport React from 'react';\nimport { LightningIcon } from '@phosphor-icons/react';\nimport { cn, type DeviceStatus } from './topology-types';\nimport { SIGNAL_HEX } from './hardware-defs';\n\nexport interface InterfaceTagProps extends React.ComponentProps<'span'> {\n  /** Optional parent device hostname (`\"fw-01\"`, `\"core-sw\"`). */\n  device?: string;\n  /** OS / NOS interface identifier (`\"Gi1/0/23\"`, `\"et-0/0/1.20\"`, `\"wg0\"`). */\n  name: string;\n  /** Optional IPv4/IPv6 CIDR address (`\"10.10.20.1/24\"`). */\n  ip?: string;\n  /** Optional line rate (`\"10G\"`, `\"25G\"`). */\n  speed?: string;\n  /** PoE tier (`\"af\"`, `\"at\"`, `\"bt\"`). */\n  poe?: 'af' | 'at' | 'bt';\n  /** Virtual / logical tunnel interface (renders dashed outline). @default false */\n  virtual?: boolean;\n  /** Operational link status. @default \"up\" */\n  status?: DeviceStatus;\n}\n\n/**\n * Monospace Network `<InterfaceTag />` — compact `rounded-lg` tabular token for\n * device:interface pairs (`fw-01:ix0.20`), sub-interfaces, virtual tunnels (`wg0`),\n * and IPv4/IPv6 interface bindings.\n */\nexport function InterfaceTag({\n  device,\n  name,\n  ip,\n  speed,\n  poe,\n  virtual = false,\n  status = 'up',\n  className,\n  ...spanProps\n}: InterfaceTagProps) {\n  return (\n    <span\n      {...spanProps}\n      className={cn(\n        'inline-flex items-center gap-1.5 rounded-lg border bg-card px-2 py-0.5 font-mono text-xs tabular-nums text-foreground select-none',\n        virtual ? 'border-dashed border-border' : 'border-solid border-border',\n        className,\n      )}\n    >\n      <span\n        className=\"size-1.5 shrink-0 rounded-full\"\n        style={{ backgroundColor: SIGNAL_HEX[status] }}\n      />\n      <span>\n        {device && <span className=\"text-muted-foreground\">{device}:</span>}\n        <span className=\"font-semibold\">{name}</span>\n      </span>\n      {ip && (\n        <span className=\"rounded-lg bg-muted px-1.5 py-0.2 text-muted-foreground\">\n          {ip}\n        </span>\n      )}\n      {speed && <span className=\"text-muted-foreground\">{speed}</span>}\n      {poe && (\n        <span className=\"inline-flex items-center text-[#b45309] dark:text-[#f2af54]\">\n          <LightningIcon weight=\"fill\" className=\"size-3\" />\n        </span>\n      )}\n    </span>\n  );\n}\n"
+    }
+  ]
+}

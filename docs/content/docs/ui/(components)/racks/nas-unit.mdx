@@ -1,0 +1,79 @@
+---
+title: NAS Storage
+description: 2U 12-bay LFF ZFS NAS, 1U 16-bay EDSFF E1.S all-flash NVMe-oF array, 1U 4-bay NVR, and 10-inch 6-bay SFF storage unit.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="nas-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="2U 12-Bay 3.5-Inch LFF ZFS Storage Server (Front & Rear 25G NICs + Redundant PSUs)"
+    meta="preset='rack-2u-12lff' · Front + Back"
+    code={`<div className="flex w-full flex-col gap-3">
+  <NasUnit
+    preset="rack-2u-12lff"
+    hostname="truenas-01"
+    drives={[
+      { bay: 1, state: "active" },
+      { bay: 2, state: "active" },
+      { bay: 9, state: "rebuild" },
+    ]}
+  />
+  <NasUnit preset="rack-2u-12lff" face="back" telemetry={false} />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <NasUnit
+        preset="rack-2u-12lff"
+        hostname="truenas-01"
+        drives={[
+          { bay: 1, state: "active" },
+          { bay: 2, state: "active" },
+          { bay: 9, state: "rebuild" },
+        ]}
+      />
+      <NasUnit preset="rack-2u-12lff" face="back" telemetry={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 16-Bay EDSFF E1.S All-Flash 100G NVMe-oF Array"
+    meta="preset='all-flash-1u-16e1s'"
+    code={`<NasUnit preset="all-flash-1u-16e1s" hostname="nvme-san-01" />`}
+  >
+    <NasUnit preset="all-flash-1u-16e1s" hostname="nvme-san-01" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="1U 4-Bay 3.5-Inch LFF NVR / Branch NAS"
+    meta="preset='rack-1u-4lff'"
+    code={`<NasUnit preset="rack-1u-4lff" telemetry={false} />`}
+  >
+    <NasUnit preset="rack-1u-4lff" telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="10-Inch Mini-Rack 6-Bay 2.5-Inch SFF SSD NAS"
+    meta="preset='10in-6sff-nas' · 608u"
+    code={`<NasUnit preset="10in-6sff-nas" telemetry={false} />`}
+  >
+    <NasUnit preset="10in-6sff-nas" telemetry={false} />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/nas-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `NasPreset` | `'rack-2u-12lff'` | Storage chassis SKU (`2U` 12-LFF, `1U` 4-LFF, `1U` 16-E1.S, or `10"` 6-SFF). |
+| `hostname` | `string` | `'truenas-01'` | Storage node hostname. |
+| `poolSummary` | `string` | auto | ZFS / RAID / Ceph pool summary label. |
+| `face` | `'front' \| 'back'` | `'front'` | Front hot-swap drive caddies or rear NIC/IPMI/PSU face. |
+| `drives` | `readonly DriveSledAssignment[]` | — | Sparse per-bay capacity, pool, and health overrides (`rebuild`, `fault`, `empty`). |

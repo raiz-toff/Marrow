@@ -1,0 +1,68 @@
+---
+title: Overview
+description: Marrow shadcn/ui preset (b4iTlAlqi), responsive workspace shell, neutral OKLCH tokens, and offline diagram embed.
+full: true
+---
+
+```bash
+npx shadcn@latest registry add @marrow=https://marrowdiagram.vercel.app/r/{name}.json
+```
+
+<ShowcaseGrid columns={2}>
+  <ShowcaseItem
+    title="App Shell"
+    meta="Inset Workspace · Dual-Device Inspector"
+    href="/docs/ui/app-shell"
+  >
+    <div className="flex flex-col items-center gap-1.5 py-4 text-center font-mono text-xs text-muted-foreground">
+      <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-foreground">
+        256px Sidebar · Inset Canvas · Split Inspector
+      </span>
+      <span>1:1 parity between React docs and :5200 HTML compiler</span>
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Theming"
+    meta="Preset b4iTlAlqi · base-rhea OKLCH"
+    name="theme"
+    href="/docs/ui/theming"
+  >
+    <div className="flex items-center gap-2 py-4">
+      {['#19A9B8', '#58a9e9', '#4cbc64', '#f2af54', '#fc7145', '#737373'].map((hex) => (
+        <span
+          key={hex}
+          className="size-5 rounded-full border border-border"
+          style={{ backgroundColor: hex }}
+        />
+      ))}
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Diagram Embed"
+    meta="@marrow/topology-canvas"
+    name="topology-canvas"
+    href="/docs/ui/topology-canvas"
+  >
+    <div className="flex flex-col items-center gap-1.5 py-4 text-center font-mono text-xs text-muted-foreground">
+      <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-foreground">
+        {'<MarrowEmbed src="/diagrams/core.html" />'}
+      </span>
+      <span>Live light/dark theme sync & fullscreen host</span>
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Component Storefront"
+    meta="33 Hardware & Wiring Components"
+    href="/docs/ui"
+  >
+    <div className="flex flex-col items-center gap-1.5 py-4 text-center font-mono text-xs text-muted-foreground">
+      <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-foreground">
+        Racks · Devices · Cabling · Ports · Modules · Addressing
+      </span>
+      <span>Browse all 33 copy-owned CAD components</span>
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>

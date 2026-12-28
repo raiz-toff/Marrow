@@ -1,0 +1,77 @@
+---
+title: Devices
+description: Tight hugging topology device chips with inline port disclosure, CAD Wi-Fi 7 access points, and FTTH XGS-PON / 5G demarcation hardware.
+full: true
+---
+
+<ShowcaseGrid columns={2}>
+  <ShowcaseItem
+    colSpan={2}
+    title="Expandable Topology Device Node"
+    meta="Hugging Inline Chip · Expandable Port Strip + Peer Labels"
+    name="device-node"
+    href="/docs/ui/devices/device-node"
+    code={`<DeviceNode
+  name="core-sw"
+  model="SG3210XHP-M2 · 8× 2.5G PoE+"
+  ip="10.20.10.2"
+  role="switch"
+  defaultExpanded
+  ports={[
+    { port: 1, peer: "pfsense", peerPort: "ix0", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+    { port: 2, peer: "pfsense", peerPort: "ix1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+    { port: 3, peer: "atlas", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { port: 4, peer: "pikvm", vlan: 10, color: "#f2af54", poe: "af", speed: "1G" },
+    { port: 5, peer: "ap-living", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+    { port: "S1", media: "sfp+", peer: "truenas", vlan: 20, color: "#19A9B8", speed: "10G" },
+  ]}
+/>`}
+  >
+    <DeviceNode
+      name="core-sw"
+      model="SG3210XHP-M2 · 8× 2.5G PoE+"
+      ip="10.20.10.2"
+      role="switch"
+      defaultExpanded
+      ports={[
+        { port: 1, peer: "pfsense", peerPort: "ix0", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+        { port: 2, peer: "pfsense", peerPort: "ix1", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "2.5G" },
+        { port: 3, peer: "atlas", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { port: 4, peer: "pikvm", vlan: 10, color: "#f2af54", poe: "af", speed: "1G" },
+        { port: 5, peer: "ap-living", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+        { port: "S1", media: "sfp+", peer: "truenas", vlan: 20, color: "#19A9B8", speed: "10G" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Wireless Access Point"
+    meta="Ceiling Disc · Outdoor IP67 · Wall Plate"
+    name="access-point"
+    href="/docs/ui/devices/access-point"
+    code={`<AccessPoint name="ap-living" radioSpec="Wi-Fi 7 · BE11000" uplinkPeer="poe-sw:05" poe="bt" uplinkSpeed="10G" />`}
+  >
+    <AccessPoint
+      name="ap-living"
+      radioSpec="Wi-Fi 7 · BE11000"
+      uplinkPeer="poe-sw:05"
+      poe="bt"
+      uplinkSpeed="10G"
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="FTTH ONT & 5G Demarcation Modem"
+    meta="XGS-PON SC/APC · GPON · 5G CPE"
+    name="ont-modem"
+    href="/docs/ui/devices/ont-modem"
+    code={`<OntModem name="ont-01" preset="xgs-pon-10g" carrier="XGS-PON · 10G" handoffPeer="fw-01:WAN" />`}
+  >
+    <OntModem
+      name="ont-01"
+      preset="xgs-pon-10g"
+      carrier="XGS-PON · 10G"
+      handoffPeer="fw-01:WAN"
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>

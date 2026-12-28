@@ -1,0 +1,82 @@
+---
+title: Addressing
+description: IEEE 802.1Q / QinQ VLAN badges and trunk bars, monospace interface endpoint tags, and proportional CIDR supernet partition maps.
+full: true
+---
+
+<ShowcaseGrid columns={2}>
+  <ShowcaseItem
+    colSpan={2}
+    title="Proportional CIDR Subnet Bar"
+    meta="Supernet Partitioning · Usable Host Counts"
+    name="subnet-bar"
+    href="/docs/ui/addressing/subnet-bar"
+    code={`<SubnetBar
+  supernet="10.10.0.0/21"
+  title="HQ Core Supernet"
+  subnets={[
+    { cidr: "10.10.0.0/22", name: "K8s & Compute", vlan: 20, color: "#19A9B8" },
+    { cidr: "10.10.4.0/23", name: "Corp Wi-Fi", vlan: 30, color: "#4cbc64" },
+    { cidr: "10.10.6.0/24", name: "Infra Mgmt", vlan: 10, color: "#58a9e9" },
+    { cidr: "10.10.7.0/24", name: "Unallocated", free: true },
+  ]}
+/>`}
+  >
+    <SubnetBar
+      supernet="10.10.0.0/21"
+      title="HQ Core Supernet"
+      subnets={[
+        { cidr: "10.10.0.0/22", name: "K8s & Compute", vlan: 20, color: "#19A9B8" },
+        { cidr: "10.10.4.0/23", name: "Corp Wi-Fi", vlan: 30, color: "#4cbc64" },
+        { cidr: "10.10.6.0/24", name: "Infra Mgmt", vlan: 10, color: "#58a9e9" },
+        { cidr: "10.10.7.0/24", name: "Unallocated", free: true },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="VLAN Badge & 802.1Q Trunk Bar"
+    meta="Native PVID · Tagged 802.1Q · 802.1ad QinQ"
+    name="vlan-badge"
+    href="/docs/ui/addressing/vlan-badge"
+    code={`<VlanTrunkBar
+  interfaceName="po1 · 10G Trunk"
+  nativeVlan={{ vlan: 1, name: "Untagged" }}
+  taggedVlans={[
+    { vlan: 10, name: "Mgmt", color: "#58a9e9" },
+    { vlan: 20, name: "Storage", color: "#19A9B8" },
+    { vlan: 30, name: "Wi-Fi", color: "#4cbc64" },
+  ]}
+/>`}
+  >
+    <VlanTrunkBar
+      interfaceName="po1 · 10G Trunk"
+      nativeVlan={{ vlan: 1, name: "Untagged" }}
+      taggedVlans={[
+        { vlan: 10, name: "Mgmt", color: "#58a9e9" },
+        { vlan: 20, name: "Storage", color: "#19A9B8" },
+        { vlan: 30, name: "Wi-Fi", color: "#4cbc64" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Network Interface Tag"
+    meta="Physical · Sub-Interface · Dashed Virtual Tunnel"
+    name="interface-tag"
+    href="/docs/ui/addressing/interface-tag"
+    code={`<div className="flex flex-wrap gap-2">
+  <InterfaceTag device="fw-01" name="ix0.20" ip="10.10.20.1/24" speed="10G" />
+  <InterfaceTag device="poe-sw" name="Gi1/0/3" speed="2.5G" poe="at" />
+  <InterfaceTag device="edge" name="wg0" ip="100.64.0.1/32" virtual />
+</div>`}
+  >
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <InterfaceTag device="fw-01" name="ix0.20" ip="10.10.20.1/24" speed="10G" />
+      <InterfaceTag device="poe-sw" name="Gi1/0/3" speed="2.5G" poe="at" />
+      <InterfaceTag device="edge" name="wg0" ip="100.64.0.1/32" virtual />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>

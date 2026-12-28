@@ -310,7 +310,13 @@ function cmdAdd(rest: string[]): number {
     return 2;
   }
 
-  let catalog: { items: Array<{ name: string; files: Array<{ path: string; content: string; target?: string }> }> };
+  let catalog: {
+    items: Array<{
+      name: string;
+      registryDependencies?: string[];
+      files: Array<{ path: string; content: string; target?: string }>;
+    }>;
+  };
   try {
     catalog = JSON.parse(readFileSync(registryJsonPath, 'utf8'));
   } catch (err) {
@@ -319,28 +325,55 @@ function cmdAdd(rest: string[]): number {
   }
 
   const itemMap = new Map(catalog.items.map((it) => [it.name, it]));
+  const writtenFiles = new Set<string>();
+
+  const extractDepSlug = (dep: string): string => {
+    const urlMatch = /\/r\/([a-z0-9-]+)\.json$/i.exec(dep);
+    if (urlMatch) return urlMatch[1]!;
+    if (dep.startsWith('@marrow/')) return dep.slice('@marrow/'.length);
+    return dep;
+  };
 
   for (const name of components) {
-    const item = itemMap.get(name);
-    if (!item) {
+    const rootItem = itemMap.get(name);
+    if (!rootItem) {
       console.error(
         `error: unknown component "${name}". Available components:\n  ${catalog.items.map((i) => i.name).join(', ')}`,
       );
       return 1;
     }
-    const files = item.files ?? [];
-    if (files.length === 0) {
+    if ((rootItem.files ?? []).length === 0 && (rootItem.registryDependencies ?? []).length === 0) {
       console.log(
         `ℹ "${name}" contains CSS theme variables only (no source files) — apply it with: npx shadcn@latest add https://marrowdiagram.vercel.app/r/${name}.json`,
       );
       continue;
     }
-    for (const file of files) {
-      const fileName = basename(file.path);
-      const targetPath = join(outDir, fileName);
-      mkdirSync(dirname(targetPath), { recursive: true });
-      writeFileSync(targetPath, file.content);
-      console.log(`✔ added ${name} to ${targetPath}`);
+
+    const order: string[] = [];
+    const visited = new Set<string>();
+    const walk = (slug: string) => {
+      if (visited.has(slug)) return;
+      visited.add(slug);
+      const node = itemMap.get(slug);
+      if (!node) return;
+      for (const rawDep of node.registryDependencies ?? []) {
+        walk(extractDepSlug(rawDep));
+      }
+      order.push(slug);
+    };
+    walk(name);
+
+    for (const slug of order) {
+      const node = itemMap.get(slug);
+      for (const file of node?.files ?? []) {
+        const fileName = basename(file.path);
+        const targetPath = join(outDir, fileName);
+        if (writtenFiles.has(targetPath)) continue;
+        writtenFiles.add(targetPath);
+        mkdirSync(dirname(targetPath), { recursive: true });
+        writeFileSync(targetPath, file.content);
+        console.log(`✔ added ${slug} to ${targetPath}`);
+      }
     }
   }
   return 0;

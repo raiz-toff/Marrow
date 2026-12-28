@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "console-port",
+  "type": "registry:ui",
+  "title": "Console Port",
+  "description": "Flush-ganging Glacier-collared out-of-band RJ45 rollover serial console cassette.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://marrowdiagram.vercel.app/r/port-cassette.json"
+  ],
+  "files": [
+    {
+      "path": "ui/console-port.tsx",
+      "type": "registry:ui",
+      "target": "components/marrow/console-port.tsx",
+      "content": "'use client';\n\nimport React from 'react';\nimport {\n  PortCassette,\n  PortGroup,\n  SmdLedSvg,\n  type BasePortProps,\n  type PortGroupProps,\n  type PortSpecConfig,\n  type PortVlanPip,\n} from './port-cassette';\n\nexport type ConsolePortProps = BasePortProps;\nexport { PortGroup, type PortGroupProps, type PortVlanPip };\n\nconst CONSOLE_SPEC: PortSpecConfig = {\n  mediaKey: 'console',\n  mediaLabel: 'Console',\n  viewWidth: 64,\n  viewHeight: 44,\n  cassetteWidth: 'w-[36px]',\n  cassetteWidthLg: 'w-[58px]',\n  defaultSignal: '#19A9B8',\n  flippable: true,\n  integratedLeds: true,\n  renderSvg: ({ uid, leftLed }) => (\n    <g>\n      {/* Brushed outer frame + Glacier-Aqua OOB console identification collar */}\n      <rect\n        x=\"2\"\n        y=\"2\"\n        width=\"60\"\n        height=\"40\"\n        rx=\"3\"\n        fill={`url(#${uid}-metal)`}\n        stroke=\"#19A9B8\"\n        strokeOpacity=\"0.8\"\n        strokeWidth=\"1.35\"\n      />\n      <rect\n        x=\"3.6\"\n        y=\"3.6\"\n        width=\"56.8\"\n        height=\"36.8\"\n        rx=\"2\"\n        fill=\"none\"\n        stroke=\"#19A9B8\"\n        strokeOpacity=\"0.32\"\n        strokeWidth=\"1.2\"\n      />\n\n      {/* Left SMD session LED + right etched CLI prompt glyph `>_` */}\n      <SmdLedSvg x={6} y={5.4} w={9.2} h={4.5} color={leftLed} />\n      <path\n        d=\"M49.5 6.2L52 7.8L49.5 9.4M53.3 9.4H56.8\"\n        fill=\"none\"\n        stroke=\"#19A9B8\"\n        strokeWidth=\"1.25\"\n        strokeLinecap=\"round\"\n        strokeLinejoin=\"round\"\n      />\n\n      {/* Stepped 8P8C rollover bore */}\n      <path\n        d=\"M25 5.4H39V9.8H44.5V14.2H54.5V38.5H9.5V14.2H19.5V9.8H25V5.4Z\"\n        fill={`url(#${uid}-bore)`}\n        stroke=\"#09090b\"\n        strokeWidth=\"1.1\"\n        strokeLinejoin=\"round\"\n      />\n      <path\n        d=\"M9.5 38.5L14.5 33.2H49.5L54.5 38.5Z\"\n        fill={`url(#${uid}-wall)`}\n      />\n\n      {/* 8 gold RS-232 rollover contacts */}\n      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {\n        const px = 17.1 + i * 4.1;\n        return (\n          <rect\n            key={i}\n            x={px}\n            y={25.2}\n            width={1.45}\n            height={12.4}\n            rx=\"0.65\"\n            fill={`url(#${uid}-gold)`}\n          />\n        );\n      })}\n    </g>\n  ),\n};\n\nfunction ConsolePortBase({ className, ...props }: ConsolePortProps) {\n  return <PortCassette spec={CONSOLE_SPEC} className={className} {...props} />;\n}\n\nexport const CONSOLE_PORT_SPEC = CONSOLE_SPEC;\n\nexport const ConsolePort = Object.assign(ConsolePortBase, {\n  Group: PortGroup,\n  portSpec: CONSOLE_SPEC,\n});\n"
+    }
+  ]
+}

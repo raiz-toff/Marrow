@@ -1,0 +1,48 @@
+---
+title: Pinout Strip
+description: Interactive 8P8C twisted-pair conductor termination diagram for T568B, T568A, crossover, and Cisco rollover serial console.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="pinout-strip">
+  <ShowcaseItem
+    colSpan={2}
+    title="TIA/EIA-568-B Straight-Through Patch Pinout"
+    meta="standard='T568B'"
+    code={`<PinoutStrip standard="T568B" />`}
+  >
+    <PinoutStrip standard="T568B" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Cisco Out-of-Band Serial Console Rollover Cable (Pins 1→8 .. 8→1)"
+    meta="standard='rollover'"
+    code={`<PinoutStrip standard="rollover" plugALabel="RJ45 Console" plugBLabel="DB9 / USB-Serial" />`}
+  >
+    <PinoutStrip standard="rollover" plugALabel="RJ45 Console" plugBLabel="DB9 / USB-Serial" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="100BASE-TX Crossover Termination (T568B ↔ T568A Pairs 2 & 3 Swapped)"
+    meta="standard='crossover'"
+    code={`<PinoutStrip standard="crossover" />`}
+  >
+    <PinoutStrip standard="crossover" />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/pinout-strip
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `standard` | `'T568B' \| 'T568A' \| 'crossover' \| 'rollover'` | `'T568B'` | 8P8C twisted-pair conductor wiring map. |
+| `plugALabel` | `string` | auto | Left 8P8C plug header. |
+| `plugBLabel` | `string` | auto | Right 8P8C plug header. |

@@ -1,0 +1,190 @@
+---
+title: Racks & Gear
+description: EIA-310 19-inch and 10-inch rack elevation cabinets, keystone panels, switches, HA firewalls, BGP routers, compute/GPU servers, ZFS NAS arrays, PDUs, and Smart-UPS units.
+full: true
+---
+
+<ShowcaseGrid columns={2}>
+  <ShowcaseItem
+    colSpan={2}
+    title="EIA-310 Rack Elevation Cabinet"
+    meta="19-Inch & 10-Inch · Front ⇄ Back · Orthogonal Raceway Routing"
+    name="rack-elevation"
+    href="/docs/ui/racks/rack-elevation"
+    code={`<RackElevation name="RK-01 · 12U CORE" units={12}>
+  <RackSlot u={12} mountFace="front"><PatchPanel name="PP-01" slots={24} unloaded={false} /></RackSlot>
+  <RackSlot u={11}><SwitchUnit preset="24x-rj45-4x-sfp+" defaultConnected /></RackSlot>
+  <RackSlot u={10} mountFace="front"><BlankPanel variant="brush" label="BRUSH PASS" /></RackSlot>
+  <RackSlot u={10} mountFace="back"><PduUnit preset="1u-switched-12x-c13" /></RackSlot>
+  <RackSlot u={9} slot="left"><FirewallUnit preset="half-rack-6p" defaultConnected /></RackSlot>
+  <RackSlot u={9} slot="right"><FirewallUnit preset="half-rack-6p" haState="standby" defaultConnected /></RackSlot>
+  <RackSlot u={7} slot="left"><ServerUnit preset="half-rack-minipc" hostname="pve-01" /></RackSlot>
+  <RackSlot u={7} slot="right"><ServerUnit preset="half-rack-minipc" hostname="pve-02" /></RackSlot>
+  <RackSlot u={4} height={2}><NasUnit preset="rack-2u-12lff" /></RackSlot>
+  <RackSlot u={1} height={2}><UpsUnit preset="2u-smart-1500va" /></RackSlot>
+</RackElevation>`}
+  >
+    <RackElevation
+      name="RK-01 · 12U CORE"
+      units={12}
+      cables={[
+        { fromU: 12, fromPort: 2, fromLabel: "PP-01:02", toU: 11, toPort: 4, toLabel: "SW-01:04", kind: "copper", speed: "2.5G", vlan: 10 },
+        { fromU: 12, fromPort: 5, fromLabel: "PP-01:05", toU: 11, toPort: 8, toLabel: "SW-01:08", kind: "copper", speed: "2.5G", vlan: 30 },
+        { fromU: 11, fromPort: 23, fromLabel: "SW-01:S1", toU: 9, toPort: 10, toLabel: "FW-01:S1", kind: "dac", speed: "10G", vlan: "10,20,30" },
+        { fromU: 11, fromPort: 24, fromLabel: "SW-01:S2", toU: 9, toPort: 22, toLabel: "FW-02:S1", kind: "dac", speed: "10G", vlan: "10,20,30" },
+        { fromU: 11, fromPort: 21, fromLabel: "SW-01:21", toU: 7, toPort: 10, toLabel: "PVE-01:S1", kind: "fiber", speed: "10G", vlan: 20 },
+        { fromU: 10, fromPort: 16, fromLabel: "PDU-01:C13-04", toU: 4, toPort: 22, toLabel: "NAS-01:PSU1", kind: "power", face: "back", speed: "208V" },
+        { fromU: 1, fromPort: 18, fromLabel: "UPS-01:B1", toU: 10, toPort: 23, toLabel: "PDU-01:IN-20A", kind: "power", face: "back", speed: "1500VA" },
+      ]}
+    >
+      <RackSlot u={12} mountFace="front">
+        <PatchPanel
+          name="PP-01"
+          slots={24}
+          ports={[
+            { slot: 1, peer: "isp-ont", media: "pon", color: "#4cbc64" },
+            { slot: 2, peer: "ap-living", poe: "at", color: "#58a9e9" },
+            { slot: 5, peer: "ap-office", poe: "at", color: "#4cbc64" },
+            { slot: 19, peer: "core-uplink", media: "sfp+", color: "#19A9B8" },
+          ]}
+        />
+      </RackSlot>
+      <RackSlot u={11}>
+        <SwitchUnit preset="24x-rj45-4x-sfp+" defaultConnected />
+      </RackSlot>
+      <RackSlot u={10} mountFace="front">
+        <BlankPanel variant="brush" label="BRUSH PASS-THROUGH" />
+      </RackSlot>
+      <RackSlot u={10} mountFace="back">
+        <PduUnit preset="1u-switched-12x-c13" />
+      </RackSlot>
+      <RackSlot u={9} slot="left">
+        <FirewallUnit preset="half-rack-6p" model="FW-01" defaultConnected />
+      </RackSlot>
+      <RackSlot u={9} slot="right">
+        <FirewallUnit preset="half-rack-6p" model="FW-02" haState="standby" defaultConnected />
+      </RackSlot>
+      <RackSlot u={8} mountFace="front">
+        <BlankPanel variant="vented" label="AIRFLOW SEAL" />
+      </RackSlot>
+      <RackSlot u={7} slot="left">
+        <ServerUnit preset="half-rack-minipc" hostname="pve-01" />
+      </RackSlot>
+      <RackSlot u={7} slot="right">
+        <ServerUnit preset="half-rack-minipc" hostname="pve-02" />
+      </RackSlot>
+      <RackSlot u={6} mountFace="front">
+        <BlankPanel variant="solid" />
+      </RackSlot>
+      <RackSlot u={4} height={2}>
+        <NasUnit preset="rack-2u-12lff" />
+      </RackSlot>
+      <RackSlot u={3} mountFace="front">
+        <BlankPanel variant="vented" />
+      </RackSlot>
+      <RackSlot u={1} height={2}>
+        <UpsUnit preset="2u-smart-1500va" />
+      </RackSlot>
+    </RackElevation>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Universal Network Switch"
+    meta="8 Presets · 19-Inch / 10-Inch / Desktop / DIN-Rail · NetBox Ready"
+    name="switch-unit"
+    href="/docs/ui/racks/switch-unit"
+    code={`<SwitchUnit preset="48x-rj45-4x-sfp28" defaultConnected telemetry={false} />`}
+  >
+    <SwitchUnit preset="48x-rj45-4x-sfp28" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Keystone Patch Panel"
+    meta="1U / 2U · EIA-310 19-Inch & 10-Inch"
+    name="patch-panel"
+    href="/docs/ui/racks/patch-panel"
+    code={`<PatchPanel name="PP-01" spec="HYBRID" slots={24} telemetry={false} ports={[{ slot: 1, peer: "fw-01" }, { slot: 7, media: "pon", peer: "isp" }, { slot: 19, media: "sfp+", peer: "core" }]} />`}
+  >
+    <PatchPanel
+      name="PP-01"
+      spec="HYBRID"
+      slots={24}
+      telemetry={false}
+      ports={[
+        { slot: 1, peer: "fw-01", color: "#58a9e9" },
+        { slot: 2, peer: "fw-02", color: "#58a9e9" },
+        { slot: 3, peer: "ap-01", poe: "at", color: "#4cbc64" },
+        { slot: 7, media: "pon", peer: "isp", color: "#4cbc64" },
+        { slot: 19, media: "sfp+", peer: "core", color: "#19A9B8" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Security Firewall Appliance"
+    meta="1U HA NGFW · Half-Rack · 10-Inch · Fanless Desktop"
+    name="firewall-unit"
+    href="/docs/ui/racks/firewall-unit"
+    code={`<FirewallUnit preset="enterprise-1u-ha" defaultConnected telemetry={false} />`}
+  >
+    <FirewallUnit preset="enterprise-1u-ha" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Core & Edge Router"
+    meta="1U 25G/100G BGP · XGS-PON Border · 2U Carrier · 10-Inch"
+    name="router-unit"
+    href="/docs/ui/racks/router-unit"
+    code={`<RouterUnit preset="edge-1u-12x-sfp28-2x-qsfp28" defaultConnected telemetry={false} />`}
+  >
+    <RouterUnit preset="edge-1u-12x-sfp28-2x-qsfp28" defaultConnected telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Compute & GPU Server"
+    meta="1U 10-NVMe · 2U 12-LFF · 4U 8-GPU RDMA · Half-Rack Mini-PC"
+    name="server-unit"
+    href="/docs/ui/racks/server-unit"
+    code={`<ServerUnit preset="compute-1u-10sff" telemetry={false} />`}
+  >
+    <ServerUnit preset="compute-1u-10sff" telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Network Storage (NAS & NVMe-oF)"
+    meta="2U 12-LFF ZFS · 1U 16-E1.S All-Flash · 1U 4-LFF NVR · 10-Inch"
+    name="nas-unit"
+    href="/docs/ui/racks/nas-unit"
+    code={`<NasUnit preset="rack-2u-12lff" telemetry={false} />`}
+  >
+    <NasUnit preset="rack-2u-12lff" telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Switched Rack PDU"
+    meta="1U 12/16-Outlet IEC C13 · 10-Inch 6-Outlet · Feed A/B"
+    name="pdu-unit"
+    href="/docs/ui/racks/pdu-unit"
+    code={`<PduUnit preset="1u-switched-12x-c13" telemetry={false} />`}
+  >
+    <PduUnit preset="1u-switched-12x-c13" telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Rack Smart-UPS Battery Backup"
+    meta="2U 1500VA · 1U 1000VA Lithium · 10-Inch LiFePO4"
+    name="ups-unit"
+    href="/docs/ui/racks/ups-unit"
+    code={`<UpsUnit preset="2u-smart-1500va" telemetry={false} />`}
+  >
+    <UpsUnit preset="2u-smart-1500va" telemetry={false} />
+  </ShowcaseItem>
+</ShowcaseGrid>

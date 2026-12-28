@@ -1,0 +1,74 @@
+---
+title: Server
+description: 1U 10-bay NVMe compute server, 2U 12-bay LFF hypervisor, 4U 8-GPU RDMA node, and half-rack mini-PC hypervisor with front drive bays and rear BMC/PCIe/PSU elevations.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="server-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 10-Bay SFF NVMe Compute Node (Front Bays & Rear BMC / PCIe / Redundant PSUs)"
+    meta="preset='compute-1u-10sff' · Front + Back"
+    code={`<div className="flex w-full flex-col gap-3">
+  <ServerUnit preset="compute-1u-10sff" hostname="k8s-worker-01" bmcIp="10.10.99.21" />
+  <ServerUnit preset="compute-1u-10sff" face="back" telemetry={false} />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <ServerUnit preset="compute-1u-10sff" hostname="k8s-worker-01" bmcIp="10.10.99.21" />
+      <ServerUnit preset="compute-1u-10sff" face="back" telemetry={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="2U 12-Bay 3.5-Inch LFF Hypervisor Node (192u Linear Pitch)"
+    meta="preset='hypervisor-2u-12lff'"
+    code={`<ServerUnit preset="hypervisor-2u-12lff" hostname="pve-cluster-01" bmcIp="10.10.99.31" />`}
+  >
+    <ServerUnit preset="hypervisor-2u-12lff" hostname="pve-cluster-01" bmcIp="10.10.99.31" />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="4U 8-GPU AI / RDMA Compute Node (Front High-Airflow + Rear 8× 400G QSFP Fabric)"
+    meta="preset='gpu-node-4u' · 384u Linear Pitch"
+    code={`<div className="flex w-full flex-col gap-3">
+  <ServerUnit preset="gpu-node-4u" hostname="hgx-node-01" bmcIp="10.10.99.41" />
+  <ServerUnit preset="gpu-node-4u" face="back" telemetry={false} />
+</div>`}
+  >
+    <div className="flex w-full flex-col gap-3">
+      <ServerUnit preset="gpu-node-4u" hostname="hgx-node-01" bmcIp="10.10.99.41" />
+      <ServerUnit preset="gpu-node-4u" face="back" telemetry={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Half-Rack 10G SFP+ Mini-PC Hypervisor (MS-01 Style)"
+    meta="preset='half-rack-minipc' · 504u Half-Span"
+    code={`<ServerUnit preset="half-rack-minipc" hostname="pve-mini-01" bmcIp="10.10.10.11" />`}
+  >
+    <div className="w-full max-w-xl">
+      <ServerUnit preset="half-rack-minipc" hostname="pve-mini-01" bmcIp="10.10.10.11" />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/server-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `ServerPreset` | `'compute-1u-10sff'` | Compute/hypervisor/GPU chassis preset (`1U`, `2U`, `4U`, or `half-rack`). |
+| `hostname` | `string` | `'pve-01'` | Node hostname displayed in the telemetry strip. |
+| `spec` | `string` | auto | CPU/GPU/RAM summary string. |
+| `bmcIp` | `string` | `'10.10.10.21'` | Out-of-band iDRAC / iLO / IPMI management IP. |
+| `face` | `'front' \| 'back'` | `'front'` | Front hot-swap storage/airflow or rear PCIe/BMC/NIC/PSU elevation. |
+| `drives` | `readonly DriveSledAssignment[]` | — | Optional per-bay drive status overrides. |

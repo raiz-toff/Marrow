@@ -1,0 +1,139 @@
+---
+title: Patch Panel
+description: EIA-310 19-inch 1U and 2U sheet-metal SVG keystone patch panel with modular port inserts.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="patch-panel">
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 24-Port Cat6A & Multimedia Keystone Patch Panel"
+    meta="4×6 Keystone Bezels · Blank Dust Covers"
+    code={`<PatchPanel
+  name="PP-01"
+  spec="HYBRID"
+  slots={24}
+  ports={[
+    { slot: 1, peer: "fw-01", peerPort: "igc1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { slot: 2, peer: "fw-02", peerPort: "igc1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { slot: 3, peer: "ap-living", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+    { slot: 4, peer: "ap-office", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+    { slot: 5, peer: "pikvm", peerPort: "eth0", vlan: 10, color: "#58a9e9", poe: "af", speed: "1G" },
+    { slot: 6, peer: "zigbee-poe", peerPort: "eth0", vlan: 40, color: "#f2af54", poe: "af", speed: "100M" },
+    { slot: 7, media: "pon", peer: "isp-olt", peerPort: "gpon4", color: "#4cbc64", speed: "2.5G" },
+    { slot: 8, media: "console", peer: "core-10g", peerPort: "con0", color: "#19A9B8", speed: "115200" },
+    { slot: 9, media: "usb-c", peer: "kvm-usb", color: "#58a9e9" },
+    { slot: 13, peer: "pve-01", peerPort: "eno1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { slot: 14, peer: "pve-02", peerPort: "eno1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+    { slot: 15, peer: "truenas", peerPort: "igb0", vlan: 20, color: "#19A9B8", speed: "2.5G" },
+    { slot: 19, media: "sfp+", peer: "core-10g", peerPort: "sfp7", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "10G" },
+    { slot: 20, media: "sfp+", peer: "frigate-nvr", peerPort: "ix0", vlan: 50, color: "#fc7145", speed: "10G" },
+  ]}
+/>`}
+  >
+    <PatchPanel
+      name="PP-01"
+      spec="HYBRID"
+      slots={24}
+      ports={[
+        { slot: 1, peer: "fw-01", peerPort: "igc1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { slot: 2, peer: "fw-02", peerPort: "igc1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { slot: 3, peer: "ap-living", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+        { slot: 4, peer: "ap-office", peerPort: "eth0", vlan: 30, color: "#4cbc64", poe: "at", speed: "2.5G" },
+        { slot: 5, peer: "pikvm", peerPort: "eth0", vlan: 10, color: "#58a9e9", poe: "af", speed: "1G" },
+        { slot: 6, peer: "zigbee-poe", peerPort: "eth0", vlan: 40, color: "#f2af54", poe: "af", speed: "100M" },
+        { slot: 7, media: "pon", peer: "isp-olt", peerPort: "gpon4", color: "#4cbc64", speed: "2.5G" },
+        { slot: 8, media: "console", peer: "core-10g", peerPort: "con0", color: "#19A9B8", speed: "115200" },
+        { slot: 9, media: "usb-c", peer: "kvm-usb", color: "#58a9e9" },
+        { slot: 13, peer: "pve-01", peerPort: "eno1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { slot: 14, peer: "pve-02", peerPort: "eno1", vlan: 10, color: "#58a9e9", speed: "2.5G" },
+        { slot: 15, peer: "truenas", peerPort: "igb0", vlan: 20, color: "#19A9B8", speed: "2.5G" },
+        { slot: 19, media: "sfp+", peer: "core-10g", peerPort: "sfp7", mode: "trunk", vlans: ["#58a9e9", "#19A9B8", "#4cbc64"], speed: "10G" },
+        { slot: 20, media: "sfp+", peer: "frigate-nvr", peerPort: "ix0", vlan: 50, color: "#fc7145", speed: "10G" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="JSX Composition — Snap Individual Port Components Directly Into Cutouts"
+    meta="10-Inch / 12-Slot Mini-Rack Panel"
+    code={`<PatchPanel name="PP-MINI" spec="10-INCH" slots={12} telemetry={false}>
+  <PonPort peer="isp-ont" color="#4cbc64" />
+  <ConsolePort peer="router-con" />
+  <UsbCPort peer="pikvm" />
+  <Rj45Port peer="ap-01" poe="at" color="#4cbc64" />
+  <Rj45Port peer="ap-02" poe="at" color="#4cbc64" />
+  <Rj45Port peer="cam-front" poe="af" color="#fc7145" />
+  <Rj45Port peer="cam-yard" poe="af" color="#fc7145" />
+  <WirelessPort peer="5g-ant" />
+</PatchPanel>`}
+  >
+    <div className="w-full max-w-2xl">
+      <PatchPanel name="PP-MINI" spec="10-INCH" slots={12} telemetry={false}>
+        <PonPort peer="isp-ont" color="#4cbc64" />
+        <ConsolePort peer="router-con" />
+        <UsbCPort peer="pikvm" />
+        <Rj45Port peer="ap-01" poe="at" color="#4cbc64" />
+        <Rj45Port peer="ap-02" poe="at" color="#4cbc64" />
+        <Rj45Port peer="cam-front" poe="af" color="#fc7145" />
+        <Rj45Port peer="cam-yard" poe="af" color="#fc7145" />
+        <WirelessPort peer="5g-ant" />
+      </PatchPanel>
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="2U 48-Port High-Density Fully Loaded Cat6A Patch Panel"
+    meta="slots={48} · unloaded={false}"
+    code={`<PatchPanel
+  name="PP-IDF2"
+  spec="CAT6A"
+  slots={48}
+  unloaded={false}
+  telemetry={false}
+  ports={Array.from({ length: 30 }, (_, i) => ({
+    slot: i + 1,
+    vlan: i < 12 ? 10 : i < 24 ? 30 : 50,
+    color: i < 12 ? "#58a9e9" : i < 24 ? "#4cbc64" : "#fc7145",
+    poe: i >= 12 && i < 24 ? "at" : undefined,
+    connected: true,
+  }))}
+/>`}
+  >
+    <PatchPanel
+      name="PP-IDF2"
+      spec="CAT6A"
+      slots={48}
+      unloaded={false}
+      telemetry={false}
+      ports={Array.from({ length: 30 }, (_, i) => ({
+        slot: i + 1,
+        vlan: i < 12 ? 10 : i < 24 ? 30 : 50,
+        color: i < 12 ? "#58a9e9" : i < 24 ? "#4cbc64" : "#fc7145",
+        poe: i >= 12 && i < 24 ? "at" : undefined,
+        connected: true,
+      }))}
+    />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/patch-panel
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | `'PP-01'` | Laser-etched panel identifier on the left faceplate shoulder. |
+| `spec` | `string` | `'CAT6A'` | Cable/keystone specification stamp under `name`. |
+| `slots` | `12 \| 24 \| 48` | `24` | Keystone cutouts (`12` mini-rack, `24` `1U`, `48` `2U` dual-row). |
+| `ports` | `readonly PatchPanelSlotAssignment[]` | `[]` | Sparse slot assignments (`1..slots`). |
+| `children` | `ReactNode` | — | Direct `<Rj45Port />`, `<PonPort />`, `<SfpPort />`, etc. keystone elements. |
+| `unloaded` | `boolean` | `true` | `true` fills unassigned cutouts with blank keystone dust covers; `false` renders idle RJ45s. |
+| `mounted` | `boolean` | `true` | Renders `#10-32` Torx rack screws inside the EIA mounting slots. |
+| `telemetry` | `boolean` | `true` | Shows 1-line active slot circuit readout on hover/pin. |

@@ -1,0 +1,60 @@
+---
+title: Breakout Harness
+description: Interactive 1-to-N high-speed breakout schematic (100G QSFP28 to 4x25G SFP28, 400G QSFP-DD to 4x100G, MPO-12 to 6xLC Duplex).
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="breakout-harness">
+  <ShowcaseItem
+    colSpan={2}
+    title="100G QSFP28 → 4× 25G SFP28 Leaf/Server Breakout (OM4 Optical)"
+    meta="preset='qsfp28-to-4x-sfp28'"
+    code={`<BreakoutHarness
+  preset="qsfp28-to-4x-sfp28"
+  trunkPort="spine-01:et32"
+  media="om4"
+  lanes={[
+    { lane: 1, label: "et32:1", peer: "pve-01:sfp0", speed: "25G" },
+    { lane: 2, label: "et32:2", peer: "pve-02:sfp0", speed: "25G" },
+    { lane: 3, label: "et32:3", peer: "truenas:sfp0", speed: "25G" },
+    { lane: 4, label: "et32:4", peer: "spare", speed: "25G", status: "planned" },
+  ]}
+/>`}
+  >
+    <BreakoutHarness
+      preset="qsfp28-to-4x-sfp28"
+      trunkPort="spine-01:et32"
+      media="om4"
+      lanes={[
+        { lane: 1, label: "et32:1", peer: "pve-01:sfp0", speed: "25G" },
+        { lane: 2, label: "et32:2", peer: "pve-02:sfp0", speed: "25G" },
+        { lane: 3, label: "et32:3", peer: "truenas:sfp0", speed: "25G" },
+        { lane: 4, label: "et32:4", peer: "spare", speed: "25G", status: "planned" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="MPO-12 Structured Trunk → 6× LC Duplex LGX Cassette Breakout (OS2 SMF)"
+    meta="preset='mpo12-to-6x-lc' · media='os2'"
+    code={`<BreakoutHarness preset="mpo12-to-6x-lc" trunkPort="fpp-01:MPO1" media="os2" />`}
+  >
+    <BreakoutHarness preset="mpo12-to-6x-lc" trunkPort="fpp-01:MPO1" media="os2" />
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/breakout-harness
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `'qsfp28-to-4x-sfp28' \| 'qsfpdd-to-4x-qsfp28' \| 'mpo12-to-6x-lc'` | `'qsfp28-to-4x-sfp28'` | Breakout fan-out topology. |
+| `trunkPort` | `string` | `'spine-01:Q1'` | Origin spine/cassette trunk interface. |
+| `media` | `'dac' \| 'om4' \| 'os2'` | `'om4'` | Physical cable jacket class. |
+| `lanes` | `readonly BreakoutLaneSpec[]` | `[]` | Per-channel sub-interface, peer, speed, and link status. |

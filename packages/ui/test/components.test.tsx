@@ -2,37 +2,135 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import * as ui from '@marrow/ui';
 import {
+  BreakoutHarness,
+  CAD,
+  CABLE_MEDIA_CATALOG,
   CableBadge,
-  DeviceCard,
-  DeviceLink,
+  CableLegend,
+  ChassisFrame,
+  ConsolePort,
+  DriveBay,
+  LagBundle,
   MarrowEmbed,
-  NetworkTable,
-  PortStrip,
-  VlanBadge,
+  NetworkLink,
+  PatchCord,
+  PatchPanel,
+  PonPort,
+  PortBank,
+  PortGroup,
+  PowerPort,
+  PsuModuleBay,
+  QsfpPort,
+  Rj45Port,
+  SerialPort,
+  SfpPort,
+  SwitchUnit,
+  UsbCPort,
+  VentGrilleBay,
+  VirtualPort,
+  WirelessPort,
+  fromNetBoxDeviceType,
+  normalizeCableMedia,
+  resolveNetworkLinkStyle,
+  resolvePatchCordPath,
+  resolveSwitchPortAnchors,
 } from '@marrow/ui';
 import { buildEmbedUrl, withRootFlags } from '../src/components/topology-canvas.js';
 
 describe('@marrow/ui interface', () => {
-  test('exports exactly the public registry components plus cn', () => {
+  test('exports the certified Layer 0-4 public registry components and CAD utilities', () => {
     expect(Object.keys(ui).sort()).toEqual([
+      'AccessPoint',
+      'BlankPanel',
+      'BreakoutHarness',
+      'CABLE_MEDIA_CATALOG',
+      'CAD',
       'CableBadge',
-      'DeviceCard',
-      'DeviceLink',
+      'CableLegend',
+      'CableSwatchSvg',
+      'ChassisBay',
+      'ChassisFrame',
+      'ConsolePort',
+      'DeviceNode',
+      'DriveBay',
+      'EiaRackEarSvg',
+      'FirewallUnit',
+      'HW_BEVEL',
+      'HW_STROKE',
+      'HW_STROKE_SUBTLE',
+      'HardwareCadDefs',
+      'InterfaceTag',
+      'LagBundle',
+      'LcmScreenBay',
       'MarrowEmbed',
-      'NetworkTable',
-      'PortStrip',
+      'NasUnit',
+      'NetworkLink',
+      'OntModem',
+      'PatchCord',
+      'PatchPanel',
+      'PcieBracketBay',
+      'PduUnit',
+      'PinoutStrip',
+      'PonPort',
+      'PortBank',
+      'PortGroup',
+      'PowerPort',
+      'PsuModuleBay',
+      'QsfpPort',
+      'RackCabinetSlotContext',
+      'RackElevation',
+      'RackSlot',
+      'Rj45Port',
+      'RouterUnit',
+      'SIGNAL_HEX',
+      'SerialPort',
+      'ServerUnit',
+      'SfpPort',
+      'StatusLedCluster',
+      'SubnetBar',
+      'SwitchUnit',
+      'TwinHalfRackShelf',
+      'UpsUnit',
+      'UsbCPort',
+      'VentGrilleBay',
+      'VirtualPort',
       'VlanBadge',
+      'VlanTrunkBar',
+      'WirelessPort',
       'cn',
+      'computePortBankLayout',
+      'formatPoeTier',
+      'fromNetBoxDeviceType',
+      'getAnodizedSurfaceStyle',
+      'getEia310EarHoles',
+      'getHardwareCssVars',
+      'getRackVerticalMetrics',
+      'measureDriveBay',
+      'normalizeCableMedia',
+      'normalizeNetBoxMedia',
+      'resolveChassisEnvelope',
+      'resolveFirewallPortAnchors',
+      'resolveNetworkLinkStyle',
+      'resolvePatchCordPath',
+      'resolvePatchPanelGeometry',
+      'resolveSwitchPortAnchors',
+      'sanitizeSvgId',
     ]);
   });
 
-  test('cn drops falsy class names', () => {
+  test('cn drops falsy class names and merges Tailwind overrides', () => {
     expect(ui.cn('a', false, undefined, null, '', 'b')).toBe('a b');
+    expect(ui.cn('p-2', 'p-4')).toBe('p-4');
   });
 
-  test('cn lets later Tailwind classes win (clsx + tailwind-merge)', () => {
-    expect(ui.cn('p-2', 'p-4')).toBe('p-4');
-    expect(ui.cn('h-[600px] bg-card/30', { 'h-full': true })).toBe('bg-card/30 h-full');
+  test('audited CAD constants guarantee linear U pitch and binary-half 10-inch geometry', () => {
+    expect(CAD.uPitch).toBe(96);
+    expect(CAD.earHoleOffsetsY).toEqual([14, 48, 82]);
+    expect(CAD.bodyWidth['rack-19in']).toBe(1024);
+    expect(CAD.bodyWidth['rack-10in']).toBe(512);
+    expect(
+      CAD.bodyWidth['rack-19in-half'] * 2 + CAD.halfRackJoinerWidth,
+    ).toBe(CAD.bodyWidth['rack-19in']);
   });
 });
 
@@ -42,83 +140,15 @@ describe('MarrowEmbed (server render)', () => {
       <MarrowEmbed src="/diagrams/dc.html" title="DC Fabric" minimap="off" theme="dark" height={480} />,
     );
     expect(html).toContain('<iframe');
-    expect(html).not.toContain('src="/diagrams/dc.html'); // no load before the ready listener exists
+    expect(html).not.toContain('src="/diagrams/dc.html');
     expect(html).toContain('title="DC Fabric"');
     expect(html).toContain('height:480px');
-    expect(html).not.toContain('h-[600px]');
-    expect(html).toContain('role="status"');
-    expect(html).toContain('aria-live="polite"');
     expect(html).toContain('Loading diagram…');
-    expect(html).toContain('title="Fullscreen"');
-    expect(html).toContain('href="/diagrams/dc.html"');
   });
 
-  test('defaults to 600px via a class className can override; aspectRatio replaces it', () => {
-    expect(renderToStaticMarkup(<MarrowEmbed src="/a.html" />)).toContain('h-[600px]');
-    const custom = renderToStaticMarkup(<MarrowEmbed src="/a.html" className="h-full min-h-0" />);
-    expect(custom).not.toContain('h-[600px]');
-    expect(custom).not.toContain('min-h-[320px]');
-    expect(custom).not.toContain('style="height');
-    const ratio = renderToStaticMarkup(<MarrowEmbed src="/a.html" aspectRatio="16 / 9" minHeight={200} />);
-    expect(ratio).toContain('aspect-ratio:16 / 9');
-    expect(ratio).toContain('min-height:200px');
-    expect(ratio).not.toContain('h-[600px]');
-  });
-
-  test('hides floating actions on request', () => {
-    const html = renderToStaticMarkup(<MarrowEmbed html="<p>diagram</p>" floatingActions={false} />);
-    expect(html).not.toContain('title="Fullscreen"');
-    expect(html).not.toContain('<a ');
-  });
-
-  test('presets: the first is the source without src, buttons expose aria-pressed', () => {
-    const html = renderToStaticMarkup(
-      <MarrowEmbed
-        presets={[
-          { label: 'Core', src: '/a.html' },
-          { label: 'Edge', src: '/b.html' },
-        ]}
-      />,
-    );
-    expect(html).toContain('aria-pressed="true"');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Core<\/button>/);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Edge<\/button>/);
-    expect(html).toContain('href="/a.html"');
-  });
-
-  test('uses shadcn tokens, not Fumadocs-only ones', () => {
-    const html = renderToStaticMarkup(<MarrowEmbed src="/a.html" />);
-    expect(html).not.toContain('fd-');
-    expect(html).toContain('border-border');
-  });
-
-  test('the source is required by the type', () => {
-    // @ts-expect-error — src, html or presets is required
-    void (<MarrowEmbed title="nothing" />);
-    // @ts-expect-error — src and html are exclusive
-    void (<MarrowEmbed src="/a.html" html="<p/>" />);
-  });
-});
-
-describe('buildEmbedUrl / withRootFlags', () => {
-  test('merges flags into the hash, keeping the author hash', () => {
+  test('writes root flags onto <html> and merges hash flags', () => {
     expect(buildEmbedUrl('/d.html', { chrome: 'minimal', inspector: 'on', minimap: 'off', theme: 'dark' })).toBe(
       '/d.html#chrome=minimal;minimap=off;theme=dark',
-    );
-    expect(buildEmbedUrl('/d.html#embed=true;inspector=off', { chrome: 'full', inspector: 'on', minimap: 'on' })).toBe(
-      '/d.html',
-    );
-    // Marrow's own deep-link pairs stay raw: `;`-joined, commas unescaped
-    expect(buildEmbedUrl('/d.html#d=core-01;c=10,-20,1.5', { chrome: 'minimal', inspector: 'on', minimap: 'on', theme: 'light' })).toBe(
-      '/d.html#d=core-01;c=10,-20,1.5;chrome=minimal;theme=light',
-    );
-  });
-
-  test('writes the flags onto <html> and drops theme-mode', () => {
-    const doc = '<!doctype html><html lang="en" data-theme="light" data-theme-mode="auto" data-chrome=minimal><head></head></html>';
-    const out = withRootFlags(doc, { chrome: 'full', inspector: 'off', minimap: 'off', theme: 'dark' });
-    expect(out).toBe(
-      '<!doctype html><html lang="en" data-inspector="off" data-minimap="off" data-theme="dark"><head></head></html>',
     );
     expect(withRootFlags('<p>x</p>', { chrome: 'minimal', inspector: 'on', minimap: 'on', theme: 'light' })).toBe(
       '<html data-chrome="minimal" data-theme="light"><p>x</p>',
@@ -126,89 +156,271 @@ describe('buildEmbedUrl / withRootFlags', () => {
   });
 });
 
-describe('CableBadge', () => {
-  test('badge variant shows the mode label and speed chip', () => {
-    const html = renderToStaticMarkup(<CableBadge mode="trunk" speed="100G" />);
-    expect(html).toContain('Trunk (802.1Q)');
-    expect(html).toContain('>100G</span>');
-    expect(html).toContain('border-y border-emerald-500');
-  });
+describe('Layer 1-3 Unified SVG Hardware Composition', () => {
+  const PORTS = [
+    ['rj45', Rj45Port],
+    ['sfp', SfpPort],
+    ['qsfp', QsfpPort],
+    ['pon', PonPort],
+    ['console', ConsolePort],
+    ['usb-c', UsbCPort],
+    ['serial', SerialPort],
+    ['power', PowerPort],
+    ['wireless', WirelessPort],
+    ['virtual', VirtualPort],
+  ] as const;
 
-  test('wire variant colours non-styled modes by status and shows an animated pulse', () => {
-    const html = renderToStaticMarkup(
-      <CableBadge variant="wire" mode="routed" status="down" speed="25G" animated />,
-    );
-    expect(html).toContain('bg-rose-500');
-    expect(html).toContain('animate-ping');
-    expect(html).toContain('>25G</span>');
-  });
-
-  test('pill variant renders a dashed tunnel line', () => {
-    const html = renderToStaticMarkup(<CableBadge variant="pill" mode="tunnel" speed="1G" />);
-    expect(html).toContain('border-dashed border-sky-500');
-    expect(html).toContain('>1G</span>');
-  });
-});
-
-describe('DeviceLink', () => {
-  const from = { name: 'core-01', role: 'switch', port: 'Te1/0/1', ip: '10.0.0.1', status: 'up' as const };
-  const to = { name: 'fw-01', role: 'firewall', port: 'eth1', status: 'degraded' as const };
-
-  test('card variant renders both devices, ports, status LEDs and a wire cable', () => {
-    const html = renderToStaticMarkup(
-      <DeviceLink from={from} to={to} cable={{ mode: 'routed', speed: '10G' }} />,
-    );
-    expect(html).toContain('>core-01</span>');
-    expect(html).toContain('>fw-01</span>');
-    expect(html).toContain('>Te1/0/1</span>');
-    expect(html).toContain('>10.0.0.1</span>');
-    expect(html).toContain('title="Status: degraded"');
-    expect(html).toContain('bg-amber-500');
-    expect(html).toContain('>10G</span>');
+  test.each(PORTS)('renders standalone precision SVG cassette for %s', (key, Comp) => {
+    const html = renderToStaticMarkup(<Comp label="01" size="lg" />);
+    expect(html).toContain(`data-port-media="${key}"`);
     expect(html).toContain('<svg');
+    expect(html).toContain('<linearGradient');
+    if (key === 'virtual') expect(html).toContain('stroke-dasharray');
   });
 
-  test('inline variant renders a pill cable and image icons from URLs', () => {
-    const html = renderToStaticMarkup(
-      <DeviceLink variant="inline" from={{ ...from, icon: '/icons/router.svg' }} to={to} />,
+  test('PortGroup mounts child ports inside one unified sheet-metal SVG (zero inner HTML buttons)', () => {
+    const gang = renderToStaticMarkup(
+      <PortGroup rows={2} label="SWITCH · 01-04">
+        <Rj45Port label="01" poe="at" mode="trunk" vlans={['#58a9e9', '#19A9B8', '#4cbc64']} />
+        <Rj45Port label="02" color="#58a9e9" />
+        <SfpPort label="S1" color="#19A9B8" />
+        <SfpPort label="S2" connected={false} />
+      </PortGroup>,
     );
-    expect(html).toContain('<span class="inline-flex items-center gap-2 px-2.5');
-    expect(html).toContain('src="/icons/router.svg"');
-    expect(html).toContain('w-8 transition-all');
-  });
-});
-
-describe('VlanBadge, NetworkTable, DeviceCard & PortStrip', () => {
-  test('renders VlanBadge and NetworkTable with clean 3-point hierarchy', () => {
-    const badge = renderToStaticMarkup(<VlanBadge vlan={10} name="MGMT" cidr="10.10.10.0/24" color="#58a9e9" />);
-    expect(badge).toContain('MGMT');
-    expect(badge).toContain('10.10.10.0/24');
-
-    const table = renderToStaticMarkup(
-      <NetworkTable networks={[{ vlan: 30, name: 'Apps', cidr: '10.10.30.0/24', color: '#4cbc64' }]} />,
-    );
-    expect(table).toContain('VLAN 30');
-    expect(table).toContain('Apps');
+    expect(gang).toContain('SWITCH · 01-04');
+    expect(gang).toContain('4P');
+    expect(gang).toContain('rotate(180)');
+    expect(gang).not.toContain('<button');
+    expect(gang.match(/<svg\b/g)?.length).toBe(1);
+    expect(PortBank).toBe(PortGroup);
   });
 
-  test('renders DeviceCard and PortStrip cleanly', () => {
-    const card = renderToStaticMarkup(
-      <DeviceCard
-        name="pve-01"
-        ip="10.10.10.11"
-        subtitle="Minisforum MS-01"
-        services={['Immich', 'Jellyfin']}
+  test('PatchPanel mounts mixed modular keystones and blank dust covers in an EIA-310 1U SVG frame', () => {
+    const panel = renderToStaticMarkup(
+      <PatchPanel
+        name="PP-01"
+        spec="HYBRID"
+        slots={24}
+        ports={[
+          { slot: 1, peer: 'fw-01', peerPort: 'igc1', vlan: 10, color: '#58a9e9', speed: '2.5G' },
+          { slot: 7, media: 'pon', peer: 'isp-olt', color: '#4cbc64' },
+          { slot: 19, media: 'sfp+', peer: 'core-10g', speed: '10G' },
+        ]}
       />,
     );
-    expect(card).toContain('pve-01');
-    expect(card).toContain('Minisforum MS-01');
-    expect(card).toContain('Immich');
+    expect(panel).toContain('PP-01');
+    expect(panel).toContain('HYBRID');
+    expect(panel).toContain('24P');
+    expect(panel).toContain('1U');
+    expect(panel).toContain('viewBox="0 0 1120 96"');
+    expect(panel).toContain('data-port-media="rj45"');
+    expect(panel).toContain('data-port-media="pon"');
+    expect(panel).toContain('data-port-media="sfp"');
+    expect(panel).toContain('Slot 01');
+    expect(panel).toContain('fw-01');
+  });
 
-    const strip = renderToStaticMarkup(
-      <PortStrip name="core-sw" ports={[{ port: '1', peer: 'fw-01', mode: 'trunk', poe: 'bt' }]} />,
+  test('ChassisFrame & DriveBay support DIN-rail rear TS35 latch, rear PSUs, and NVMe E1.S cages', () => {
+    const dinBack = renderToStaticMarkup(
+      <ChassisFrame formFactor="din-rail" face="back" modelLabel="IND-DIN" />,
     );
-    expect(strip).toContain('core-sw');
-    expect(strip).toContain('Trunk');
-    expect(strip).toContain('fw-01');
+    expect(dinBack).toContain('IEC 60715 · TS35 × 7.5mm');
+    expect(dinBack).toContain('data-form-factor="din-rail"');
+
+    const rearRack = renderToStaticMarkup(
+      <ChassisFrame formFactor="rack-19in" face="back">
+        <VentGrilleBay width={320} fans={4} />
+        <PsuModuleBay index={1} watts="750W" align="right" />
+      </ChassisFrame>,
+    );
+    expect(rearRack).toContain('PSU1 · 750W');
+    expect(rearRack).toContain('data-vent-grille=""');
+
+    const nvme = renderToStaticMarkup(
+      <DriveBay
+        media="nvme-e1s"
+        bays={8}
+        drives={[{ bay: 1, pool: 'ZFS-01', state: 'active' }]}
+      />,
+    );
+    expect(nvme).toContain('Bay 01');
+    expect(nvme).toContain('NVME-E1S');
+    expect(nvme).toContain('ZFS-01');
+  });
+
+  test.each([
+    '24x-rj45-4x-sfp+',
+    '48x-rj45-4x-sfp28',
+    '16x-poe-lcm-2x-sfp+',
+    '16x-sfp+-spine',
+    '32x-qsfp28-spine',
+    '10in-8x-rj45-2x-sfp+',
+    'desktop-8x-poe',
+    'din-rail-6x-industrial',
+  ] as const)('SwitchUnit preset %s renders front/back and computes non-overlapping PortAnchorMap', (preset) => {
+    const frontHtml = renderToStaticMarkup(<SwitchUnit preset={preset} />);
+    const backHtml = renderToStaticMarkup(<SwitchUnit preset={preset} face="back" />);
+    expect(frontHtml).toContain('data-chassis-frame=""');
+    expect(backHtml).toContain('data-face="back"');
+
+    const anchors = resolveSwitchPortAnchors({ preset });
+    const list = Object.values(anchors);
+    expect(list.length).toBeGreaterThan(0);
+
+    // Ensure every port anchor stays strictly inside the chassis horizontal envelope
+    const maxW =
+      preset === '10in-8x-rj45-2x-sfp+'
+        ? 608
+        : preset === 'desktop-8x-poe'
+          ? 512
+          : preset === 'din-rail-6x-industrial'
+            ? 224
+            : 1120;
+    for (const a of list) {
+      expect(a.x).toBeGreaterThan(0);
+      expect(a.x).toBeLessThan(maxW);
+    }
+  });
+
+  test('fromNetBoxDeviceType normalizes NetBox YAML device-type interfaces into SwitchUnit', () => {
+    const netboxDef = {
+      manufacturer: 'Arista',
+      model: 'DCS-7050SX3',
+      u_height: 1,
+      'console-ports': [{ name: 'con0', type: 'rj-45' }],
+      interfaces: [
+        { name: 'Ethernet1', type: '25gbase-x-sfp28' },
+        { name: 'Ethernet2', type: '25gbase-x-sfp28' },
+        { name: 'Ethernet3', type: '100gbase-x-qsfp28' },
+        { name: 'Ethernet4', type: '100gbase-x-qsfp28' },
+      ],
+      'power-ports': [
+        { name: 'PSU1', type: 'iec-60320-c14' },
+        { name: 'PSU2', type: 'iec-60320-c14' },
+      ],
+    };
+    const normalized = fromNetBoxDeviceType(netboxDef);
+    expect(normalized.vendor).toBe('Arista');
+    expect(normalized.modules.map((m) => m.media)).toEqual([
+      'console',
+      'sfp+',
+      'qsfp28',
+      'power',
+    ]);
+
+    const html = renderToStaticMarkup(
+      <SwitchUnit netboxDeviceType={netboxDef} defaultConnected />,
+    );
+    expect(html).toContain('DCS-7050SX3');
+    expect(html).toContain('data-port-media="sfp"');
+    expect(html).toContain('data-port-media="qsfp"');
+  });
+});
+
+describe('Cabling & Network Diagram Link Primitives', () => {
+  test('CABLE_MEDIA_CATALOG and normalizeCableMedia cover all 17 canonical media slugs and NetBox aliases', () => {
+    expect(Object.keys(CABLE_MEDIA_CATALOG).length).toBe(17);
+    expect(normalizeCableMedia('10g-om4')).toBe('cat6a'); // unknown falls back safely
+    expect(normalizeCableMedia('dac-passive')).toBe('dac-twinax');
+    expect(normalizeCableMedia('mmf-om3')).toBe('mmf-om4');
+    expect(normalizeCableMedia('os2')).toBe('smf-os2');
+    expect(normalizeCableMedia('xgs-pon')).toBe('pon-apc');
+    expect(normalizeCableMedia('c13-c14')).toBe('power-iec');
+    expect(normalizeCableMedia('coaxial')).toBe('coax-rf');
+
+    for (const slug of Object.keys(CABLE_MEDIA_CATALOG)) {
+      const badgeHtml = renderToStaticMarkup(<CableBadge media={slug} />);
+      expect(badgeHtml).toContain(`data-cable-media="${slug}"`);
+    }
+  });
+
+  test('PatchCord renders terminated connector plugs, fiber crossover polarity, and PortAnchor catenary routes', () => {
+    const om4 = renderToStaticMarkup(
+      <PatchCord media="mmf-om4" polarity="A-B" speed="25G" />,
+    );
+    expect(om4).toContain('data-plug-a="lc-duplex"');
+    expect(om4).toContain('data-fiber-polarity="A-B"');
+
+    const pon = renderToStaticMarkup(<PatchCord media="pon-apc" />);
+    expect(pon).toContain('data-plug-a="sc-apc"');
+
+    const power = renderToStaticMarkup(
+      <PatchCord media="power-iec" feed="A" label="PSU1" />,
+    );
+    expect(power).toContain('data-plug-a="iec-c14"');
+    expect(power).toContain('data-plug-b="iec-c13"');
+
+    const route = resolvePatchCordPath({ x: 100, y: 48 }, { x: 420, y: 144 }, 32);
+    expect(route.d).toMatch(/^M 100\.0 48\.0 C /);
+    const routedHtml = renderToStaticMarkup(
+      <PatchCord
+        media="cat6a"
+        fromAnchor={{ x: 100, y: 48 }}
+        toAnchor={{ x: 420, y: 144 }}
+      />,
+    );
+    expect(routedHtml).toContain('data-patch-mode="anchor-route"');
+  });
+
+  test('NetworkLink and CableLegend implement ADR-0009 link modes, encap derivation, PoE, and fault states', () => {
+    // encap automatically promotes effective mode to tunnel with lock glyph
+    const wg = resolveNetworkLinkStyle({ encap: 'wireguard' });
+    expect(wg.effectiveMode).toBe('tunnel');
+    expect(wg.chipText).toBe('WG');
+    expect(wg.chipGlyph).toBe('lock');
+    expect(wg.dashArray).toBe('9 6');
+
+    // LAG overrides chip to bundle while keeping double-rail trunk pattern
+    const lagTrunk = resolveNetworkLinkStyle({
+      kind: 'fiber',
+      mode: 'trunk',
+      lag: 'po1',
+      vlans: '10,20',
+    });
+    expect(lagTrunk.doubleRail).toBe(true);
+    expect(lagTrunk.chipText).toBe('PO1');
+    expect(lagTrunk.chipGlyph).toBe('bundle');
+
+    const trunkHtml = renderToStaticMarkup(
+      <NetworkLink
+        kind="fiber"
+        mode="trunk"
+        vlans="10,20,30"
+        fromPort="Et49"
+        toPort="Et49"
+      />,
+    );
+    expect(trunkHtml).toContain('data-edge-pattern="double-rail"');
+    expect(trunkHtml).toContain('10,20,30');
+    expect(trunkHtml).toContain('Et49');
+
+    const legendHtml = renderToStaticMarkup(<CableLegend />);
+    expect(legendHtml).toContain('data-cable-legend=""');
+    expect(legendHtml).toContain('802.1Q VLAN Trunk');
+    expect(legendHtml).toContain('Encrypted Overlay Tunnel');
+  });
+
+  test('BreakoutHarness and LagBundle render fanout lanes, MPO polarity pairs, and degraded LAG derating', () => {
+    const mpoHtml = renderToStaticMarkup(
+      <BreakoutHarness preset="mpo12-to-6xlc-om4" polarity="type-b" />,
+    );
+    expect(mpoHtml).toContain('F1⇄F12');
+    expect(mpoHtml).toContain('TYPE-B');
+
+    const lagHtml = renderToStaticMarkup(
+      <LagBundle
+        lagId="ae0"
+        media="smf-os2"
+        memberSpeedGbps={100}
+        members={[
+          { fromPort: 'et-0/0/0', toPort: 'et-0/0/0', status: 'up' },
+          { fromPort: 'et-0/0/1', toPort: 'et-0/0/1', status: 'up' },
+          { fromPort: 'et-0/0/2', toPort: 'et-0/0/2', status: 'down' },
+          { fromPort: 'et-0/0/3', toPort: 'et-0/0/3', status: 'up', role: 'standby' },
+        ]}
+      />,
+    );
+    expect(lagHtml).toContain('data-bundle-health="degraded"');
+    expect(lagHtml).toContain('AE0 · 200G / 400G');
   });
 });

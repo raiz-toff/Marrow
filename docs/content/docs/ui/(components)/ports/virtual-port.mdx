@@ -1,0 +1,63 @@
+---
+title: Virtual
+description: Dashed logical tunnel, VXLAN, bridge, and loopback bus terminal cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="virtual-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="Dashed Logical Frame · Bus Nodes"
+    code={`<VirtualPort size="lg" label="WG0" />\n<VirtualPort label="WG0" />`}
+  >
+    <div className="flex items-end gap-4">
+      <VirtualPort size="lg" label="WG0" />
+      <VirtualPort label="WG0" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="WireGuard, VXLAN, Bridge & Down Tunnels"
+    meta="Overlay Encaps"
+    code={`<VirtualPort label="WG0" color="#4cbc64" />\n<VirtualPort label="VXL" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />\n<VirtualPort label="LO0" color="#58a9e9" />\n<VirtualPort label="TUN" status="down" color="#fc7145" />\n<VirtualPort label="OFF" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <VirtualPort label="WG0" color="#4cbc64" />
+      <VirtualPort label="VXL" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+      <VirtualPort label="LO0" color="#58a9e9" />
+      <VirtualPort label="TUN" status="down" color="#fc7145" />
+      <VirtualPort label="OFF" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="Logical Overlay & Hypervisor Bridge Bus"
+    meta="PortGroup · Software Interfaces"
+    code={`<PortGroup label="LOGICAL · OVERLAY">\n  <VirtualPort label="LO0" color="#58a9e9" />\n  <VirtualPort label="WG0" color="#4cbc64" />\n  <VirtualPort label="WG1" color="#4cbc64" />\n  <VirtualPort label="BR0" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />\n</PortGroup>`}
+  >
+    <PortGroup label="LOGICAL · OVERLAY">
+      <VirtualPort label="LO0" color="#58a9e9" />
+      <VirtualPort label="WG0" color="#4cbc64" />
+      <VirtualPort label="WG1" color="#4cbc64" />
+      <VirtualPort label="BR0" mode="trunk" vlans={["#58a9e9", "#19A9B8", "#4cbc64"]} />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/virtual-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Logical interface ID (`WG0`, `LO0`, `VXL10`, `BR0`). |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Tunnel keepalive LED state. |
+| `color` | `string` | `'#19A9B8'` | Overlay/VRF color insert hex. |
+| `vlans` | `readonly (PortVlanPip \| string)[]` | — | Segmented bridge/VNI VLAN strip. |
+| `connected` | `boolean` | `true` | `false` renders inactive logical interface. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

@@ -1,0 +1,64 @@
+---
+title: IEC Power
+description: IEC 60320 C13/C14 3-blade PSU inlet and PDU/UPS outlet cassette.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="power-port">
+  <ShowcaseItem
+    title="1.65× Macro & 1× Panel Scale"
+    meta="IEC C14 · Ground-First Brass Blades"
+    code={`<PowerPort size="lg" label="PSU1" />\n<PowerPort label="PSU1" />`}
+  >
+    <div className="flex items-end gap-4">
+      <PowerPort size="lg" label="PSU1" />
+      <PowerPort label="PSU1" />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    title="Redundant A/B Feed & Fault States"
+    meta="AC / UPS Feeds"
+    code={`<PowerPort label="A" status="up" color="#4cbc64" />\n<PowerPort label="B" status="up" color="#58a9e9" />\n<PowerPort label="UPS" status="degraded" color="#f2af54" />\n<PowerPort label="FLT" status="down" color="#fc7145" />\n<PowerPort label="OFF" connected={false} />`}
+  >
+    <div className="flex flex-wrap items-center gap-2">
+      <PowerPort label="A" status="up" color="#4cbc64" />
+      <PowerPort label="B" status="up" color="#58a9e9" />
+      <PowerPort label="UPS" status="degraded" color="#f2af54" />
+      <PowerPort label="FLT" status="down" color="#fc7145" />
+      <PowerPort label="OFF" connected={false} />
+    </div>
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="6-Outlet Rack PDU / Smart-UPS Bank"
+    meta="PortGroup · Switched Outlets"
+    code={`<PortGroup label="PDU BANK A · OUT1-OUT6">\n  <PowerPort label="01" color="#4cbc64" />\n  <PowerPort label="02" color="#4cbc64" />\n  <PowerPort label="03" color="#58a9e9" />\n  <PowerPort label="04" color="#58a9e9" />\n  <PowerPort label="05" status="degraded" />\n  <PowerPort label="06" connected={false} />\n</PortGroup>`}
+  >
+    <PortGroup label="PDU BANK A · OUT1-OUT6">
+      <PowerPort label="01" color="#4cbc64" />
+      <PowerPort label="02" color="#4cbc64" />
+      <PowerPort label="03" color="#58a9e9" />
+      <PowerPort label="04" color="#58a9e9" />
+      <PowerPort label="05" status="degraded" />
+      <PowerPort label="06" connected={false} />
+    </PortGroup>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/power-port
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `label` | `number \| string` | — | Silkscreen PSU or PDU outlet ID (`PSU1`, `OUT1`). |
+| `status` | `'up' \| 'degraded' \| 'down' \| 'planned' \| 'unknown'` | `'up'` | Feed health LED state. |
+| `color` | `string` | `'#f2af54'` | Feed A/B circuit color insert hex. |
+| `connected` | `boolean` | `true` | `false` renders unpowered outlet. |
+| `size` | `'default' \| 'lg'` | `'default'` | `1×` panel density or `1.65×` CAD inspection scale. |

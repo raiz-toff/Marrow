@@ -77,3 +77,20 @@ npx shadcn@latest add @marrow/theme
   --sidebar-ring: oklch(0.556 0 0);
 }
 ```
+
+## Hardware finish
+
+Hardware units derive a subtle matte anodized finish from `--card` and `--muted` while keeping UI chrome and logical badges flat. Override per device with `surfaceColor` or scope `--hw-surface` in CSS:
+
+```tsx
+<SwitchUnit preset="24x-rj45-4x-sfp+" surfaceColor="#182232" />
+<DeviceNode name="core-sw" ip="10.20.10.2" surfaceColor="#182232" />
+<AccessPoint name="ap-lobby" surfaceColor="#f4f4f5" />
+```
+
+```css
+/* Optional scope override (defaults to --card / --muted when omitted) */
+.custom-rack {
+  --hw-surface: #182232;
+}
+```

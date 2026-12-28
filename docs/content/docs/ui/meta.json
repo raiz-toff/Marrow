@@ -1,7 +1,7 @@
 {
   "title": "UI",
-  "description": "Design system & shadcn component registry",
+  "description": "Design system & shadcn component storefront",
   "icon": "PanelsTopLeft",
   "root": true,
-  "pages": ["(foundation)", "(components)"]
+  "pages": ["(components)", "(foundation)"]
 }

@@ -1,0 +1,73 @@
+---
+title: Rack PDU
+description: 1U 19-inch (12 and 16-outlet) and 10-inch (6-outlet) switched IEC 60320 C13 rack Power Distribution Unit with Feed A/B circuit mapping.
+full: true
+---
+
+<ShowcaseGrid columns={2} installName="pdu-unit">
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 12-Outlet Switched IEC C13 Rack PDU (Feed A Power Cord Mapping)"
+    meta="preset='1u-switched-12x-c13' · Feed A · 208V L6-20P"
+    code={`<PduUnit
+  preset="1u-switched-12x-c13"
+  feed="FEED A"
+  circuitLabel="208V · L6-20P"
+  outlets={[
+    { outlet: 1, peer: "core-sw:psu1", state: "on" },
+    { outlet: 2, peer: "ngfw-01:psu1", state: "on" },
+    { outlet: 3, peer: "truenas-01:psu1", state: "on" },
+    { outlet: 11, state: "off" },
+    { outlet: 12, state: "off" },
+  ]}
+/>`}
+  >
+    <PduUnit
+      preset="1u-switched-12x-c13"
+      feed="FEED A"
+      circuitLabel="208V · L6-20P"
+      outlets={[
+        { outlet: 1, peer: "core-sw:psu1", state: "on" },
+        { outlet: 2, peer: "ngfw-01:psu1", state: "on" },
+        { outlet: 3, peer: "truenas-01:psu1", state: "on" },
+        { outlet: 11, state: "off" },
+        { outlet: 12, state: "off" },
+      ]}
+    />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="1U 16-Outlet High-Density Switched PDU (Feed B)"
+    meta="preset='1u-high-density-16x-c13'"
+    code={`<PduUnit preset="1u-high-density-16x-c13" feed="FEED B" telemetry={false} />`}
+  >
+    <PduUnit preset="1u-high-density-16x-c13" feed="FEED B" telemetry={false} />
+  </ShowcaseItem>
+
+  <ShowcaseItem
+    colSpan={2}
+    title="10-Inch Mini-Rack 6-Outlet Switched PDU"
+    meta="preset='10in-switched-6x-c13' · 608u"
+    code={`<PduUnit preset="10in-switched-6x-c13" feed="UPS-A" circuitLabel="120V · 15A" telemetry={false} />`}
+  >
+    <div className="w-full max-w-xl">
+      <PduUnit preset="10in-switched-6x-c13" feed="UPS-A" circuitLabel="120V · 15A" telemetry={false} />
+    </div>
+  </ShowcaseItem>
+</ShowcaseGrid>
+
+## Installation
+
+```bash
+npx shadcn@latest add @marrow/pdu-unit
+```
+
+## Props
+
+| Prop | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `PduPreset` | `'1u-switched-12x-c13'` | Switched rack PDU layout (`12x`, `16x`, or `10"` `6x` IEC C13). |
+| `feed` | `string` | `'FEED A'` | Redundant power feed identifier (`'FEED A'`, `'FEED B'`). |
+| `circuitLabel` | `string` | auto | Upstream electrical circuit rating stamp (`'208V · 20A'`). |
+| `outlets` | `readonly PduOutletAssignment[]` | `[]` | Sparse per-outlet downstream PSU peer and switched state (`on`, `off`). |

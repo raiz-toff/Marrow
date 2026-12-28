@@ -1,0 +1,14 @@
+{
+  "title": "Racks & Gear",
+  "pages": [
+    "rack-elevation",
+    "switch-unit",
+    "patch-panel",
+    "firewall-unit",
+    "router-unit",
+    "server-unit",
+    "nas-unit",
+    "pdu-unit",
+    "ups-unit"
+  ]
+}
