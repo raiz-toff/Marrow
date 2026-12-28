@@ -81,6 +81,9 @@ devices:
     role: Nokia XGS-PON Bridge
     status: up
     mgmt_ip: 198.51.100.1
+    hardware:
+      kind: ont
+      model: NOKIA-XS-010X
     note: Symmetrical 2.5 Gbps FTTH in transparent bridge mode
     custom_fields:
       ISP: Symmetric FTTH 2.5G / 2.5G
@@ -111,6 +114,10 @@ devices:
     status: up
     mgmt_ip: 10.10.10.2
     ha_pair_with: fw-02
+    hardware:
+      kind: firewall
+      form_factor: desktop
+      model: VP4630-HA
     note: Active CARP firewall · Suricata IDS/IPS + OSPF edge
     custom_fields:
       Hardware: Protectli VP4630 (Intel N100 · 16GB)
@@ -149,6 +156,10 @@ devices:
     status: up
     hero: true
     mgmt_ip: 10.10.10.1
+    hardware:
+      kind: switch
+      form_factor: rack-19in
+      model: CRS317-1G-16S+RM
     note: Hardware-offloaded L3 inter-VLAN routing & 802.3ad LACP aggregation spine
     custom_fields:
       Model: MikroTik CRS317-1G-16S+RM
@@ -324,6 +335,10 @@ devices:
     role: 2.5GbE PoE++ Switch
     status: up
     mgmt_ip: 10.10.10.15
+    hardware:
+      kind: patch-panel
+      slots: 12
+      model: USW-PRO-MAX-16
     note: Fanless 2.5GbE PoE++ distribution powering Wi-Fi 7 APs, cameras & Zigbee coordinator
     custom_fields:
       Ports: 4x 2.5GbE PoE++ · 12x GbE PoE+ · 2x 10G SFP+
@@ -337,6 +352,9 @@ devices:
     role: Tri-Band 6 GHz AP
     status: up
     mgmt_ip: 10.10.10.50
+    hardware:
+      kind: access-point
+      model: U7-PRO-WIFI7
     note: 4 VLAN-mapped SSIDs (Trusted, IoT 2.4GHz, Guest, Work) with PPSK
     custom_fields:
       Bands: 2.4 / 5 / 6 GHz (320 MHz Channels)
