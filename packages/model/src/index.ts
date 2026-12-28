@@ -39,6 +39,51 @@ export type CollapseMode = 'auto' | 'open' | 'closed';
 /** `auto` follows the viewer's OS colour scheme (and lets a host drive it). */
 export type Theme = 'dark' | 'light' | 'auto';
 export type Density = 'compact' | 'standard' | 'spacious';
+export type DeviceHardwareKind =
+  | 'ports'
+  | 'patch-panel'
+  | 'front-panel'
+  | 'switch'
+  | 'firewall'
+  | 'router'
+  | 'server'
+  | 'nas'
+  | 'pdu'
+  | 'ups'
+  | 'access-point'
+  | 'ont';
+export type DeviceHardwareFormFactor = 'rack-19in' | 'rack-10in' | 'desktop' | 'din-rail';
+
+export interface DeviceHardware {
+  kind: DeviceHardwareKind;
+  preset?: string;
+  formFactor?: DeviceHardwareFormFactor;
+  u?: 1 | 2 | 3 | 4;
+  slots?: number;
+  model?: string;
+  surfaceColor?: string;
+}
+
+export const DEVICE_HARDWARE_KINDS: readonly DeviceHardwareKind[] = [
+  'ports',
+  'patch-panel',
+  'front-panel',
+  'switch',
+  'firewall',
+  'router',
+  'server',
+  'nas',
+  'pdu',
+  'ups',
+  'access-point',
+  'ont',
+];
+export const DEVICE_HARDWARE_FORM_FACTORS: readonly DeviceHardwareFormFactor[] = [
+  'rack-19in',
+  'rack-10in',
+  'desktop',
+  'din-rail',
+];
 export type WatermarkMode = 'off' | 'minimal' | 'subtle' | 'blueprint' | 'full';
 export type WatermarkCasing = 'uppercase' | 'sentence' | 'as-is';
 export type WatermarkFont = 'mono' | 'sans';
@@ -194,6 +239,7 @@ export interface Device {
   note?: string;
   config?: string;
   interfaces: DeviceInterface[];
+  hardware?: DeviceHardware;
   customFields?: CustomFieldMap;
   sections?: CustomSectionMap;
   /** Synthetic collapse artifacts (never authored): the members this node stands in for. */

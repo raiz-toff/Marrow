@@ -33,3 +33,36 @@ export {
 export { visualCss } from './css.js';
 export { cssSafe, escapeHtml } from './escape.js';
 export { STAGE_ATTR, STAGE_HOOKS } from './hooks.js';
+export {
+  HW_PORT_BEVEL,
+  HW_PORT_STROKE,
+  HW_PORT_STROKE_SUBTLE,
+  PORT_CAD_SPECS,
+  PORT_SIGNAL_HEX,
+  comparePortNames,
+  hardwareDefsSvg,
+  inferPortMedia,
+  renderPortCassetteGroupSvg,
+  renderPortCassetteSvg,
+  renderPortInsertSvg,
+  resolveDevicePorts,
+  type PortCadGeometry,
+  type PortCadMedia,
+  type PortInsertRenderOpts,
+  type PortResolutionLinkInput,
+  type ResolvedDiagramPort,
+} from './ports.js';
+export {
+  renderLagBundleSvg,
+  renderPatchCordSvg,
+  resolveCablePlugKind,
+  type CablePlugKind,
+} from './cables.js';
+export {
+  renderDeviceHardwareView,
+  type DeviceHardwareViewInput,
+  type HardwareDiagramOptions,
+  type InspectorLinkMeta,
+  type InspectorPeerInfo,
+  type RenderedHardwareView,
+} from './hardware-views.js';

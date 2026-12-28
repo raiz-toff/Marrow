@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   COLLAPSE_MODES,
   DENSITIES,
+  DEVICE_HARDWARE_FORM_FACTORS,
+  DEVICE_HARDWARE_KINDS,
   DEVICE_STATUSES,
   LACP_MODES,
   LINK_KINDS,
@@ -42,6 +44,16 @@ const interfaceSchema = z.strictObject({
   description: z.string().optional(),
   vlan: z.number().int().min(1).max(4094).optional(),
   ip: z.string().optional(),
+});
+
+const hardwareSchema = z.strictObject({
+  kind: asEnum(DEVICE_HARDWARE_KINDS).default('ports'),
+  preset: z.string().optional(),
+  form_factor: asEnum(DEVICE_HARDWARE_FORM_FACTORS).optional(),
+  u: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  slots: z.number().int().min(1).max(96).optional(),
+  model: z.string().optional(),
+  surface_color: hexColorSchema.optional(),
 });
 
 const networkSchema = z.strictObject({
@@ -91,6 +103,7 @@ const deviceSchema = z.strictObject({
   note: z.string().optional(),
   config: z.string().optional(),
   interfaces: z.array(interfaceSchema).default([]),
+  hardware: hardwareSchema.optional(),
   custom_fields: customFieldsSchema.optional(),
   sections: customSectionsSchema.optional(),
 });

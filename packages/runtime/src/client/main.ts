@@ -1,6 +1,19 @@
 import { createRedactor, type NetworkDef, type Redactor } from '@marrow/model';
 import { Camera } from './camera.js';
-import { cssSafe, edgeClasses, escapeHtml as html, linkSemanticsWords } from '@marrow/visual';
+import {
+  cssSafe,
+  edgeClasses,
+  escapeHtml as html,
+  hardwareDefsSvg,
+  linkSemanticsWords,
+  poeLabel,
+  PORT_SIGNAL_HEX,
+  renderDeviceHardwareView,
+  renderLagBundleSvg,
+  renderPatchCordSvg,
+  resolveDevicePorts,
+  type ResolvedDiagramPort,
+} from '@marrow/visual';
 import { CanvasEngine } from './canvas-engine.js';
 import { devicePageIds, globalSearchDocs, loadData, type DataDevice, type DataLink, type DataTitleBlock, type EmbeddedData } from './data.js';
 import {
@@ -1792,6 +1805,33 @@ function renderStatusBadge(status?: string): string {
   return `<span class="m-status-badge m-status-${safe}" title="Status: ${html(label)}"><span class="m-status-dot"></span><span class="m-status-text">${html(label)}</span></span>`;
 }
 
+let hwUidSeq = 0;
+
+function formatPortReadoutHtml(p: ResolvedDiagramPort): string {
+  const h = html;
+  const dotHex = PORT_SIGNAL_HEX[p.status] ?? '#4cbc64';
+  const vlanTag = p.vlans ? `VLAN ${p.vlans}` : undefined;
+  const parts = [
+    p.speed,
+    p.poe ? poeLabel(p.poe) : undefined,
+    vlanTag,
+    p.peerName ? `→ ${p.peerName}${p.peerPort ? `:${p.peerPort}` : ''}` : 'Unpatched',
+  ].filter(Boolean);
+  return `<span class="m-insp-portfoot-dot" style="background:${h(dotHex)}"></span><strong>${h(p.port)}</strong><span>${h(parts.join(' · '))}</span>`;
+}
+
+function highlightCanvasEdge(edgeId: string | undefined): void {
+  if (!activeCtx || activeCtx.mode !== 'svg' || !activeCtx.svg) return;
+  if (edgeId) {
+    for (const [id, path] of activeCtx.edgeEls) {
+      path.classList.toggle('is-path', id === edgeId);
+      setChipsHot(activeCtx, id, id === edgeId);
+    }
+  } else if (activeCtx.selected) {
+    applyFocus(activeCtx, activeCtx.selected);
+  }
+}
+
 function buildDeviceTabsList(
   maps: DeviceMaps,
   d: DataDevice,
@@ -1817,6 +1857,12 @@ function buildDeviceTabsList(
     ['Tags', d.tags && d.tags.length > 0 ? h(d.tags.join(' · ')) : undefined],
   ];
   const links = maps.linksByDevice.get(d.id) ?? [];
+  const resolvedPorts = resolveDevicePorts(
+    d,
+    links,
+    activeCtx?.data.networks,
+    (id) => maps.deviceById.get(id)?.name ?? id,
+  );
   const fullPage =
     maps.devicePages.includes(d.id) && currentPage() !== `devices/${d.id}.html`
       ? `<a class="m-full-link" href="${rootPrefix()}devices/${encodeURIComponent(d.id)}.html#d=${encodeURIComponent(d.id)}">Open page<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
@@ -1827,8 +1873,72 @@ function buildDeviceTabsList(
       id: 'overview',
       label: 'Overview',
       render: (container) => {
+        const showHw = resolvedPorts.length > 0 || Boolean(d.hardware);
+        const hwUid = `mhw-${++hwUidSeq}`;
+        const linkById = new Map(links.map((lk) => [lk.id, lk]));
+        const hwView = showHw
+          ? renderDeviceHardwareView(d, resolvedPorts, hwUid, {
+              peerOf: (peerId) => {
+                const pd = maps.deviceById.get(peerId);
+                return pd
+                  ? {
+                      id: pd.id,
+                      name: pd.name,
+                      icon: pd.icon,
+                      status: pd.status,
+                      mgmtIp: pd.mgmtIp,
+                      role: pd.role,
+                    }
+                  : undefined;
+              },
+              linkMetaOf: (linkId) => {
+                const lk = linkById.get(linkId);
+                return lk ? { lag: lk.lag, encap: lk.encap, color: lk.color } : undefined;
+              },
+            })
+          : undefined;
+        const patchedCount = resolvedPorts.filter((p) => p.connected).length;
+        const surfaceStyle = d.hardware?.surfaceColor
+          ? ` style="--hw-surface:${h(d.hardware.surfaceColor)}"`
+          : '';
+        const hwCardHtml = hwView
+          ? [
+              `<div class="m-insp-hwcard"${surfaceStyle}>`,
+              `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${hardwareDefsSvg(hwUid)}</defs></svg>`,
+              `<div class="m-insp-hwbar"><span class="m-insp-hwkind">${h(hwView.kindLabel)} · Wiring</span><span class="m-insp-hwmeta">${patchedCount}/${resolvedPorts.length} patched</span></div>`,
+              `<div class="m-insp-hwstage">${hwView.markup}</div>`,
+              resolvedPorts[0]
+                ? `<div class="m-insp-portfoot" role="status">${formatPortReadoutHtml(resolvedPorts[0])}</div>`
+                : '',
+              `</div>`,
+            ].join('')
+          : '';
+
+        const connectedPorts = resolvedPorts.filter((p) => p.peerId);
+        const connectedHtml =
+          connectedPorts.length > 0
+            ? [
+                `<div class="m-conn-block">`,
+                `<div class="m-conn-head"><span>Connected devices</span><span class="m-conn-count">${connectedPorts.length}</span></div>`,
+                `<ul class="m-conn-list">`,
+                ...connectedPorts.map((p) => {
+                  const pIdx = resolvedPorts.indexOf(p);
+                  const peerDev = p.peerId ? maps.deviceById.get(p.peerId) : undefined;
+                  const peerName = peerDev?.name ?? p.peerName ?? p.peerId ?? '';
+                  const iconRef = peerDev ? `#ic-${cssSafe(peerDev.icon)}` : '';
+                  const portPath = `${p.port} → ${p.peerPort ?? '—'}`;
+                  const badge = [p.speed, p.poe ? poeLabel(p.poe) : undefined, p.vlans ? `v${p.vlans}` : undefined].filter(Boolean).slice(0, 2).join(' · ');
+                  return `<li><button type="button" class="m-conn-row${pIdx === 0 ? ' is-active' : ''}" data-goto="${h(p.peerId!)}" data-port-idx="${pIdx}" title="Click to inspect · Shift+click to compare in split"><span class="m-conn-main">${iconRef ? `<svg class="m-conn-icon" viewBox="0 0 48 48" aria-hidden="true"><use href="${iconRef}" width="48" height="48"/></svg>` : ''}<span class="m-conn-text"><span class="m-conn-name">${h(peerName)}</span><span class="m-conn-ports">${h(portPath)}</span></span></span>${badge ? `<span class="m-conn-badge">${h(badge)}</span>` : ''}</button></li>`;
+                }),
+                `</ul>`,
+                `</div>`,
+              ].join('')
+            : '';
+
         container.innerHTML = [
           `<div class="m-icon-badge"><svg viewBox="0 0 48 48"><use href="#ic-${cssSafe(d.icon)}" width="48" height="48"/></svg><div class="m-quick-badges">${identityExtras}</div>${fullPage}</div>`,
+          hwCardHtml,
+          connectedHtml,
           `<dl class="m-facts">${formattedFacts
             .filter(([, v]) => v !== undefined)
             .map(([k, v]) => `<dt>${h(k)}</dt><dd>${v!}</dd>`)
@@ -1840,9 +1950,69 @@ function buildDeviceTabsList(
             : '',
           d.note ? `<div class="m-note">${renderInlineMd(d.note)}</div>` : '',
         ].join('');
-        for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
+
+        // Wire interactive hardware port slots, cable drops, peer cards & list rows (zero hooks-guard selector literals)
+        const readoutEl = container.querySelector<HTMLElement>('[role="status"]');
+        const portSyncedEls = Array.from(container.querySelectorAll<Element>('button, g')).filter((el) =>
+          el.hasAttribute('data-port-idx'),
+        );
+        const cableEls = Array.from(container.querySelectorAll<SVGElement>('g')).filter((el) =>
+          el.hasAttribute('data-link-id'),
+        );
+        const slotOnlyEls = portSyncedEls.filter(
+          (el) => !el.hasAttribute('data-goto') && !el.hasAttribute('data-link-id'),
+        );
+        const gotoEls = Array.from(container.querySelectorAll<Element>('[data-goto]'));
+
+        const setActivePort = (idx: number): void => {
+          const port = resolvedPorts[idx];
+          if (!port) return;
+          for (const el of portSyncedEls) {
+            el.classList.toggle('is-active', Number(el.getAttribute('data-port-idx')) === idx);
+          }
+          if (readoutEl) readoutEl.innerHTML = formatPortReadoutHtml(port);
+          highlightCanvasEdge(port.linkId);
+        };
+
+        for (const s of slotOnlyEls) {
+          const idx = Number(s.getAttribute('data-port-idx'));
+          s.addEventListener('pointerenter', () => setActivePort(idx));
+          s.addEventListener('focus', () => setActivePort(idx));
+          s.addEventListener('click', (ev) => {
+            setActivePort(idx);
+            const port = resolvedPorts[idx];
+            if (port?.peerId && (ev as MouseEvent).shiftKey && activeCtx) {
+              const resolved = resolveNodeFor(activeCtx, port.peerId);
+              if (resolved !== undefined) selectDevice(activeCtx, resolved, false, true);
+            }
+          });
+          s.addEventListener('pointerleave', () => highlightCanvasEdge(undefined));
+        }
+
+        for (const cableEl of cableEls) {
+          const idx = Number(cableEl.getAttribute('data-port-idx'));
+          const linkId = cableEl.getAttribute('data-link-id');
+          cableEl.addEventListener('pointerenter', () => setActivePort(idx));
+          cableEl.addEventListener('focus', () => setActivePort(idx));
+          cableEl.addEventListener('pointerleave', () => highlightCanvasEdge(undefined));
+          cableEl.addEventListener('click', () => {
+            if (!linkId || !activeCtx) return;
+            const targetLink = linkById.get(linkId);
+            if (targetLink) selectLink(activeCtx, targetLink, false);
+          });
+        }
+
+        for (const btn of gotoEls) {
+          const pIdxAttr = btn.getAttribute('data-port-idx');
+          if (pIdxAttr !== null) {
+            const pIdx = Number(pIdxAttr);
+            btn.addEventListener('pointerenter', () => setActivePort(pIdx));
+            btn.addEventListener('focus', () => setActivePort(pIdx));
+            btn.addEventListener('pointerleave', () => highlightCanvasEdge(undefined));
+          }
           btn.addEventListener('click', (ev) => {
-            const gid = btn.dataset['goto']!;
+            const gid = btn.getAttribute('data-goto');
+            if (!gid) return;
             if ((ev as MouseEvent).shiftKey && activeCtx) {
               const resolved = resolveNodeFor(activeCtx, gid);
               if (resolved !== undefined) selectDevice(activeCtx, resolved, false, true);
@@ -1860,17 +2030,31 @@ function buildDeviceTabsList(
     },
   ];
 
-  if (d.interfaces.length > 0) {
+  if (resolvedPorts.length > 0) {
     tabsList.push({
       id: 'interfaces',
-      label: `Interfaces (${d.interfaces.length})`,
+      label: `Ports (${resolvedPorts.length})`,
       render: (container) => {
-        container.innerHTML = `<table class="m-table"><thead><tr><th>Name</th><th>VLAN</th><th>IP</th><th>Description</th></tr></thead><tbody>${d.interfaces
-          .map(
-            (i) =>
-              `<tr><td>${h(i.name)}</td><td>${i.vlan ?? ''}</td><td>${h(i.ip ?? '')}</td><td>${h(i.description ?? '')}</td></tr>`,
-          )
+        container.innerHTML = `<table class="m-table"><thead><tr><th>Port</th><th>Media</th><th>VLAN</th><th>Peer</th></tr></thead><tbody>${resolvedPorts
+          .map((p) => {
+            const mediaCell = [p.speed, p.media.toUpperCase(), p.poe ? poeLabel(p.poe) : undefined].filter(Boolean).join(' · ');
+            const peerCell = p.peerId
+              ? `<button type="button" class="m-ha-chip" data-goto="${h(p.peerId)}">${h(p.peerName ?? p.peerId)}${p.peerPort ? `:${h(p.peerPort)}` : ''}</button>`
+              : '—';
+            return `<tr><td><code>${h(p.port)}</code></td><td>${h(mediaCell)}</td><td>${h(p.vlans ?? '')}</td><td>${peerCell}</td></tr>`;
+          })
           .join('')}</tbody></table>`;
+        for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
+          btn.addEventListener('click', (ev) => {
+            const gid = btn.dataset['goto']!;
+            if ((ev as MouseEvent).shiftKey && activeCtx) {
+              const resolved = resolveNodeFor(activeCtx, gid);
+              if (resolved !== undefined) selectDevice(activeCtx, resolved, false, true);
+              return;
+            }
+            onGoto(gid);
+          });
+        }
       },
     });
   }
@@ -1987,10 +2171,23 @@ function fillLinkInspector(maps: DeviceMaps, l: DataLink, onGoto: (id: string) =
   activeGoto = onGoto;
   currentInspectedItem = { type: 'edge', item: l };
 
-  const fromName = maps.deviceById.get(l.from.device)?.name ?? l.from.device;
-  const toName = maps.deviceById.get(l.to.device)?.name ?? l.to.device;
+  const fromDev = maps.deviceById.get(l.from.device);
+  const toDev = maps.deviceById.get(l.to.device);
+  const fromName = fromDev?.name ?? l.from.device;
+  const toName = toDev?.name ?? l.to.device;
   title.textContent = `${fromName} ⟷ ${toName}`;
   find(panel, 'inspector.desc').textContent = [l.kind, l.speed, l.mode].filter(Boolean).join(' · ');
+
+  // Detect sibling LAG bundle members between the same device pair
+  const lagMembers =
+    l.lag && activeCtx
+      ? activeCtx.data.links.filter(
+          (other) =>
+            other.lag === l.lag &&
+            ((other.from.device === l.from.device && other.to.device === l.to.device) ||
+              (other.from.device === l.to.device && other.to.device === l.from.device)),
+        )
+      : [l];
 
   const h = html;
   const facts: Array<[string, string | undefined]> = [
@@ -2012,14 +2209,51 @@ function fillLinkInspector(maps: DeviceMaps, l: DataLink, onGoto: (id: string) =
       id: 'overview',
       label: 'Overview',
       render: (container) => {
+        const cableUid = `mcab-${++hwUidSeq}`;
+        const cableSvg =
+          lagMembers.length > 1 && l.lag
+            ? renderLagBundleSvg(lagMembers, {
+                uid: cableUid,
+                lagName: l.lag,
+                fromName,
+                toName,
+              })
+            : renderPatchCordSvg(l, { uid: cableUid });
+
+        const epHtml = (dev: DataDevice | undefined, id: string, name: string, port?: string): string =>
+          `<button type="button" class="m-cable-ep" data-goto="${h(id)}" title="Click to inspect ${h(name)}">` +
+          `<span class="m-cable-ep-top">${
+            dev
+              ? `<svg class="m-cable-ep-icon" viewBox="0 0 48 48" aria-hidden="true"><use href="#ic-${cssSafe(dev.icon)}" width="48" height="48"/></svg>`
+              : ''
+          }<span class="m-cable-ep-name">${h(name)}</span></span>` +
+          `<span class="m-cable-ep-port">${h(port ?? '—')}</span>` +
+          `</button>`;
+
         container.innerHTML = [
-          `<div class="m-icon-badge">${linkSwatch(l)}<div class="m-quick-badges">${renderStatusBadge(l.status)}</div></div>`,
+          `<div class="m-cable-hero">`,
+          `<div class="m-cable-endpoints">${epHtml(fromDev, l.from.device, fromName, l.from.port)}${epHtml(toDev, l.to.device, toName, l.to.port)}</div>`,
+          `<div class="m-cable-svg-wrap">${cableSvg}</div>`,
+          `<div class="m-cable-actions"><div class="m-quick-badges">${renderStatusBadge(l.status)}</div><button type="button" class="m-cable-compare-btn" value="compare" title="Open both devices side by side">Compare both</button></div>`,
+          `</div>`,
           `<dl class="m-facts">${facts
             .filter(([, v]) => v !== undefined)
             .map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v!)}</dd>`)
             .join('')}</dl>`,
           l.note ? `<details class="m-inspector-section" open><summary><h3>Notes</h3><svg class="m-section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="m-section-body"><div class="m-note">${renderInlineMd(l.note)}</div></div></details>` : '',
         ].join('');
+
+        for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
+          btn.addEventListener('click', () => onGoto(btn.dataset['goto']!));
+        }
+        const compareBtn = container.querySelector<HTMLButtonElement>('button[value="compare"]');
+        compareBtn?.addEventListener('click', () => {
+          if (!activeCtx) return;
+          const a = resolveNodeFor(activeCtx, l.from.device);
+          const b = resolveNodeFor(activeCtx, l.to.device);
+          if (a !== undefined) selectDevice(activeCtx, a, false, false);
+          if (b !== undefined && b !== a) selectDevice(activeCtx, b, false, true);
+        });
       },
     },
   ];

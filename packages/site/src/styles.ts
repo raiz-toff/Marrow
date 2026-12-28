@@ -1261,13 +1261,13 @@ a.m-side-row.active em { color: var(--ink-dim); }
   align-items: center;
   justify-content: center;
   height: 100%;
-  gap: 6px;
+  gap: 5px;
   background: transparent;
   border: 1px solid transparent;
   outline: none;
   color: var(--ink-dim);
-  font: 500 12.5px/1 var(--font-sans);
-  padding: 0 10px;
+  font: 500 12px/1 var(--font-sans);
+  padding: 0 8px;
   border-radius: var(--radius-xl);
   cursor: pointer;
   white-space: nowrap;
@@ -1295,6 +1295,381 @@ html[data-theme="dark"] .m-tab-btn.is-active {
   gap: 14px;
 }
 .m-inspector-pane[hidden] { display: none !important; }
+
+/* ── Inspector Cable Hero (PatchCord / LagBundle + connected devices) ── */
+.m-cable-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.m-cable-endpoints {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.m-cable-ep {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+.m-cable-ep:hover {
+  background: var(--muted);
+  border-color: var(--line-strong);
+}
+.m-cable-ep-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.m-cable-ep-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+.m-cable-ep-name {
+  font: 600 12px/1.2 var(--font-sans);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-cable-ep-port {
+  font: 500 11px/1.1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+  background: var(--muted);
+  padding: 2px 6px;
+  border-radius: var(--radius);
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-cable-svg-wrap {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 8px 6px;
+  overflow: hidden;
+}
+.m-cable-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.m-cable-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m-cable-compare-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+.m-cable-compare-btn:hover {
+  background: var(--muted);
+  border-color: var(--line-strong);
+}
+
+/* ── Inspector Node Hardware View (Ports / Patch Panel / Front Panel / AP / ONT) ── */
+.m-insp-hwcard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--bg);
+  overflow: hidden;
+}
+.m-insp-hwbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.m-insp-hwkind {
+  font: 600 12px/1.1 var(--font-sans);
+  color: var(--ink);
+}
+.m-insp-hwmeta {
+  font: 500 11px/1.1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+}
+.m-insp-hwstage {
+  padding: 10px 8px;
+  background: color-mix(in srgb, var(--ink) 2.5%, var(--bg));
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.m-hw-svg {
+  display: block;
+  width: 100%;
+  min-width: 260px;
+  height: auto;
+}
+.m-hw-slot {
+  cursor: pointer;
+  outline: none;
+}
+.m-hw-slot-ring {
+  stroke: transparent;
+  transition: stroke 120ms var(--ease-out);
+}
+.m-hw-slot:hover .m-hw-slot-ring,
+.m-hw-slot:focus-visible .m-hw-slot-ring {
+  stroke: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.m-hw-slot.is-active .m-hw-slot-ring {
+  stroke: #19A9B8;
+}
+.m-wire-diagram {
+  display: block;
+  height: auto;
+}
+.m-wire-cable {
+  cursor: pointer;
+  outline: none;
+  opacity: 0.92;
+  transition: opacity 120ms var(--ease-out);
+}
+.m-wire-cable:hover,
+.m-wire-cable.is-active {
+  opacity: 1;
+}
+.m-wire-peer {
+  cursor: pointer;
+  outline: none;
+}
+.m-wire-peer-bg {
+  transition: stroke 120ms var(--ease-out), fill 120ms var(--ease-out);
+}
+.m-wire-peer:hover .m-wire-peer-bg,
+.m-wire-peer:focus-visible .m-wire-peer-bg {
+  fill: var(--muted);
+  stroke: var(--line-strong);
+}
+.m-wire-peer.is-active .m-wire-peer-bg {
+  stroke: #19A9B8;
+  stroke-width: 1.5;
+}
+.m-insp-portstrip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 2px;
+}
+.m-insp-portcell {
+  flex: 0 0 auto;
+  min-width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 5px 6px;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+.m-insp-portcell:hover {
+  background: var(--muted);
+  border-color: var(--line);
+}
+.m-insp-portcell.is-active {
+  background: var(--panel);
+  border-color: #19A9B8;
+}
+.m-insp-portid {
+  font: 600 10px/1.1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-port-svg {
+  display: block;
+  height: auto;
+}
+.m-insp-pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 4px;
+}
+.m-insp-pip {
+  display: inline-block;
+  height: 3px;
+  border-radius: 9999px;
+}
+.m-insp-peer {
+  font: 500 10px/1.1 var(--font-sans);
+  color: var(--ink-dim);
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-insp-portfoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font: 500 11.5px/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+  min-width: 0;
+}
+.m-insp-portfoot strong {
+  color: var(--ink);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.m-insp-portfoot > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-insp-portfoot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+/* Connected devices list directly below hardware view */
+.m-conn-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-conn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 12px/1.2 var(--font-sans);
+  color: var(--ink);
+}
+.m-conn-count {
+  font: 500 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+}
+.m-conn-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--bg);
+}
+.m-conn-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.m-conn-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms var(--ease-out);
+}
+.m-conn-row:hover,
+.m-conn-row.is-active {
+  background: var(--muted);
+}
+.m-conn-row.is-active {
+  box-shadow: inset 2px 0 0 #19A9B8;
+}
+.m-conn-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.m-conn-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+.m-conn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.m-conn-name {
+  font: 500 12.5px/1.2 var(--font-sans);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-conn-ports {
+  font: 500 11px/1.15 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-conn-badge {
+  flex-shrink: 0;
+  font: 500 10.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 3px 6px;
+}
 
 /* ── zoom controls: vertical dock in bottom-right of stage wrap (base-rhea rounded-2xl + size-7 buttons) ── */
 .m-controls {

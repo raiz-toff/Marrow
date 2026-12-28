@@ -75,6 +75,16 @@ export function rawToTopology(raw: RawTopology): Topology {
     if (d.accent !== undefined) device.accent = d.accent;
     if (d.note !== undefined) device.note = d.note;
     if (d.config !== undefined) device.config = d.config;
+    if (d.hardware !== undefined) {
+      const hw: NonNullable<Device['hardware']> = { kind: d.hardware.kind };
+      if (d.hardware.preset !== undefined) hw.preset = d.hardware.preset;
+      if (d.hardware.form_factor !== undefined) hw.formFactor = d.hardware.form_factor;
+      if (d.hardware.u !== undefined) hw.u = d.hardware.u;
+      if (d.hardware.slots !== undefined) hw.slots = d.hardware.slots;
+      if (d.hardware.model !== undefined) hw.model = d.hardware.model;
+      if (d.hardware.surface_color !== undefined) hw.surfaceColor = d.hardware.surface_color;
+      device.hardware = hw;
+    }
     if (d.custom_fields !== undefined) device.customFields = d.custom_fields;
     if (d.sections !== undefined) device.sections = d.sections as any;
     return device;

@@ -194,7 +194,23 @@ describe('runtime boots against a compiled diagram page', () => {
       pointer(window as unknown as Element, 'pointerup', 880, 400);
       expect(panel.hidden).toBe(false);
       expect(panel.style.getPropertyValue('--inspector-w')).toBe('460px');
+      // Node Inspector renders hardware view + port readout + connected devices
+      const statusReadout = panel.querySelector('[role="status"]');
+      expect(statusReadout?.textContent?.length ?? 0).toBeGreaterThan(0);
+
       // Now clicking × closes B cleanly
+      click(hook('inspector.close'));
+      expect(panel.hidden).toBe(true);
+    }
+
+    // Cable Inspector renders PatchCord/LagBundle SVG + both connected endpoints + Compare both
+    const edgeEl = document.querySelector(STAGE_HOOKS.edgeBound);
+    if (edgeEl) {
+      click(edgeEl);
+      expect(panel.hidden).toBe(false);
+      expect(hook('inspector.title').textContent).toContain('⟷');
+      expect(panel.querySelector('svg[role="img"]')).not.toBeNull();
+      expect(panel.querySelector('button[value="compare"]')).not.toBeNull();
       click(hook('inspector.close'));
       expect(panel.hidden).toBe(true);
     }

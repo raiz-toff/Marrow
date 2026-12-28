@@ -109,6 +109,7 @@ describe('payload key lists', () => {
     '    note: hi',
     '    config: hostname a',
     '    interfaces: [{ name: Gi0/1 }]',
+    '    hardware: { kind: switch, model: CRS317 }',
     '    custom_fields: { rack: R1 }',
     '    sections: { bgp: peers }',
     '  - { id: b, icon: cisco/switches/layer-3-switch, zone: z1 }',

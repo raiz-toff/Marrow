@@ -335,6 +335,7 @@ export const DEVICE_KEYS = [
   'customFields',
   'sections',
   'interfaces',
+  'hardware',
 ] as const satisfies readonly (keyof Device)[];
 
 export const LINK_KEYS = [

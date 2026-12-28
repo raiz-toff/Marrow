@@ -1,0 +1,1075 @@
+diff --git a/packages/render-svg/src/index.ts b/packages/render-svg/src/index.ts
+index a65da16..979a22f 100644
+--- a/packages/render-svg/src/index.ts
++++ b/packages/render-svg/src/index.ts
+@@ -1,6 +1,14 @@
+ import { truncateToWidth } from '@marrow/metrics';
+ import type { Scene, SceneEdge, SceneNode, ScenePortChip, SceneZone } from '@marrow/scene';
+-import { cssSafe, escapeHtml as esc, linkPresentation, resolveScene, type EdgePaint, type NodePaint } from '@marrow/visual';
++import {
++  cssSafe,
++  escapeHtml as esc,
++  hardwareDefsSvg,
++  linkPresentation,
++  resolveScene,
++  type EdgePaint,
++  type NodePaint,
++} from '@marrow/visual';
+ 
+ /**
+  * @marrow/render-svg — the "lush tier" renderer: Scene → classed, data-attributed
+@@ -36,7 +44,7 @@ export interface RenderedSvg {
+ export function renderCanvasHost(scene: Scene, options: RenderOptions): RenderedSvg {
+   const sprite = buildSprite(scene, options.icons);
+   const svg =
+-    `<svg class="m-sprite" width="0" height="0" aria-hidden="true"><defs>${sprite.defs}</defs></svg>\n` +
++    `<svg class="m-sprite" width="0" height="0" aria-hidden="true"><defs>${hardwareDefsSvg('m-hw')}${sprite.defs}</defs></svg>\n` +
+     `<canvas class="m-canvas" role="img" aria-label="Network topology diagram"></canvas>`;
+   return { svg, usedIcons: sprite.used };
+ }
+@@ -56,6 +64,7 @@ export function renderScene(scene: Scene, options: RenderOptions): RenderedSvg {
+     '<pattern id="m-grid-dots" width="24" height="24" patternUnits="userSpaceOnUse">' +
+       '<circle cx="1.2" cy="1.2" r="1.2" class="m-grid-dot"/></pattern>',
+   );
++  parts.push(hardwareDefsSvg('m-hw'));
+   parts.push(sprite.defs);
+   parts.push('</defs>');
+   parts.push('<g class="m-camera">');
+@@ -259,6 +268,7 @@ function renderNode(n: SceneNode, p: NodePaint, symbolOf: (iconId: string) => st
+     `${n.title !== undefined ? `<title>${esc(n.title)}</title>` : ''}` +
+     `<g class="m-node-inner m-enter-node">` +
+     `<rect class="m-chip" x="${p.chip.x}" y="${p.chip.y}" width="${p.chip.w}" height="${p.chip.h}" rx="${p.chip.r}"/>` +
++    `<line class="m-chip-bevel" x1="${n2(p.chip.x + Math.min(12, p.chip.r))}" y1="${n2(p.chip.y + 1.2)}" x2="${n2(p.chip.x + p.chip.w - Math.min(12, p.chip.r))}" y2="${n2(p.chip.y + 1.2)}"/>` +
+     iconMarkup +
+     `<circle class="m-led" cx="${p.led.cx}" cy="${p.led.cy}" r="${p.led.r}"/>` +
+     badge +
+diff --git a/packages/runtime/src/client/main.ts b/packages/runtime/src/client/main.ts
+index 1aa2870..b0d8af1 100644
+--- a/packages/runtime/src/client/main.ts
++++ b/packages/runtime/src/client/main.ts
+@@ -1,6 +1,21 @@
+ import { createRedactor, type NetworkDef, type Redactor } from '@marrow/model';
+ import { Camera } from './camera.js';
+-import { cssSafe, edgeClasses, escapeHtml as html, linkSemanticsWords } from '@marrow/visual';
++import {
++  HW_PORT_BEVEL,
++  HW_PORT_STROKE,
++  HW_PORT_STROKE_SUBTLE,
++  PORT_SIGNAL_HEX,
++  cssSafe,
++  edgeClasses,
++  escapeHtml as html,
++  hardwareDefsSvg,
++  linkSemanticsWords,
++  poeLabel,
++  renderPortCassetteGroupSvg,
++  renderPortCassetteSvg,
++  resolveDevicePorts,
++  type ResolvedDiagramPort,
++} from '@marrow/visual';
+ import { CanvasEngine } from './canvas-engine.js';
+ import { devicePageIds, globalSearchDocs, loadData, type DataDevice, type DataLink, type DataTitleBlock, type EmbeddedData } from './data.js';
+ import {
+@@ -222,6 +237,7 @@ export function boot(): void {
+   setupPanZoom(ctx, stage);
+   if (ctx.mode === 'svg') {
+     setupSvgPointer(ctx);
++    setupNodePortDecks(ctx);
+   } else {
+     setupCanvasPointer(ctx);
+   }
+@@ -480,7 +496,12 @@ function setupPanZoom(ctx: Ctx, stage: HTMLElement): void {
+ 
+   stage.addEventListener('pointerdown', (ev) => {
+     lastStagePanMoved = false;
+-    if (ctx.mode === 'svg' && (ev.target as Element).closest(`${STAGE_HOOKS.node}, ${STAGE_HOOKS.edgeBound}`)) return;
++    if (
++      ctx.mode === 'svg' &&
++      ((nodeDecksLayer && nodeDecksLayer.contains(ev.target as Node)) ||
++        (ev.target as Element).closest(`${STAGE_HOOKS.node}, ${STAGE_HOOKS.edgeBound}`))
++    )
++      return;
+     if (ctx.mode === 'canvas' && hitNode(ctx, ev)) return;
+     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+     stage.setPointerCapture?.(ev.pointerId);
+@@ -565,6 +586,7 @@ function setupSvgPointer(ctx: Ctx): void {
+       lastStagePanMoved = false;
+       return;
+     }
++    if (nodeDecksLayer && nodeDecksLayer.contains(ev.target as Node)) return;
+     const nodeEl = (ev.target as Element).closest<SVGGElement>(STAGE_HOOKS.node);
+     if (nodeEl) {
+       const href = nodeEl.getAttribute(STAGE_ATTR.href);
+@@ -602,6 +624,408 @@ function setupSvgPointer(ctx: Ctx): void {
+   setupTooltipSvg(ctx);
+ }
+ 
++// ─── on-canvas expandable <DeviceNode /> port decks (SVG stage) ─────────────
++
++const SVG_NS = 'http://www.w3.org/2000/svg';
++
++function truncateChars(s: string, max: number): string {
++  const clean = s.trim();
++  return clean.length <= max ? clean : `${clean.slice(0, max - 1)}…`;
++}
++
++function formatPortReadoutParts(p: ResolvedDiagramPort): { left: string; right: string } {
++  const mediaSpec = [p.speed, p.mediaLabel].filter(Boolean).join(' · ');
++  const peerStr = p.peerName
++    ? ` → ${p.peerName}${p.peerPort ? `:${p.peerPort}` : ''}`
++    : p.connected
++      ? ''
++      : ' · Unpatched';
++  const left = `Port ${p.port}${mediaSpec ? ` · ${mediaSpec}` : ''}${peerStr}`;
++
++  const rightTokens: string[] = [];
++  if (p.poe) rightTokens.push(poeLabel(p.poe));
++  if (p.lag) rightTokens.push(`LAG ${p.lag}`);
++  if (p.protocol) rightTokens.push(p.protocol.toUpperCase());
++  if (p.mode === 'trunk') {
++    rightTokens.push(p.vlans ? `Trunk v${p.vlans}` : '802.1Q Trunk');
++  } else if (p.vlans) {
++    rightTokens.push(`VLAN ${p.vlans}`);
++  } else if (p.mode) {
++    rightTokens.push(p.mode);
++  }
++  return { left, right: rightTokens.join(' · ') };
++}
++
++function getDevicePorts(
++  data: EmbeddedData | undefined,
++  maps: DeviceMaps,
++  d: DataDevice,
++): ResolvedDiagramPort[] {
++  return resolveDevicePorts(
++    d,
++    maps.linksByDevice.get(d.id) ?? [],
++    data?.networks,
++    (id) => maps.deviceById.get(id)?.name ?? id,
++  );
++}
++
++function setupNodePortDecks(ctx: Ctx): void {
++  const svg = ctx.svg;
++  const cameraEl = svg?.querySelector<SVGGElement>(STAGE_HOOKS.camera);
++  if (!svg || !cameraEl) return;
++
++  expandedNodeDecks.clear();
++  const decksLayer = document.createElementNS(SVG_NS, 'g') as SVGGElement;
++  decksLayer.setAttribute('class', 'm-node-decks');
++  cameraEl.appendChild(decksLayer);
++  nodeDecksLayer = decksLayer;
++
++  const maps: DeviceMaps = {
++    deviceById: ctx.deviceById,
++    linksByDevice: ctx.linksByDevice,
++    devicePages: devicePageIds(ctx.data),
++  };
++
++  const portsByNode = new Map<string, ResolvedDiagramPort[]>();
++  const chipBoxByNode = new Map<string, { x: number; y: number; w: number; h: number }>();
++
++  for (const [id, nodeEl] of ctx.nodeEls) {
++    if (nodeEl.hasAttribute(STAGE_ATTR.href)) continue;
++    const device = ctx.deviceById.get(id);
++    if (!device || device.stack) continue;
++    const ports = getDevicePorts(ctx.data, maps, device);
++    if (ports.length === 0) continue;
++
++    const chipRect = nodeEl.querySelector('rect');
++    if (!chipRect) continue;
++    const cx = Number(chipRect.getAttribute('x')) || 0;
++    const cy = Number(chipRect.getAttribute('y')) || 0;
++    const cw = Number(chipRect.getAttribute('width')) || 64;
++    const ch = Number(chipRect.getAttribute('height')) || 64;
++    portsByNode.set(id, ports);
++    chipBoxByNode.set(id, { x: cx, y: cy, w: cw, h: ch });
++
++    // Mount compact anodized port-count expand trigger pill on bottom-right corner of resting chip
++    const countText = String(ports.length);
++    const pillW = countText.length >= 2 ? 36 : 30;
++    const pillH = 16;
++    const px = Math.round((cx + cw - pillW + 4) * 10) / 10;
++    const py = Math.round((cy + ch - pillH + 3) * 10) / 10;
++
++    const btnG = document.createElementNS(SVG_NS, 'g') as SVGGElement;
++    btnG.setAttribute('class', 'm-node-portbtn');
++    btnG.setAttribute('role', 'button');
++    btnG.setAttribute('tabindex', '0');
++    btnG.setAttribute('aria-label', `Expand ${device.name} ports (${ports.length})`);
++    btnG.innerHTML =
++      `<title>Expand ${html(device.name)} ports (${ports.length})</title>` +
++      `<rect class="m-portbtn-bg" x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="8"/>` +
++      `<rect x="${(px + 5.5).toFixed(1)}" y="${(py + 4).toFixed(1)}" width="8" height="8" rx="1.4" fill="none" stroke="var(--ink-dim)" stroke-width="1.1"/>` +
++      `<path d="M${(px + 7.3).toFixed(1)} ${(py + 6.2).toFixed(1)}h4.4v2.4h-1.1v1.1h-2.2V${(py + 8.6).toFixed(1)}h-1.1z" fill="var(--ink-dim)"/>` +
++      `<text x="${(px + pillW - 6.5).toFixed(1)}" y="${(py + 11.3).toFixed(1)}" text-anchor="end">${html(countText)}</text>`;
++
++    const innerGroup = nodeEl.querySelector('g') ?? nodeEl;
++    innerGroup.appendChild(btnG);
++
++    btnG.addEventListener('pointerdown', (ev) => {
++      ev.stopPropagation();
++    });
++    btnG.addEventListener('click', (ev) => {
++      ev.stopPropagation();
++      toggleDeck(id);
++    });
++    btnG.addEventListener('keydown', (ev) => {
++      if (ev.key === 'Enter' || ev.key === ' ') {
++        ev.preventDefault();
++        ev.stopPropagation();
++        toggleDeck(id);
++      }
++    });
++  }
++
++  const highlightPortEdge = (linkId: string | undefined, peerId: string | undefined, active: boolean): void => {
++    if (!linkId) return;
++    const edgeEl = ctx.edgeEls.get(linkId);
++    if (active) {
++      edgeEl?.classList.add('is-path');
++      setChipsHot(ctx, linkId, true);
++      if (peerId) ctx.nodeEls.get(peerId)?.classList.add('is-adj');
++    } else {
++      const keepSelected =
++        (ctx.selected && (ctx.linksByDevice.get(ctx.selected) ?? []).some((l) => l.id === linkId)) ||
++        (ctx.compared && (ctx.linksByDevice.get(ctx.compared) ?? []).some((l) => l.id === linkId)) ||
++        (currentInspectedItem?.type === 'edge' && (currentInspectedItem.item as DataLink).id === linkId);
++      if (!keepSelected) {
++        edgeEl?.classList.remove('is-path');
++        setChipsHot(ctx, linkId, false);
++        if (peerId && peerId !== ctx.selected && peerId !== ctx.compared) {
++          ctx.nodeEls.get(peerId)?.classList.remove('is-adj');
++        }
++      }
++    }
++  };
++
++  const buildDeckSvg = (deviceId: string): SVGGElement | undefined => {
++    const device = ctx.deviceById.get(deviceId);
++    const ports = portsByNode.get(deviceId);
++    const chip = chipBoxByNode.get(deviceId);
++    if (!device || !ports || !chip) return undefined;
++
++    const cols = Math.min(ports.length, 8);
++    const rows = Math.ceil(ports.length / 8);
++    const colW = 58;
++    const rowH = 62;
++    const padX = 12;
++    const headH = 46;
++    const toggleW = 48;
++    const deckH = rows * rowH + 16;
++    const footH = 26;
++
++    const subText = [device.mgmtIp, device.role ?? device.tier].filter(Boolean).join(' · ');
++    const minHeaderW = Math.max(
++      236,
++      56 + Math.max(device.name.length * 7.2, Math.min(34, subText.length) * 6.1) + toggleW + 18,
++    );
++    const cardW = Math.max(Math.ceil(minHeaderW), cols * colW + padX * 2);
++    const cardH = headH + deckH + footH;
++    const cardX = Math.round(chip.x + chip.w / 2 - cardW / 2);
++    const cardY = Math.round(chip.y - 4);
++
++    const cardG = document.createElementNS(SVG_NS, 'g') as SVGGElement;
++    cardG.setAttribute('class', 'm-deck-card');
++    cardG.setAttribute('transform', `translate(${cardX}, ${cardY})`);
++
++    const statusHex = PORT_SIGNAL_HEX[device.status ?? 'up'] ?? '#4cbc64';
++    const symId = `ic-${cssSafe(device.icon)}`;
++    const hasSymbol = Boolean(svg.querySelector(`#${CSS.escape(symId)}`));
++    const iconInner = hasSymbol
++      ? `<use href="#${symId}" x="17" y="15" width="18" height="18"/>`
++      : `<text x="26" y="28" text-anchor="middle" fill="var(--ink-dim)" font-size="11" font-weight="600">${html(
++          device.name.slice(0, 2).toUpperCase(),
++        )}</text>`;
++
++    const firstPort = ports[0]!;
++    const initReadout = formatPortReadoutParts(firstPort);
++
++    cardG.innerHTML =
++      // Outer matte anodized hardware frame + 1px top bevel highlight
++      `<rect x="0" y="0" width="${cardW}" height="${cardH}" rx="13" fill="url(#m-hw-chassis)" stroke="${HW_PORT_STROKE}" stroke-width="1.25"/>` +
++      `<line x1="11" y1="1.3" x2="${cardW - 11}" y2="1.3" stroke="${HW_PORT_BEVEL}" stroke-width="1"/>` +
++      // Header divider & 1px port-deck top bevel
++      `<line x1="1" y1="${headH}" x2="${cardW - 1}" y2="${headH}" stroke="${HW_PORT_STROKE}" stroke-width="1"/>` +
++      `<line x1="2" y1="${headH + 1.2}" x2="${cardW - 2}" y2="${headH + 1.2}" stroke="${HW_PORT_BEVEL}" stroke-width="1"/>` +
++      // Recessed 30x30 icon well + inset 5px status LED
++      `<rect x="11" y="8" width="30" height="30" rx="8" fill="url(#m-hw-recess)" stroke="${HW_PORT_STROKE_SUBTLE}" stroke-width="1"/>` +
++      iconInner +
++      `<circle cx="36.5" cy="12.5" r="2.6" fill="${html(statusHex)}"/>` +
++      // Device hostname & IP/role subtitle
++      `<text x="49" y="${subText ? '21' : '27'}" fill="var(--ink)" font-size="12.5" font-weight="600">${html(
++        truncateChars(device.name, 26),
++      )}</text>` +
++      (subText
++        ? `<text x="49" y="35" fill="var(--ink-dim)" font-size="10.5" font-family="var(--font-mono)">${html(
++            truncateChars(subText, 34),
++          )}</text>`
++        : '') +
++      // Flat shadcn bottom 1-line readout background
++      `<path d="M1 ${headH + deckH}H${cardW - 1}V${cardH - 12}A12 12 0 0 1 ${cardW - 13} ${cardH - 0.6}H13A12 12 0 0 1 1 ${cardH - 12}Z" fill="var(--panel)"/>` +
++      `<line x1="1" y1="${headH + deckH}" x2="${cardW - 1}" y2="${headH + deckH}" stroke="var(--line)" stroke-width="1"/>`;
++
++    // Interactive header click target -> selects device in Inspector
++    const headHit = document.createElementNS(SVG_NS, 'rect') as SVGRectElement;
++    headHit.setAttribute('class', 'm-deck-head-hit');
++    headHit.setAttribute('x', '0');
++    headHit.setAttribute('y', '0');
++    headHit.setAttribute('width', String(cardW - toggleW));
++    headHit.setAttribute('height', String(headH));
++    headHit.setAttribute('fill', 'transparent');
++    headHit.addEventListener('click', (ev) => {
++      ev.stopPropagation();
++      selectDevice(ctx, deviceId, false, ev.shiftKey);
++    });
++    cardG.appendChild(headHit);
++
++    // Right 1px vertical hairline collapse button ([jack N ^])
++    const toggleG = document.createElementNS(SVG_NS, 'g') as SVGGElement;
++    toggleG.setAttribute('class', 'm-deck-toggle');
++    toggleG.setAttribute('role', 'button');
++    toggleG.setAttribute('tabindex', '0');
++    toggleG.setAttribute('aria-label', `Collapse ${device.name} ports`);
++    const tx = cardW - toggleW;
++    toggleG.innerHTML =
++      `<title>Collapse ${html(device.name)} ports</title>` +
++      `<rect class="m-deck-toggle-bg" x="${tx}" y="1" width="${toggleW - 1}" height="${headH - 1}" rx="10"/>` +
++      `<line x1="${tx}" y1="1" x2="${tx}" y2="${headH}" stroke="${HW_PORT_STROKE_SUBTLE}" stroke-width="1"/>` +
++      `<text x="${tx + 17}" y="27" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="600" font-family="var(--font-mono)">${ports.length}</text>` +
++      `<path d="M${tx + 29} 26l4-4 4 4" fill="none" stroke="var(--ink-dim)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
++    toggleG.addEventListener('click', (ev) => {
++      ev.stopPropagation();
++      toggleDeck(deviceId);
++    });
++    toggleG.addEventListener('keydown', (ev) => {
++      if (ev.key === 'Enter' || ev.key === ' ') {
++        ev.preventDefault();
++        ev.stopPropagation();
++        toggleDeck(deviceId);
++      }
++    });
++    cardG.appendChild(toggleG);
++
++    // Dynamic readout <text> nodes in footer
++    const footY = headH + deckH + 16.5;
++    const readoutLeft = document.createElementNS(SVG_NS, 'text') as SVGTextElement;
++    readoutLeft.setAttribute('x', '11');
++    readoutLeft.setAttribute('y', String(footY));
++    readoutLeft.setAttribute('fill', 'var(--ink)');
++    readoutLeft.setAttribute('font-size', '10.5');
++    readoutLeft.setAttribute('font-family', 'var(--font-mono)');
++    readoutLeft.textContent = truncateChars(initReadout.left, Math.floor((cardW * 0.62) / 6.2));
++
++    const readoutRight = document.createElementNS(SVG_NS, 'text') as SVGTextElement;
++    readoutRight.setAttribute('x', String(cardW - 11));
++    readoutRight.setAttribute('y', String(footY));
++    readoutRight.setAttribute('text-anchor', 'end');
++    readoutRight.setAttribute('fill', 'var(--ink-dim)');
++    readoutRight.setAttribute('font-size', '10.5');
++    readoutRight.setAttribute('font-family', 'var(--font-mono)');
++    readoutRight.textContent = truncateChars(initReadout.right, Math.floor((cardW * 0.36) / 6.2));
++
++    cardG.append(readoutLeft, readoutRight);
++
++    // Render each precision CAD port column inside the deck
++    const gridW = cols * colW;
++    const startX = (cardW - gridW) / 2;
++    const portCells: SVGGElement[] = [];
++
++    const setActivePortIdx = (idx: number): void => {
++      const p = ports[idx] ?? firstPort;
++      const parts = formatPortReadoutParts(p);
++      readoutLeft.textContent = truncateChars(parts.left, Math.floor((cardW * 0.62) / 6.2));
++      readoutRight.textContent = truncateChars(parts.right, Math.floor((cardW * 0.36) / 6.2));
++      portCells.forEach((el, i) => el.classList.toggle('is-active', i === idx));
++    };
++
++    ports.forEach((p, idx) => {
++      const r = Math.floor(idx / 8);
++      const c = idx % 8;
++      const cellX = startX + c * colW;
++      const cellY = headH + 8 + r * rowH;
++      const centerX = cellX + colW / 2;
++
++      const portG = document.createElementNS(SVG_NS, 'g') as SVGGElement;
++      portG.setAttribute('class', idx === 0 ? 'm-deck-port is-active' : 'm-deck-port');
++      portG.setAttribute('role', 'button');
++      portG.setAttribute('tabindex', '0');
++
++      // Scale wider QSFP28 slightly down so every media fits the 58px column pitch cleanly
++      const scale = p.media === 'qsfp28' ? 0.44 : p.media === 'sfp+' || p.media === 'serial' ? 0.48 : 0.5;
++      const dummyMeasure = renderPortCassetteGroupSvg(p, 0, 0, { uid: 'm-hw', scale });
++      const cassetteX = centerX - dummyMeasure.width / 2;
++      const cassetteY = cellY + 13;
++      const cassette = renderPortCassetteGroupSvg(p, cassetteX, cassetteY, { uid: 'm-hw', scale });
++
++      // VLAN / mode signal pips below cassette
++      const pipY = cassetteY + cassette.height + 4.5;
++      const pips = p.pips.slice(0, 4);
++      const pipW = pips.length > 1 ? 6 : 10;
++      const pipGap = 2;
++      const totalPipW = pips.length > 0 ? pips.length * pipW + (pips.length - 1) * pipGap : 8;
++      const pipStartX = centerX - totalPipW / 2;
++      const pipsSvg =
++        pips.length > 0
++          ? pips
++              .map(
++                (hex, pi) =>
++                  `<rect x="${(pipStartX + pi * (pipW + pipGap)).toFixed(1)}" y="${pipY.toFixed(1)}" width="${pipW}" height="3.5" rx="1.7" fill="${html(hex)}"/>`,
++              )
++              .join('')
++          : `<rect x="${pipStartX.toFixed(1)}" y="${pipY.toFixed(1)}" width="8" height="3.5" rx="1.7" fill="var(--line)"/>`;
++
++      const peerLabel = p.peerName ? truncateChars(p.peerName, 8) : '—';
++      const peerColor = p.peerName ? 'var(--ink-dim)' : 'var(--ink-faint)';
++
++      portG.innerHTML =
++        `<title>${html(formatPortReadoutParts(p).left)}</title>` +
++        `<rect class="m-deck-port-hit" x="${(cellX + 2).toFixed(1)}" y="${cellY.toFixed(1)}" width="${colW - 4}" height="${rowH - 2}" rx="7"/>` +
++        `<text x="${centerX.toFixed(1)}" y="${(cellY + 10).toFixed(1)}" text-anchor="middle" fill="var(--ink)" font-size="10" font-weight="600" font-family="var(--font-mono)">${html(
++          truncateChars(p.port, 7),
++        )}</text>` +
++        cassette.markup +
++        pipsSvg +
++        `<text x="${centerX.toFixed(1)}" y="${(pipY + 13).toFixed(1)}" text-anchor="middle" fill="${peerColor}" font-size="9.5" font-family="var(--font-mono)">${html(
++          peerLabel,
++        )}</text>`;
++
++      portG.addEventListener('pointerenter', () => {
++        setActivePortIdx(idx);
++        highlightPortEdge(p.linkId, p.peerId, true);
++      });
++      portG.addEventListener('pointerleave', () => {
++        highlightPortEdge(p.linkId, p.peerId, false);
++      });
++      portG.addEventListener('focus', () => {
++        setActivePortIdx(idx);
++        highlightPortEdge(p.linkId, p.peerId, true);
++      });
++      portG.addEventListener('blur', () => {
++        highlightPortEdge(p.linkId, p.peerId, false);
++      });
++      portG.addEventListener('click', (ev) => {
++        ev.stopPropagation();
++        setActivePortIdx(idx);
++        if (ev.shiftKey && p.peerId) {
++          const resolved = resolveNodeFor(ctx, p.peerId);
++          if (resolved) selectDevice(ctx, resolved, false, true);
++          return;
++        }
++        if (p.linkId) {
++          const link = ctx.data.links.find((l) => l.id === p.linkId);
++          if (link) selectLink(ctx, link, false);
++        } else {
++          selectDevice(ctx, deviceId, false);
++        }
++      });
++
++      portCells.push(portG);
++      cardG.appendChild(portG);
++    });
++
++    return cardG;
++  };
++
++  const toggleDeck = (deviceId: string): boolean => {
++    const existing = expandedNodeDecks.get(deviceId);
++    const nodeEl = ctx.nodeEls.get(deviceId);
++    if (existing) {
++      existing.remove();
++      expandedNodeDecks.delete(deviceId);
++      nodeEl?.classList.remove('is-deck-open');
++      emitEvent('decktoggle', { id: deviceId, expanded: false });
++      return false;
++    }
++    const deck = buildDeckSvg(deviceId);
++    if (!deck) return false;
++    decksLayer.appendChild(deck);
++    expandedNodeDecks.set(deviceId, deck);
++    nodeEl?.classList.add('is-deck-open');
++    emitEvent('decktoggle', { id: deviceId, expanded: true });
++    return true;
++  };
++
++  toggleCanvasNodeDeck = toggleDeck;
++  isCanvasNodeDeckOpen = (deviceId: string): boolean => expandedNodeDecks.has(deviceId);
++
++  // Keyboard shortcut 'e' expands/collapses the currently selected device's port deck on canvas
++  addEventListener('keydown', (ev) => {
++    if (ev.key === 'e' && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !isTyping()) {
++      if (ctx.selected && portsByNode.has(ctx.selected)) {
++        ev.preventDefault();
++        toggleDeck(ctx.selected);
++      }
++    }
++  });
++}
++
+ function toWorld(ctx: Ctx, ev: PointerEvent | MouseEvent): { x: number; y: number } {
+   const rect = ctx.stage.getBoundingClientRect();
+   const cam = ctx.camera.get();
+@@ -721,6 +1145,10 @@ let inspectorOuterResizer: HTMLElement | undefined;
+ let syncSplitControls: (() => void) | undefined;
+ let mountSecondarySlot: ((maps: DeviceMaps, d: DataDevice, onGoto: (id: string) => void) => void) | undefined;
+ let unmountSecondarySlot: (() => void) | undefined;
++let nodeDecksLayer: SVGGElement | undefined;
++let toggleCanvasNodeDeck: ((deviceId: string) => boolean) | undefined;
++let isCanvasNodeDeckOpen: ((deviceId: string) => boolean) | undefined;
++const expandedNodeDecks = new Map<string, SVGGElement>();
+ const eventHooks: { [key: string]: Array<(...args: any[]) => void> } = {};
+ 
+ function emitEvent(evt: string, ...args: any[]): void {
+@@ -1860,17 +2288,178 @@ function buildDeviceTabsList(
+     },
+   ];
+ 
+-  if (d.interfaces.length > 0) {
++  const resolvedPorts = getDevicePorts(activeCtx?.data, maps, d);
++  if (resolvedPorts.length > 0) {
+     tabsList.push({
+       id: 'interfaces',
+-      label: `Interfaces (${d.interfaces.length})`,
++      label: `Ports (${resolvedPorts.length})`,
+       render: (container) => {
+-        container.innerHTML = `<table class="m-table"><thead><tr><th>Name</th><th>VLAN</th><th>IP</th><th>Description</th></tr></thead><tbody>${d.interfaces
+-          .map(
+-            (i) =>
+-              `<tr><td>${h(i.name)}</td><td>${i.vlan ?? ''}</td><td>${h(i.ip ?? '')}</td><td>${h(i.description ?? '')}</td></tr>`,
+-          )
+-          .join('')}</tbody></table>`;
++        const patchedCount = resolvedPorts.filter((p) => p.connected).length;
++        const canCanvasExpand = Boolean(activeCtx?.mode === 'svg' && toggleCanvasNodeDeck && activeCtx.nodeEls.has(d.id));
++        const deckOpenNow = Boolean(isCanvasNodeDeckOpen?.(d.id));
++        const firstP = resolvedPorts[0]!;
++
++        container.innerHTML =
++          `<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><defs>${hardwareDefsSvg('m-hw-insp')}</defs></svg>` +
++          `<div class="m-insp-portcard">` +
++          `<div class="m-insp-portbar">` +
++          `<span>${patchedCount}/${resolvedPorts.length} patched</span>` +
++          (canCanvasExpand
++            ? `<button type="button" class="m-insp-expand-btn" aria-pressed="${deckOpenNow}">${
++                deckOpenNow ? 'Collapse on diagram' : 'Expand on diagram'
++              }</button>`
++            : '') +
++          `</div>` +
++          `<div class="m-insp-portstrip" role="list" aria-label="${h(d.name)} ports"></div>` +
++          `<div class="m-insp-portfoot"><span></span><span></span></div>` +
++          `</div>` +
++          `<ul class="m-port-rows"></ul>`;
++
++        const cardEl = container.children[1] as HTMLElement | undefined;
++        const barEl = cardEl?.children[0] as HTMLElement | undefined;
++        const expandBtn = barEl?.querySelector('button') as HTMLButtonElement | null;
++        const stripEl = cardEl?.children[1] as HTMLElement | undefined;
++        const footEl = cardEl?.children[2] as HTMLElement | undefined;
++        const footLeft = footEl?.children[0] as HTMLElement | undefined;
++        const footRight = footEl?.children[1] as HTMLElement | undefined;
++        const rowsUl = container.children[2] as HTMLElement | undefined;
++
++        const updateFoot = (p: ResolvedDiagramPort): void => {
++          if (!footLeft || !footRight) return;
++          const parts = formatPortReadoutParts(p);
++          footLeft.innerHTML = `<strong>Port ${h(p.port)}</strong>${
++            parts.left.slice(`Port ${p.port}`.length) ? h(parts.left.slice(`Port ${p.port}`.length)) : ''
++          }`;
++          footRight.innerHTML = p.poe
++            ? `<span class="m-insp-poe">⚡ ${h(poeLabel(p.poe))}</span>${
++                parts.right.replace(poeLabel(p.poe), '').replace(/^\s*·\s*/, '')
++                  ? ` · ${h(parts.right.replace(poeLabel(p.poe), '').replace(/^\s*·\s*/, ''))}`
++                  : ''
++              }`
++            : h(parts.right);
++        };
++        updateFoot(firstP);
++
++        const cellButtons: HTMLButtonElement[] = [];
++        let pinnedIdx = 0;
++
++        resolvedPorts.forEach((p, idx) => {
++          if (stripEl) {
++            const cell = document.createElement('button');
++            cell.type = 'button';
++            cell.className = idx === 0 ? 'm-insp-portcell is-active' : 'm-insp-portcell';
++            cell.setAttribute('role', 'listitem');
++            const pipsHtml =
++              p.pips.length > 0
++                ? p.pips
++                    .slice(0, 5)
++                    .map(
++                      (hex) =>
++                        `<span class="m-insp-pip" style="width:${p.pips.length > 1 ? 6 : 10}px;background:${h(hex)}"></span>`,
++                    )
++                    .join('')
++                : `<span class="m-insp-pip" style="width:8px;background:var(--line)"></span>`;
++            cell.innerHTML =
++              `<span class="m-insp-portid">${h(p.port)}</span>` +
++              renderPortCassetteSvg(p, { uid: 'm-hw-insp', scale: 0.54 }) +
++              `<span class="m-insp-pips" aria-hidden="true">${pipsHtml}</span>` +
++              `<span class="m-insp-peer" title="${h(p.peerName ? `${p.peerName}${p.peerPort ? `:${p.peerPort}` : ''}` : 'Unpatched')}">${h(
++                p.peerName ?? '—',
++              )}</span>`;
++
++            cell.addEventListener('pointerenter', () => {
++              cellButtons.forEach((b, bi) => b.classList.toggle('is-active', bi === idx));
++              updateFoot(p);
++              if (activeCtx?.mode === 'svg' && p.linkId) {
++                activeCtx.edgeEls.get(p.linkId)?.classList.add('is-path');
++                setChipsHot(activeCtx, p.linkId, true);
++              }
++            });
++            cell.addEventListener('pointerleave', () => {
++              cellButtons.forEach((b, bi) => b.classList.toggle('is-active', bi === pinnedIdx));
++              updateFoot(resolvedPorts[pinnedIdx] ?? firstP);
++              if (activeCtx?.mode === 'svg' && p.linkId) {
++                setChipsHot(activeCtx, p.linkId, true);
++              }
++            });
++            cell.addEventListener('click', (ev) => {
++              pinnedIdx = idx;
++              cellButtons.forEach((b, bi) => b.classList.toggle('is-active', bi === idx));
++              updateFoot(p);
++              if ((ev as MouseEvent).shiftKey && p.peerId && activeCtx) {
++                const resolved = resolveNodeFor(activeCtx, p.peerId);
++                if (resolved) selectDevice(activeCtx, resolved, false, true);
++              }
++            });
++            cellButtons.push(cell);
++            stripEl.appendChild(cell);
++          }
++
++          if (rowsUl) {
++            const li = document.createElement('li');
++            li.className = 'm-port-row';
++            const specParts = [
++              p.speed,
++              p.mediaLabel,
++              p.poe ? poeLabel(p.poe) : undefined,
++              p.mode === 'trunk'
++                ? p.vlans
++                  ? `Trunk v${p.vlans}`
++                  : 'Trunk'
++                : p.vlans
++                  ? `v${p.vlans}`
++                  : p.protocol
++                    ? p.protocol.toUpperCase()
++                    : undefined,
++              p.ip,
++            ].filter(Boolean);
++            const dotColor = p.pips[0] ?? PORT_SIGNAL_HEX[p.status] ?? '#737373';
++            li.innerHTML =
++              `<div class="m-port-row-left">` +
++              `<span class="m-dot" style="background:${h(dotColor)}"></span>` +
++              `<span class="m-port-name">${h(p.port)}</span>` +
++              `<span class="m-port-spec" title="${h([specParts.join(' · '), p.description].filter(Boolean).join(' — '))}">${h(
++                specParts.join(' · ') || p.description || 'Unpatched',
++              )}</span>` +
++              `</div>` +
++              (p.peerId
++                ? `<button type="button" class="m-port-peerbtn" data-goto="${h(p.peerId)}" title="Click to inspect · Shift+click to compare">→ ${h(
++                    p.peerName ?? p.peerId,
++                  )}${p.peerPort ? `:${h(p.peerPort)}` : ''}</button>`
++                : '');
++            rowsUl.appendChild(li);
++          }
++        });
++
++        let unsubDeck: (() => void) | undefined;
++        if (expandBtn && toggleCanvasNodeDeck) {
++          const syncExpandLabel = (): void => {
++            const open = Boolean(isCanvasNodeDeckOpen?.(d.id));
++            expandBtn.setAttribute('aria-pressed', String(open));
++            expandBtn.textContent = open ? 'Collapse on diagram' : 'Expand on diagram';
++          };
++          expandBtn.addEventListener('click', () => {
++            toggleCanvasNodeDeck?.(d.id);
++            syncExpandLabel();
++          });
++          unsubDeck = onEvent('decktoggle', () => syncExpandLabel());
++        }
++
++        for (const btn of container.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
++          btn.addEventListener('click', (ev) => {
++            const gid = btn.dataset['goto']!;
++            if ((ev as MouseEvent).shiftKey && activeCtx) {
++              const resolved = resolveNodeFor(activeCtx, gid);
++              if (resolved !== undefined) selectDevice(activeCtx, resolved, false, true);
++              return;
++            }
++            onGoto(gid);
++          });
++        }
++
++        return () => {
++          unsubDeck?.();
++        };
+       },
+     });
+   }
+@@ -2753,12 +3342,22 @@ function setupContextMenu(ctx: Ctx): void {
+       if (!d) return;
+       const hasPage = devicePageIds(ctx.data).includes(d.id) && currentPage() !== `devices/${d.id}.html`;
+       const nCount = (ctx.linksByDevice.get(d.id) ?? []).length;
++      const pCount = nCount + (d.interfaces?.length ?? 0);
++      const canExpandDeck = Boolean(ctx.mode === 'svg' && pCount > 0 && !d.stack && ctx.nodeEls.has(d.id));
++      const deckOpen = Boolean(isCanvasNodeDeckOpen?.(d.id));
+       const statusCls = cssSafe(d.status || 'unknown');
+       const canCompare = Boolean(ctx.selected && ctx.selected !== d.id);
+       menu.innerHTML =
+         `<div class="m-ctx-title"><div class="m-ctx-title-row"><i class="m-ctx-dot m-status-${statusCls}"></i><span>${html(d.name)}</span></div><small>${html([d.mgmtIp, d.role ?? d.tier].filter(Boolean).join(' · ') || d.id)}</small></div>` +
+         sep() +
+         item('open', 'Inspect overview', { icon: IC.inspect, shortcut: '↵' }) +
++        (pCount > 0 ? item('ports', 'Inspect ports', { icon: IC.neighbors }) : '') +
++        (canExpandDeck
++          ? item('expand-deck', deckOpen ? 'Collapse ports on diagram' : 'Expand ports on diagram', {
++              icon: IC.neighbors,
++              shortcut: 'E',
++            })
++          : '') +
+         (canCompare ? item('compare', 'Compare in split', { icon: IC.inspect, shortcut: '⇧Click' }) : '') +
+         (nCount > 0 ? item('neighbors', `Inspect neighbors (${nCount})`, { icon: IC.neighbors }) : '') +
+         item('fly', 'Center in view', { icon: IC.center }) +
+@@ -2864,6 +3463,17 @@ function setupContextMenu(ctx: Ctx): void {
+     };
+     switch (btn.dataset['act']) {
+       case 'open': close(); if (id !== undefined) selectDevice(ctx, id, false); break;
++      case 'ports':
++        close();
++        if (id !== undefined) {
++          selectDevice(ctx, id, false);
++          activateInspectorTab(find(document, 'inspector.panel'), 'interfaces');
++        }
++        break;
++      case 'expand-deck':
++        close();
++        if (id !== undefined) toggleCanvasNodeDeck?.(id);
++        break;
+       case 'compare': close(); if (id !== undefined) selectDevice(ctx, id, false, true); break;
+       case 'edge-compare':
+         close();
+diff --git a/packages/runtime/test/boot.test.ts b/packages/runtime/test/boot.test.ts
+index 2598aef..af3b58f 100644
+--- a/packages/runtime/test/boot.test.ts
++++ b/packages/runtime/test/boot.test.ts
+@@ -199,6 +199,27 @@ describe('runtime boots against a compiled diagram page', () => {
+       expect(panel.hidden).toBe(true);
+     }
+ 
++    // expandable on-canvas <DeviceNode /> port deck + Inspector Ports CAD strip
++    const expandTrigger = document.querySelector<SVGGElement>('[aria-label^="Expand "]');
++    expect(expandTrigger).not.toBeNull();
++    click(expandTrigger!);
++    const collapseTrigger = document.querySelector<SVGGElement>('[aria-label^="Collapse "]');
++    expect(collapseTrigger).not.toBeNull();
++    click(collapseTrigger!);
++    expect(document.querySelector('[aria-label^="Collapse "]')).toBeNull();
++
++    // Inspector Ports tab renders CAD port strip + Expand on diagram button
++    click(q('rect', nodes[0]!));
++    const portsTab = [...document.querySelectorAll<HTMLElement>(hookSelector('inspector.tab'))].find((t) =>
++      (t.textContent ?? '').startsWith('Ports ('),
++    );
++    expect(portsTab).toBeDefined();
++    click(portsTab!);
++    const inspBody = hook('inspector.body');
++    expect(inspBody.textContent).toContain('Expand on diagram');
++    click(hook('inspector.close'));
++    expect(panel.hidden).toBe(true);
++
+     expectContractHolds('stage');
+   });
+ });
+diff --git a/packages/site/src/styles.ts b/packages/site/src/styles.ts
+index bda176e..ae85334 100644
+--- a/packages/site/src/styles.ts
++++ b/packages/site/src/styles.ts
+@@ -229,6 +229,261 @@ kbd {
+       @marrow/visual from the same rule list the canvas tier folds ── */
+ ${visualCss()}
+ 
++/* ── Anodized Hardware Node Finish & Expandable On-Canvas <DeviceNode /> Decks ── */
++:where(.m-svg) .m-chip {
++  fill: url(#m-hw-chassis);
++  stroke: var(--hw-border, color-mix(in srgb, var(--ink) 10%, var(--line)));
++}
++.m-chip-bevel {
++  stroke: var(--hw-bevel, rgba(255, 255, 255, 0.07));
++  stroke-width: 1;
++  stroke-linecap: round;
++  pointer-events: none;
++}
++.m-node.is-deck-open {
++  opacity: 0 !important;
++  pointer-events: none !important;
++}
++.m-node-portbtn {
++  cursor: pointer;
++  transition: opacity 150ms var(--ease-out);
++}
++.m-node-portbtn rect.m-portbtn-bg {
++  fill: url(#m-hw-metal);
++  stroke: var(--hw-border, color-mix(in srgb, var(--ink) 14%, var(--line)));
++  stroke-width: 1;
++  transition: stroke 150ms var(--ease-out);
++}
++.m-node-portbtn:hover rect.m-portbtn-bg,
++.m-node-portbtn:focus-visible rect.m-portbtn-bg {
++  stroke: var(--ring);
++}
++.m-node-portbtn text {
++  fill: var(--ink);
++  font: 600 9.5px/1 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++}
++:root[data-zoom="far"] .m-node-portbtn {
++  opacity: 0 !important;
++  pointer-events: none !important;
++}
++.m-deck-card {
++  cursor: default;
++}
++.m-deck-head-hit,
++.m-deck-toggle,
++.m-deck-port {
++  cursor: pointer;
++  outline: none;
++}
++.m-deck-toggle rect.m-deck-toggle-bg {
++  fill: transparent;
++  transition: fill 150ms var(--ease-out);
++}
++.m-deck-toggle:hover rect.m-deck-toggle-bg {
++  fill: color-mix(in srgb, var(--ink) 6%, transparent);
++}
++.m-deck-port rect.m-deck-port-hit {
++  fill: transparent;
++  stroke: transparent;
++  stroke-width: 1;
++  transition: fill 150ms var(--ease-out), stroke 150ms var(--ease-out);
++}
++.m-deck-port:hover rect.m-deck-port-hit,
++.m-deck-port.is-active rect.m-deck-port-hit {
++  fill: color-mix(in srgb, var(--ink) 4%, transparent);
++  stroke: color-mix(in srgb, var(--ring) 55%, transparent);
++}
++
++/* ── Inspector Ports Tab: Anodized <DeviceNode /> CAD Port Deck & Wiring List ── */
++.m-insp-portcard {
++  display: flex;
++  flex-direction: column;
++  border-radius: var(--radius-xl);
++  border: 1px solid var(--hw-border, color-mix(in srgb, var(--ink) 10%, var(--line)));
++  background-image: linear-gradient(
++    180deg,
++    color-mix(in srgb, var(--hw-surface, color-mix(in srgb, var(--panel) 86%, var(--line) 14%)) 96%, #ffffff 4%) 0%,
++    color-mix(in srgb, var(--hw-surface, color-mix(in srgb, var(--panel) 86%, var(--line) 14%)) 98.5%, #000000 1.5%) 52%,
++    color-mix(in srgb, color-mix(in srgb, var(--hw-surface, var(--panel)) 78%, var(--bg) 22%) 95.5%, #000000 4.5%) 100%
++  );
++  box-shadow: inset 0 1px 0 0 var(--hw-bevel, rgba(255, 255, 255, 0.07)), inset 0 -1px 0 0 rgba(0, 0, 0, 0.18);
++  overflow: hidden;
++}
++.m-insp-portbar {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  padding: 7px 11px;
++  border-bottom: 1px solid var(--hw-border-subtle, color-mix(in srgb, var(--ink) 6%, var(--line)));
++  font: 500 12px/1.2 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  color: var(--ink-dim);
++}
++.m-insp-expand-btn {
++  display: inline-flex;
++  align-items: center;
++  gap: 5px;
++  height: 24px;
++  padding: 0 9px;
++  border-radius: var(--radius);
++  border: 1px solid var(--hw-border, color-mix(in srgb, var(--ink) 10%, var(--line)));
++  background: color-mix(in srgb, var(--bg) 45%, transparent);
++  color: var(--ink);
++  font: 500 12px/1 var(--font-sans);
++  cursor: pointer;
++  transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out);
++}
++.m-insp-expand-btn:hover {
++  background: var(--muted);
++  border-color: var(--line-strong);
++}
++.m-insp-expand-btn[aria-pressed="true"] {
++  border-color: var(--ring);
++  color: var(--ring);
++}
++.m-insp-portstrip {
++  display: flex;
++  align-items: flex-start;
++  gap: 8px;
++  padding: 11px 12px;
++  overflow-x: auto;
++  overscroll-behavior: contain;
++}
++.m-insp-portcell {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  gap: 4px;
++  min-width: 48px;
++  padding: 4px 3px;
++  border: 1px solid transparent;
++  border-radius: var(--radius);
++  background: transparent;
++  color: var(--ink-dim);
++  cursor: pointer;
++  flex-shrink: 0;
++  transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
++}
++.m-insp-portcell:hover,
++.m-insp-portcell.is-active {
++  background: color-mix(in srgb, var(--ink) 5%, transparent);
++  border-color: color-mix(in srgb, var(--ink) 10%, transparent);
++  color: var(--ink);
++}
++.m-insp-portid {
++  font: 600 12px/1 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  color: inherit;
++}
++.m-port-svg {
++  display: block;
++  overflow: visible;
++}
++.m-insp-pips {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  gap: 2px;
++  height: 6px;
++}
++.m-insp-pip {
++  height: 4px;
++  border-radius: 9999px;
++  display: inline-block;
++}
++.m-insp-peer {
++  max-width: 68px;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++  font: 400 12px/1.15 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  color: inherit;
++}
++.m-insp-portfoot {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: space-between;
++  gap: 6px 10px;
++  padding: 7px 11px;
++  border-top: 1px solid var(--line);
++  background: var(--panel);
++  font: 400 12px/1.3 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  color: var(--ink-dim);
++}
++.m-insp-portfoot strong {
++  color: var(--ink);
++  font-weight: 600;
++}
++.m-insp-poe {
++  color: var(--power);
++  font-weight: 600;
++}
++.m-port-rows {
++  list-style: none;
++  padding: 0;
++  margin: 0;
++  display: flex;
++  flex-direction: column;
++}
++.m-port-row {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  padding: 7px 2px;
++  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
++  font-size: 12px;
++}
++.m-port-row:last-child {
++  border-bottom: 0;
++}
++.m-port-row-left {
++  display: flex;
++  align-items: center;
++  gap: 7px;
++  min-width: 0;
++}
++.m-port-name {
++  font: 600 12px/1.2 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  color: var(--ink);
++  white-space: nowrap;
++}
++.m-port-spec {
++  font: 400 12px/1.2 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  color: var(--ink-dim);
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++.m-port-peerbtn {
++  display: inline-flex;
++  align-items: center;
++  gap: 4px;
++  padding: 2px 7px;
++  border-radius: var(--radius);
++  border: 0;
++  background: var(--muted);
++  color: var(--ink);
++  font: 500 12px/1.25 var(--font-mono);
++  font-variant-numeric: tabular-nums;
++  cursor: pointer;
++  max-width: 170px;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  transition: background 150ms var(--ease-out);
++}
++.m-port-peerbtn:hover {
++  background: color-mix(in srgb, var(--ink) 12%, var(--muted));
++}
++
+ /* focus mode: zones recede too */
+ .m-zone, .m-zone-titles { transition: opacity 250ms var(--ease-out); }
+ .focus-mode .m-zone { opacity: .35; }
+diff --git a/packages/visual/src/index.ts b/packages/visual/src/index.ts
+index b38372d..1e416d7 100644
+--- a/packages/visual/src/index.ts
++++ b/packages/visual/src/index.ts
+@@ -33,3 +33,22 @@ export {
+ export { visualCss } from './css.js';
+ export { cssSafe, escapeHtml } from './escape.js';
+ export { STAGE_ATTR, STAGE_HOOKS } from './hooks.js';
++export {
++  HW_PORT_BEVEL,
++  HW_PORT_STROKE,
++  HW_PORT_STROKE_SUBTLE,
++  PORT_CAD_SPECS,
++  PORT_SIGNAL_HEX,
++  comparePortNames,
++  hardwareDefsSvg,
++  inferPortMedia,
++  renderPortCassetteGroupSvg,
++  renderPortCassetteSvg,
++  renderPortInsertSvg,
++  resolveDevicePorts,
++  type PortCadGeometry,
++  type PortCadMedia,
++  type PortInsertRenderOpts,
++  type PortResolutionLinkInput,
++  type ResolvedDiagramPort,
++} from './ports.js';

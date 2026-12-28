@@ -48,9 +48,11 @@ const DEVICE_KEYS = [
   'note',
   'config',
   'interfaces',
+  'hardware',
   'custom_fields',
   'sections',
 ] as const;
+const HARDWARE_KEYS = ['kind', 'preset', 'form_factor', 'u', 'slots', 'model', 'surface_color'] as const;
 const LINK_KEYS = [
   'from',
   'to',
@@ -87,6 +89,7 @@ export function knownKeysAt(path: DataPath): readonly string[] {
   if (a === 'devices' && typeof b === 'number') {
     if (path.length === 2) return DEVICE_KEYS;
     if (c === 'pin' && path.length === 3) return PIN_KEYS;
+    if (c === 'hardware' && path.length === 3) return HARDWARE_KEYS;
     if (c === 'interfaces' && typeof d === 'number' && path.length === 4) return INTERFACE_KEYS;
   }
   if (a === 'links' && typeof b === 'number') {
