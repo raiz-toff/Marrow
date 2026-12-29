@@ -265,7 +265,7 @@ export async function publishShareToGitHub(params: {
     if (updateRes.ok) {
       return;
     }
-    if (updateRes.status !== 422 || attempt === 2) {
+    if ((updateRes.status !== 422 && updateRes.status !== 409) || attempt === 2) {
       const detail = await updateRes.text().catch(() => '');
       throw new Error(`Failed updating ref (${updateRes.status}): ${detail.slice(0, 200)}`);
     }

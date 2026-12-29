@@ -44,7 +44,8 @@
 * **Homelab & Enterprise Native Semantics**: Real 802.1Q double-rail trunks (`10,20,30`), LACP port-channel bundles, IPsec / WireGuard / GRE / VXLAN overlay padlocks, `PoE` / `PoE+` / `PoE++` lightning badges (`poe: at|bt`), UPS power runs (`kind: power`), KVM/serial console lines (`kind: console`), Wi-Fi SSIDs (`kind: wireless`), and curated use-case profiles (`profile: homelab | wan-lab | campus | cloud`) with on-canvas subtitles and workload tags.
 * **Safe-to-Share Privacy Redaction (`--redact`)**: Export publication-ready SVGs or `1× / 2× / 3×` Retina PNGs with a 1-click **Redact private details** option (in the viewer Export dialog or `--redact` CLI flag) that deterministically scrubs public WAN IPs, real personal domains (`*.redacted.com`), Wi-Fi SSIDs, MAC addresses, and serial numbers while keeping RFC1918 / Tailscale lab subnets intact.
 * **Self-Contained, Offline Interactive HTML**: Vendor & homelab icons (Cisco, Homelab/Self-Hosted, AWS, Azure, GCP, K8s, Affinity), styles, and runtime ship inside a single `.html` file with zero external network requests.
-* **6 Curated shadcn/ui React Components**: Install `<MarrowEmbed />`, `<VlanBadge />`, `<NetworkTable />`, `<PortStrip />`, `<DeviceCard />`, `<DeviceLink />`, and `<CableBadge />` directly into Next.js / React docs via `npx shadcn add`.
+* **Interactive Hardware & Wiring Inspector**: Clicking any device opens a fixed, zero-overlap multi-row port-to-peer wiring diagram driven by optional YAML `hardware:` specs (`switch`, `patch-panel`, `firewall`, `router`, `server`, `nas`, `pdu`, `ups`, `access-point`, `ont`, or default `ports`). Clicking any cable renders both connected devices alongside a real physical `PatchCord` or `LagBundle` visualizer with 1-click split comparison.
+* **38 Curated shadcn/ui Hardware & Topology Components**: Install `<MarrowEmbed />`, `<SwitchUnit />`, `<PatchPanel />`, `<RackElevation />`, `<FirewallUnit />`, `<PatchCord />`, `<LagBundle />`, `<VlanBadge />`, `<DeviceNode />`, and `<CableBadge />` directly into Next.js / React docs via `npx shadcn add`.
 * **Agent-Native Compiler**: Structured JSON diagnostics (`--json`) with exact line/column numbers, `did-you-mean` suggestions, L1 geometry overlap gating, and built-in Cisco + Homelab/Proxmox/Docker discovery skills.
 
 ---
@@ -65,7 +66,7 @@ marrow share net.yaml --public               # Publish live link to the Communit
 marrow icons search proxmox switch firewall  # Search 2,900+ verified vendor & homelab icons
 ```
 
-### Option B: Clone & run from source (Node.js ≥ 20)
+### Option B: Clone & run from source (Node.js ≥ 24)
 
 ```bash
 git clone https://github.com/raiz-toff/Marrow.git
@@ -140,17 +141,19 @@ export function LinkTelemetry() {
 }
 ```
 
-### 3. VLAN Badge, Port Strip & Curated Device Card (`vlan-badge`, `port-strip`, `device-card`, `device-link`)
-Document VLAN tables, physical RJ45/SFP+ PoE switch faceplates, and Proxmox/router hardware cards in MDX or React apps:
+### 3. Hardware, Cabling & Topology Primitives (`switch-unit`, `patch-panel`, `rack-elevation`, `patch-cord`, `vlan-badge`, `device-node`)
+Document 19"/10"/desktop/DIN-rail switches, keystone patch panels, full rack elevations, physical patch cords, VLAN badges, and device nodes in MDX or React apps:
 
 ```bash
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/switch-unit.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/patch-panel.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/rack-elevation.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/patch-cord.json
 npx shadcn@latest add https://marrowdiagram.vercel.app/r/vlan-badge.json
-npx shadcn@latest add https://marrowdiagram.vercel.app/r/port-strip.json
-npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-card.json
-npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-link.json
+npx shadcn@latest add https://marrowdiagram.vercel.app/r/device-node.json
 ```
 
-Explore full component props and live interactive previews in the **[Component Documentation](https://marrowdiagram.vercel.app/docs/components)**.
+Explore all **38 components** with live interactive previews in the **[Component Documentation](https://marrowdiagram.vercel.app/docs/ui)**.
 
 ---
 
@@ -220,7 +223,7 @@ links:
 | `npm run icons search <query...>` | Batch search verified icon catalog (Cisco, AWS, Azure, GCP, K8s) |
 | `npm run icons fetch [pack...]` | Fetch vendor icon packs (`aws`, `azure`, `gcp`) under vendor terms |
 | `npm run marrow import <v1-file>` | Automatically migrate legacy v1 topology files forward to v2 |
-| `npm test` | Run full test suite with Vitest (29 suites, 293 unit & layout tests) |
+| `npm test` | Run full test suite with Vitest (58 suites, 785 unit, contract & layout tests) |
 | `npm run compile` | Rebuild TypeScript compiler packages and runtime bundle |
 
 *Note: Flags passed to npm scripts require the `--` separator (e.g. `npm run validate -- input/net.yaml --json`).*

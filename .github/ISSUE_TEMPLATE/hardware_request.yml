@@ -1,0 +1,52 @@
+name: Hardware / Device Request
+description: Request a new hardware preset, device faceplate, port type, or icon pack.
+labels: [enhancement, hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Request a new switch, firewall, router, patch panel, server, NAS, PDU, UPS, or port type for `@marrow/ui` and the Marrow Inspector.
+  - type: input
+    id: model
+    attributes:
+      label: Vendor & Model
+      placeholder: e.g., Ubiquiti UDM-Pro Max, MikroTik RB5009UG+S+IN, Cisco Catalyst 9300-48P
+    validations:
+      required: true
+  - type: dropdown
+    id: form-factor
+    attributes:
+      label: Form Factor
+      options:
+        - 19-inch Rack (Full width)
+        - 19-inch Rack (Half width)
+        - 10-inch Mini-Rack
+        - Desktop / Fanless
+        - Industrial DIN-Rail
+        - Modular Line-Card / Slot
+        - Ceiling / Wall Mount (AP / Camera)
+    validations:
+      required: true
+  - type: input
+    id: rack-u
+    attributes:
+      label: Rack Height (if rack-mounted)
+      placeholder: e.g., 1U, 2U, 4U
+    validations:
+      required: false
+  - type: textarea
+    id: ports
+    attributes:
+      label: Port Layout & Special Bays
+      description: List port counts, media types (RJ45, SFP+, QSFP28, PON, Console, USB-C, C14), PoE capability, drive bays, or OLED/LCM screens.
+      placeholder: "24x 2.5GbE PoE++, 4x 10G SFP+, 1.3-inch LCM screen, dual hot-swap PSUs on rear"
+    validations:
+      required: true
+  - type: input
+    id: netbox-link
+    attributes:
+      label: NetBox devicetype-library URL (optional)
+      description: If this device exists in netbox-community/devicetype-library, link the YAML file here.
+      placeholder: https://github.com/netbox-community/devicetype-library/blob/master/device-types/...
+    validations:
+      required: false

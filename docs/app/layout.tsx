@@ -38,7 +38,21 @@ export const metadata = {
   },
   icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: '16x16 32x32 48x48' }] },
   description:
-    'Compile declarative network topology YAML into interactive, offline, self-contained HTML network diagrams.',
+    'Compile declarative network topology YAML into interactive, offline, self-contained HTML network diagrams — plus 38 shadcn/ui hardware & topology components.',
+  openGraph: {
+    type: 'website',
+    siteName: 'Marrow',
+    title: 'Marrow — Declarative Network Topology Studio',
+    description:
+      'Zero drag-and-drop. Compile YAML into self-contained, interactive, offline HTML network diagrams and install 38 shadcn/ui hardware components.',
+    url: 'https://marrowdiagram.vercel.app',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Marrow — Declarative Network Topology Studio',
+    description:
+      'Zero drag-and-drop. Compile YAML into self-contained, interactive, offline HTML network diagrams and install 38 shadcn/ui hardware components.',
+  },
 };
 
 export const viewport: Viewport = {

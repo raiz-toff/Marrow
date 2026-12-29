@@ -31,7 +31,8 @@ icon-packs/aws/
 icon-packs/azure/
 icon-packs/gcp/
 
-# archived v1 (kept locally for reference, not tracked)
+# archived experiments & legacy v1 (kept locally for reference, not tracked)
+archive/
 legacy-v1/
 
 # os / editor
