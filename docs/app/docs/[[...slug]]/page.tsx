@@ -22,9 +22,34 @@ export default async function Page(props: {
 
   const { body: MDX, toc } = await page.data.load();
   const markdownUrl = getPageMarkdownUrl(page).url;
+  const isUiPage = params.slug?.[0] === 'ui';
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
+      {isUiPage && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="size-1.5 shrink-0 rounded-full bg-[#b45309] dark:bg-[#f2af54]"
+              aria-hidden="true"
+            />
+            <span className="rounded-lg bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+              Beta
+            </span>
+            <span className="text-foreground/90">
+              Active development — polishing every component to align cleanly across the registry and compiler.
+            </span>
+          </div>
+          <a
+            href={`https://github.com/${gitConfig.user}/${gitConfig.repo}/issues/new?template=hardware_request.yml`}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+          >
+            Request hardware →
+          </a>
+        </div>
+      )}
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6 mb-4">
