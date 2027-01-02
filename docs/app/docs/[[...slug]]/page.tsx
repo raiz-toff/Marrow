@@ -12,6 +12,7 @@ import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { getPageImageUrl, getPageMarkdownUrl, gitConfig } from '@/lib/shared';
+import { buildDocJsonLd, buildPageMetadata, SITE_URL } from '@/lib/seo';
 
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
@@ -23,9 +24,25 @@ export default async function Page(props: {
   const { body: MDX, toc } = await page.data.load();
   const markdownUrl = getPageMarkdownUrl(page).url;
   const isUiPage = params.slug?.[0] === 'ui';
+  const slugs = page.slugs;
+  const isCollection =
+    slugs.length <= 1 ||
+    page.url === '/docs/showcase/community' ||
+    page.path.endsWith('/index.mdx');
+  const jsonLd = buildDocJsonLd({
+    title: page.data.title,
+    description: page.data.description,
+    pathname: page.url,
+    slugs,
+    isCollection,
+  });
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {isUiPage && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
           <div className="flex items-center gap-2 min-w-0">
@@ -81,11 +98,21 @@ export async function generateMetadata(props: {
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  return {
+  const meta = buildPageMetadata({
     title: page.data.title,
     description: page.data.description,
-    openGraph: {
-      images: getPageImageUrl(page).url,
+    pathname: page.url,
+    imagePath: getPageImageUrl(page).url,
+    type: 'article',
+  });
+
+  return {
+    ...meta,
+    alternates: {
+      ...meta.alternates,
+      types: {
+        'text/markdown': `${SITE_URL}${page.url}.md`,
+      },
     },
   };
 }

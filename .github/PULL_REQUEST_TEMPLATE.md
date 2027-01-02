@@ -1,18 +1,11 @@
-<!-- Thanks for contributing to Marrow! -->
+## Summary
 
-## What & why
+1. **Before:** <!-- State the prior defect, missing capability, or drift in 20 words or fewer. -->
+2. **Change:** <!-- State the implementation and automated verification test in 20 words or fewer. -->
+3. **Future:** <!-- State the regression, security gap, or manual upkeep prevented next time in 20 words or fewer. -->
 
-<!-- What does this change, and what problem does it solve? -->
+## Verification
 
-## How I verified
-
-<!-- e.g. `npm run compile && npm test` is green; snapshotted small-office.yaml -->
-
-- [ ] `npm run compile && npm test` passes
-- [ ] Added/updated tests for changed behavior
-- [ ] For rendering changes: eyeballed a snapshot
-- [ ] No generated trees hand-edited (`output/`, `**/dist/`, vendor icon SVGs)
-
-## Notes
-
-<!-- Anything reviewers should know: trade-offs, follow-ups, open questions. -->
+- [ ] `npm run compile && npm test` passes with zero errors
+- [ ] Added or updated automated tests for changed behavior
+- [ ] No generated files hand-edited (`output/`, `**/dist/`, `docs/public/r/`, vendor icon SVGs)

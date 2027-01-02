@@ -11,7 +11,9 @@ export async function GET(_req: Request, { params }: RouteContext<'/llms.mdx/doc
 
   return new Response(await docsLlms.page(page), {
     headers: {
-      'Content-Type': 'text/markdown',
+      'Content-Type': 'text/markdown; charset=utf-8',
+      'Content-Signal': 'search=yes, ai-input=yes, ai-train=no',
+      'Cache-Control': 'public, max-age=3600',
     },
   });
 }

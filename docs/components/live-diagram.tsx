@@ -127,7 +127,7 @@ export function DemoExample({ examples, modes = false }: { examples: Example[]; 
             </pre>
           </div>
         )}
-        <div className="relative h-[420px] sm:h-[520px] lg:h-[640px] w-full min-w-0 lg:flex-1 bg-[var(--ds-bg)]">
+        <figure className="relative m-0 h-[420px] sm:h-[520px] lg:h-[640px] w-full min-w-0 lg:flex-1 bg-[var(--ds-bg)]">
           <MarrowEmbed
             key={url}
             src={page}
@@ -137,7 +137,10 @@ export function DemoExample({ examples, modes = false }: { examples: Example[]; 
             floatingActions={false}
             className="h-full min-h-0 rounded-none border-0"
           />
-        </div>
+          <figcaption className="sr-only">
+            Interactive {active.label} network topology diagram compiled from {active.file} ({active.yaml.trim().split('\n').length} lines of Marrow YAML).
+          </figcaption>
+        </figure>
       </div>
     </div>
   );

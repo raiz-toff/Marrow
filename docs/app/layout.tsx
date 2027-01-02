@@ -2,16 +2,24 @@ import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
 import { JetBrains_Mono, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
-import type { Viewport } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Body } from '@/app/layout.client';
-import { WebMCP } from '@/components/webmcp';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils';
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_LOCALE,
+  SITE_URL,
+  TWITTER_HANDLE,
+} from '@/lib/seo';
 
 if (process.env.NODE_ENV === 'development') {
   const originalConsoleError = console.error;
   console.error = (...args: unknown[]) => {
-    const msg = args.map((a) => (typeof a === 'string' ? a : a instanceof Error ? a.message : '')).join(' ');
+    const msg = args
+      .map((a) => (typeof a === 'string' ? a : a instanceof Error ? a.message : ''))
+      .join(' ');
     if (
       msg.includes('Encountered a script tag') ||
       msg.includes('Scripts inside React components are never executed')
@@ -22,7 +30,7 @@ if (process.env.NODE_ENV === 'development') {
   };
 }
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
 const mono = JetBrains_Mono({
   variable: '--font-mono',
@@ -30,28 +38,49 @@ const mono = JetBrains_Mono({
   weight: ['400', '600'],
 });
 
-export const metadata = {
-  metadataBase: new URL('https://marrowdiagram.vercel.app'),
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     template: '%s | Marrow',
-    default: 'Marrow — Declarative Network Topology Studio',
+    default: DEFAULT_TITLE,
   },
-  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: '16x16 32x32 48x48' }] },
-  description:
-    'Compile declarative network topology YAML into interactive, offline, self-contained HTML network diagrams — plus 38 shadcn/ui hardware & topology components.',
+  description: DEFAULT_DESCRIPTION,
+  alternates: {
+    canonical: SITE_URL,
+    types: {
+      'text/markdown': `${SITE_URL}/llms.txt`,
+    },
+  },
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+    ],
+  },
   openGraph: {
     type: 'website',
+    locale: SITE_LOCALE,
     siteName: 'Marrow',
-    title: 'Marrow — Declarative Network Topology Studio',
-    description:
-      'Zero drag-and-drop. Compile YAML into self-contained, interactive, offline HTML network diagrams and install 38 shadcn/ui hardware components.',
-    url: 'https://marrowdiagram.vercel.app',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    images: [
+      {
+        url: `${SITE_URL}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: DEFAULT_TITLE,
+        type: 'image/png',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Marrow — Declarative Network Topology Studio',
-    description:
-      'Zero drag-and-drop. Compile YAML into self-contained, interactive, offline HTML network diagrams and install 38 shadcn/ui hardware components.',
+    site: TWITTER_HANDLE,
+    creator: TWITTER_HANDLE,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [`${SITE_URL}/opengraph-image`],
   },
 };
 
@@ -64,11 +93,14 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={cn(mono.variable, "font-sans", inter.variable)} suppressHydrationWarning>
+    <html
+      lang="en-CA"
+      className={cn(mono.variable, 'font-sans', inter.variable)}
+      suppressHydrationWarning
+    >
       <body className="relative flex min-h-screen flex-col">
         <RootProvider theme={{ defaultTheme: 'system', enableSystem: true }}>
           <TooltipProvider>
-            <WebMCP />
             <Body>{children}</Body>
           </TooltipProvider>
         </RootProvider>

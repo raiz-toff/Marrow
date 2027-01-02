@@ -35,6 +35,7 @@ export async function GET(
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': SANDBOX_CSP,
       'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
       'Referrer-Policy': 'no-referrer',
       'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
     },
